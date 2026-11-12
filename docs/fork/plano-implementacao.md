@@ -116,8 +116,9 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 - `feature:ai:api`: interface `AiTextGenerator` (entrada: instrução + contexto; saída: `Flow` de texto parcial ou erro
   tipado). Nenhuma tela conhece o provedor concreto.
-- `feature:ai:internal`: implementação via HTTPS com OkHttp, usando a chave de API do próprio usuário. Provedor,
-  endereço e modelo configuráveis, para não prender o app a um fornecedor.
+- `feature:ai:internal`: implementação via HTTPS com OkHttp no formato da API de *chat completions* da OpenAI, usando
+  a chave do próprio usuário. Pré-configurado para o OpenRouter (`https://openrouter.ai/api/v1`); endereço base, chave
+  e nome do modelo são editáveis, então qualquer serviço compatível com esse formato funciona.
 - Tela de configurações "Assistente de IA": ligar/desligar, provedor, chave, modelo, botão "testar conexão".
 - Chave guardada cifrada com Android Keystore; nunca em log, backup ou exportação de configurações.
 - Tela de consentimento na primeira ativação, por conta: explica que o conteúdo do e-mail sai do aparelho e vai para o
@@ -125,8 +126,6 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 - Testes: fake de `AiTextGenerator`; testes de serialização e de tratamento de erro (sem rede, chave inválida, limite
   de uso).
 - Flag: `ai_assistant`. Tamanho: médio.
-
-Decisão pendente: qual provedor vem pré-configurado (ver seção 11).
 
 ### PR-03 · `feat/03-ai-summarize` · "Resumir esta conversa"
 
@@ -283,17 +282,23 @@ PR-00 ─► PR-01 ─┬─► PR-02 ─┬─► PR-03
 As fases 1 e 2 são independentes entre si e podem andar em paralelo. Sugestão de primeira entrega testável:
 PR-00, PR-01, PR-02 e PR-03, que já colocam o "Resumir esta conversa" funcionando no aparelho.
 
-## 11. Decisões que dependem do dono do projeto
+## 11. Decisões
 
-1. **Provedor de IA padrão.** O plano deixa provedor e modelo configuráveis e usa a chave do próprio usuário.
-   Falta escolher qual vem pré-selecionado e quem paga o uso.
-2. **E-mail corporativo e LGPD.** As capturas mostram uma conta de empresa. Enviar conteúdo desses e-mails a um
-   provedor de IA externo pode exigir autorização da empresa. O consentimento por conta do PR-02 existe para isso, mas
-   a decisão é do responsável pelos dados.
-3. **Rastreamento de leitura por imagem invisível.** Recomendação: não implementar. Contraria a proposta de
-   privacidade do Thunderbird, exige um servidor para registrar as aberturas e é bloqueado por boa parte dos clientes
-   de e-mail. O PR-15 cobre o caso com confirmações de leitura consentidas.
-4. **Nome e identidade do app.** O fork herda nome e ícone do Thunderbird, que são marcas registradas. Para distribuir
-   o APK além de teste pessoal é preciso trocar nome, ícone e identificador do pacote.
-5. **Aplicativo alvo.** O plano compila `app-thunderbird`. O mesmo código atende `app-k9mail`; basta dizer se ele
+Tomadas em 12/11/2026:
+
+1. **Provedor de IA.** Chave do OpenRouter, no formato da API da OpenAI, para os testes. Endereço, chave e modelo
+   ficam personalizáveis nas configurações (PR-02).
+2. **E-mail corporativo e LGPD.** Aceito seguir com o consentimento por conta do PR-02.
+3. **Nome e identidade do app.** Mantidos por enquanto. A troca de nome, ícone e identificador do pacote fica para um
+   PR posterior e é obrigatória antes de distribuir o APK além de teste pessoal, porque são marcas do Thunderbird.
+
+Mantida como recomendação do plano:
+
+4. **Rastreamento de leitura por imagem invisível.** Não implementar. Contraria a proposta de privacidade do
+   Thunderbird, exige um servidor para registrar as aberturas e é bloqueado por boa parte dos clientes de e-mail. O
+   PR-15 cobre o caso com confirmações de leitura consentidas.
+
+Em aberto:
+
+5. **Aplicativo alvo.** O plano compila só `app-thunderbird`. O mesmo código atende `app-k9mail`; falta dizer se ele
    também deve ser testado.
