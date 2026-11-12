@@ -75,13 +75,14 @@ val featureAiModule = module {
     }
 
     single<AiComposeAssistant> { DefaultAiComposeAssistant() }
+    single<LocalDateTimeProvider> { LocalDateTimeProvider { LocalDateTime.now() } }
     viewModel {
         AiComposeViewModel(
             availability = get(),
             settingsRepository = get(),
             consentRepository = get(),
             textGenerator = get(),
-            localDateTimeProvider = LocalDateTimeProvider { LocalDateTime.now() },
+            localDateTimeProvider = get(),
         )
     }
 }
