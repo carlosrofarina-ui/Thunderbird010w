@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="ai_settings_title">AI assistant</string>
+    <string name="ai_compose_action">Write with AI</string>
 </resources>

@@ -2,10 +2,13 @@ package net.thunderbird.feature.ai.internal
 
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.internal.client.AiChatClient
+import net.thunderbird.feature.ai.internal.compose.AiComposeViewModel
+import net.thunderbird.feature.ai.internal.compose.DefaultAiComposeAssistant
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
 import net.thunderbird.feature.ai.internal.settings.AiSettingsConfigStore
@@ -66,6 +69,16 @@ val featureAiModule = module {
             consentRepository = get(),
             textGenerator = get(),
             backgroundDispatcher = Dispatchers.Default,
+        )
+    }
+
+    single<AiComposeAssistant> { DefaultAiComposeAssistant() }
+    viewModel {
+        AiComposeViewModel(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
         )
     }
 }

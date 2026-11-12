@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-12.3",
+  "version": "2026-11-12.4",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -117,7 +117,8 @@
         "use_notification_sender_for_system_notifications": true,
         "message_view_action_export_eml": true,
         "ai_assistant": true,
-        "ai_summarize": true
+        "ai_summarize": true,
+        "ai_compose": true
       },
       "daily": {
         "display_in_app_notifications": true,
