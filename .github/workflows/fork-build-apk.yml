@@ -70,6 +70,13 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      # The build leaves a Gradle daemon holding several GB of heap. Stop it so the test
+      # run, which forks extra JVMs, does not exhaust the runner's memory.
+      - name: Stop Gradle daemon
+        run: |
+          ./gradlew --stop
+          free -m
+
       - name: Run fork unit tests
         run: |
           tasks="$(grep -v '^#' .github/fork-test-tasks.txt | tr '\n' ' ')"
