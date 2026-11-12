@@ -9,6 +9,7 @@ permissions:
 
 jobs:
   validate-gradle:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Validate Gradle Wrapper
     runs-on: ubuntu-latest
     steps:

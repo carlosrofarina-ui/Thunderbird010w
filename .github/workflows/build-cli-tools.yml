@@ -20,6 +20,7 @@ concurrency:
 
 jobs:
   build-cli-tools:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Build CLI tools
     runs-on: ubuntu-latest
     timeout-minutes: 30

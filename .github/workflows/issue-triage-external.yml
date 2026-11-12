@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   issue-triage-external:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Classify external issues as unconfirmed bugs
     runs-on: ubuntu-latest
     permissions:

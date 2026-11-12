@@ -12,6 +12,7 @@ permissions:
 
 jobs:
   quality-markdown:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
