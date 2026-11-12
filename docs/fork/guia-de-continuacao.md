@@ -227,8 +227,9 @@ Objetivo: marcar mensagens para ficarem no topo da pasta.
 
 Descritos no plano. Recomendações antes de começar:
 
-- Releia as capturas de referência descritas na seção de contexto do plano; a central é uma tela com saudação,
-  quatro atalhos e um campo de pergunta.
+- A referência é a tela "Copiloto" do aplicativo Canary Mail: uma saudação, quatro atalhos ("Leia novos e-mails
+  importantes", "Enviar respostas pendentes", "Cancelar assinatura de boletins", "Veja quem leu seus e-mails") e um
+  campo "Pergunte-me qualquer coisa". As capturas originais não estão no repositório; peça-as ao usuário se precisar.
 - PR-11 cria só a tela e a navegação, atrás da flag `copilot_hub`. Descubra primeiro onde encaixar a entrada (o app
   não tem barra inferior de abas; o menu lateral é o candidato).
 - PR-15 mostra apenas confirmações de leitura consentidas (MDN). Rastreamento por imagem invisível está vetado.
