@@ -76,6 +76,8 @@ import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.MessageListF
 import com.fsck.k9.ui.messagelist.debug.AuthDebugActions
 import com.fsck.k9.ui.messagelist.item.MessageViewHolder
 import com.fsck.k9.ui.messageview.LastSelectedFolderStore
+import com.fsck.k9.ui.snooze.SnoozeController
+import com.fsck.k9.ui.snooze.SnoozeDialog
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.BaseTransientBottomBar.BaseCallback
 import com.google.android.material.snackbar.Snackbar
@@ -179,6 +181,7 @@ class LegacyMessageListFragment :
     private val buildSwipeActions: DomainContract.UseCase.BuildSwipeActions by inject()
     private val featureFlagProvider: FeatureFlagProvider by inject()
     private val pinnedMessageStore: PinnedMessageStore by inject()
+    private val snoozeController: SnoozeController by inject()
     private val messageListRepository: MessageListRepository by inject()
     private val featureThemeProvider: FeatureThemeProvider by inject()
     private val logger: Logger by inject()
@@ -2619,6 +2622,8 @@ class LegacyMessageListFragment :
             val pinEnabled = featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_PIN).isEnabled()
             menu.findItem(R.id.pin_message)?.isVisible = pinEnabled
             menu.findItem(R.id.unpin_message)?.isVisible = pinEnabled
+            menu.findItem(R.id.snooze_messages)?.isVisible =
+                featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_SNOOZE).isEnabled()
             return true
         }
 
@@ -2718,6 +2723,14 @@ class LegacyMessageListFragment :
                 R.id.unflag -> {
                     setFlagForSelected(Flag.FLAGGED, false)
                     false
+                }
+
+                R.id.snooze_messages -> {
+                    val references = selectedMessages
+                    SnoozeDialog.show(this@LegacyMessageListFragment) { untilMillis ->
+                        snoozeController.snooze(references, untilMillis)
+                    }
+                    true
                 }
 
                 R.id.pin_message -> {

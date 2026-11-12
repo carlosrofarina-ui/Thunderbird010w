@@ -148,6 +148,8 @@ include(
     ":feature:mail:message:composer:internal",
     ":feature:mail:message:pin:api",
     ":feature:mail:message:pin:internal",
+    ":feature:mail:message:snooze:api",
+    ":feature:mail:message:snooze:internal",
     ":feature:mail:message:list:api",
     ":feature:mail:message:list:internal",
     ":feature:mail:message:export:api",

@@ -19,6 +19,7 @@ import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.mail.message.pin.PinnedMessageStore
+import net.thunderbird.feature.mail.message.snooze.SnoozedMessageStore
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.SearchConditionTreeNode
@@ -38,6 +39,7 @@ class MessageListLoader(
     private val featureFlagProvider: FeatureFlagProvider,
     private val contactLetterBitmapCreator: ContactLetterBitmapCreator,
     private val pinnedMessageStore: PinnedMessageStore,
+    private val snoozedMessageStore: SnoozedMessageStore,
 ) {
 
     fun getMessageList(config: MessageListConfig): MessageListInfo {
@@ -54,6 +56,19 @@ class MessageListLoader(
                 hasRemoteFolders = true,
             )
         }
+    }
+
+    /**
+     * Hides messages the user snoozed until a later time. Once that time passes they show up again, even if the
+     * scheduled return did not run.
+     */
+    private fun List<MessageListItem>.withoutSnoozed(): List<MessageListItem> {
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_SNOOZE).isEnabled()) return this
+
+        val snoozedKeys = snoozedMessageStore.getSnoozedKeys(System.currentTimeMillis())
+        if (snoozedKeys.isEmpty()) return this
+
+        return filterNot { it.messageReference.toIdentityString() in snoozedKeys }
     }
 
     /**
@@ -77,6 +92,7 @@ class MessageListLoader(
             .flatMap { account ->
                 loadMessageListForAccount(account, config)
             }
+            .withoutSnoozed()
             .sortedWith(config)
             .withPinnedFirst()
 

@@ -2,6 +2,7 @@ package com.fsck.k9.ui
 
 import android.app.Activity
 import android.content.Context
+import androidx.work.WorkerParameters
 import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import com.fsck.k9.controller.MessagingController
@@ -13,6 +14,8 @@ import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract
 import com.fsck.k9.ui.messageview.LinkTextHandler
 import com.fsck.k9.ui.settings.AboutViewModel
 import com.fsck.k9.ui.share.ShareIntentBuilder
+import com.fsck.k9.ui.snooze.SnoozeController
+import com.fsck.k9.ui.snooze.SnoozeWorker
 import net.thunderbird.core.common.inject.getList
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
@@ -21,6 +24,22 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val uiModule = module {
+    single {
+        SnoozeController(snoozedMessageStore = get(), messageListRepository = get(), workManager = get())
+    }
+    factory { (parameters: WorkerParameters) ->
+        SnoozeWorker(
+            context = get(),
+            parameters = parameters,
+            snoozedMessageStore = get(),
+            messageListRepository = get(),
+            accountManager = get(),
+            notificationChannelManager = get(),
+            notificationActionCreator = get(),
+            notificationResourceProvider = get(),
+            notificationManager = get(),
+        )
+    }
     factory {
         DisplayHtmlUiFactory(
             cssClassNameProvider = get(),

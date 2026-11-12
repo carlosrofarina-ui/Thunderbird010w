@@ -71,6 +71,8 @@ import com.fsck.k9.ui.messagesource.MessageSourceActivity
 import com.fsck.k9.ui.messageview.MessageCryptoPresenter.MessageCryptoMvpView
 import com.fsck.k9.ui.settings.account.AccountSettingsActivity
 import com.fsck.k9.ui.share.ShareIntentBuilder
+import com.fsck.k9.ui.snooze.SnoozeController
+import com.fsck.k9.ui.snooze.SnoozeDialog
 import java.util.Locale
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -134,6 +136,7 @@ class MessageViewFragment :
     private val outboxFolderManager: OutboxFolderManager by inject()
     private val featureFlagProvider: FeatureFlagProvider by inject()
     private val pinnedMessageStore: PinnedMessageStore by inject()
+    private val snoozeController: SnoozeController by inject()
     private val messageListRepository: MessageListRepository by inject()
     private var isMessagePinned = false
     private val appNameProvider: AppNameProvider by inject()
@@ -468,6 +471,7 @@ class MessageViewFragment :
         menu.findItem(R.id.show_headers).isVisible = true
         menu.findItem(R.id.export_eml).isVisible =
             featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_VIEW_ACTION_EXPORT_EML).isEnabled()
+        menu.findItem(R.id.snooze_message)?.isVisible = isMessageSnoozeEnabled() && !isOutbox
         menu.findItem(R.id.pin_message)?.let { item ->
             item.isVisible = isMessagePinEnabled()
             item.setTitle(
@@ -514,6 +518,12 @@ class MessageViewFragment :
             R.id.show_headers -> onShowHeaders()
             R.id.print -> {
                 printMessage()
+                return true
+            }
+
+            R.id.snooze_message -> if (isMessageSnoozeEnabled()) {
+                onSnooze()
+            } else {
                 return true
             }
 
@@ -1330,6 +1340,17 @@ class MessageViewFragment :
             attachment = attachment,
             logger = logger,
         )
+    }
+
+    private fun isMessageSnoozeEnabled(): Boolean =
+        featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_SNOOZE).isEnabled()
+
+    private fun onSnooze() {
+        val reference = messageReference
+        SnoozeDialog.show(this) { untilMillis ->
+            fragmentListener.performNavigationAfterMessageRemoval()
+            snoozeController.snooze(listOf(reference), untilMillis)
+        }
     }
 
     private fun isMessagePinEnabled(): Boolean =
