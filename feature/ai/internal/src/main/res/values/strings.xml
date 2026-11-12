@@ -37,4 +37,15 @@
     <string name="ai_internal_compose_edit_request">Edit request</string>
     <string name="ai_internal_compose_insert">Insert</string>
     <string name="ai_internal_compose_consent_text">To write a reply, the text of the message you are answering is sent to the AI provider you configured. This will apply to every message of this account that you ask the assistant to work on. Nothing is sent unless you ask.</string>
+    <string name="ai_internal_compose_redo">Redo</string>
+    <string name="ai_internal_compose_translate">Translate</string>
+    <string name="ai_internal_compose_longer">Longer</string>
+    <string name="ai_internal_compose_shorter">Shorter</string>
+    <string name="ai_internal_compose_formal">Formal</string>
+    <string name="ai_internal_compose_casual">Casual</string>
+    <string name="ai_internal_compose_undo">Undo last change</string>
+    <string name="ai_internal_compose_translate_to">Translate into</string>
+    <string name="ai_internal_compose_language_portuguese">Portuguese</string>
+    <string name="ai_internal_compose_language_english">English</string>
+    <string name="ai_internal_compose_language_spanish">Spanish</string>
 </resources>

@@ -28,7 +28,9 @@ import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Effect
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Event
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Phase
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.QuickReply
+import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Refinement
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Target
+import net.thunderbird.feature.ai.internal.compose.AiComposeContract.TranslationLanguage
 import net.thunderbird.feature.ai.internal.settings.AiSettings
 import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
 
@@ -203,6 +205,97 @@ class AiComposeViewModelTest {
     }
 
     @Test
+    fun `should send the current draft with the requested change when refining`() = runTest {
+        // Arrange
+        val testSubject = createDraftedTestSubject()
+        textGenerator.results = listOf(AiTextResult.Delta("Hi"), AiTextResult.Completed)
+
+        // Act
+        testSubject.event(Event.OnRefineClick(Refinement.Shorter))
+
+        // Assert
+        val request = textGenerator.requests.last()
+        assertThat(request.content.orEmpty()).contains("Email:\nHello there")
+        assertThat(request.content.orEmpty()).contains("shorter")
+        assertThat(testSubject.state.value.draft).isEqualTo("Hi")
+        assertThat(testSubject.state.value.previousDrafts).isEqualTo(listOf("Hello there"))
+    }
+
+    @Test
+    fun `should translate into the chosen language`() = runTest {
+        // Arrange
+        val testSubject = createDraftedTestSubject()
+
+        // Act
+        testSubject.event(Event.OnTranslateClick)
+        val pickerShown = testSubject.state.value.isLanguagePickerVisible
+        testSubject.event(Event.OnTranslateLanguageClick(TranslationLanguage.Spanish))
+
+        // Assert
+        assertThat(pickerShown).isTrue()
+        assertThat(testSubject.state.value.isLanguagePickerVisible).isFalse()
+        assertThat(textGenerator.requests.last().content.orEmpty()).contains("Spanish")
+    }
+
+    @Test
+    fun `should repeat the last request when redoing`() = runTest {
+        // Arrange
+        val testSubject = createDraftedTestSubject()
+
+        // Act
+        testSubject.event(Event.OnRefineClick(Refinement.Redo))
+
+        // Assert
+        assertThat(textGenerator.requests.size).isEqualTo(2)
+        assertThat(textGenerator.requests.last().content.orEmpty()).contains("Request: Ask for the report")
+        assertThat(testSubject.state.value.previousDrafts).isEqualTo(listOf("Hello there"))
+    }
+
+    @Test
+    fun `should go back to the previous draft when undoing`() = runTest {
+        // Arrange
+        val testSubject = createDraftedTestSubject()
+        textGenerator.results = listOf(AiTextResult.Delta("Hi"), AiTextResult.Completed)
+        testSubject.event(Event.OnRefineClick(Refinement.Casual))
+
+        // Act
+        testSubject.event(Event.OnUndoClick)
+
+        // Assert
+        assertThat(testSubject.state.value.draft).isEqualTo("Hello there")
+        assertThat(testSubject.state.value.previousDrafts).isEmpty()
+        assertThat(testSubject.state.value.phase).isEqualTo(Phase.Done)
+    }
+
+    @Test
+    fun `should keep the draft when a refinement fails`() = runTest {
+        // Arrange
+        val testSubject = createDraftedTestSubject()
+        textGenerator.results = listOf(AiTextResult.Failed(AiError.Network))
+
+        // Act
+        testSubject.event(Event.OnRefineClick(Refinement.Formal))
+
+        // Assert
+        assertThat(testSubject.state.value.draft).isEqualTo("Hello there")
+        assertThat(testSubject.state.value.previousDrafts).isEmpty()
+        assertThat(testSubject.state.value.phase).isEqualTo(Phase.Failed(AiError.Network))
+    }
+
+    @Test
+    fun `should forget earlier drafts when the request is edited`() = runTest {
+        // Arrange
+        val testSubject = createDraftedTestSubject()
+        testSubject.event(Event.OnRefineClick(Refinement.Longer))
+
+        // Act
+        testSubject.event(Event.OnEditRequestClick)
+
+        // Assert
+        assertThat(testSubject.state.value.previousDrafts).isEmpty()
+    }
+
+    @Test
     fun `should close when dismissed`() = runTest {
         // Arrange
         val testSubject = createTestSubject()
@@ -228,6 +321,13 @@ class AiComposeViewModelTest {
         // Assert
         assertThat(testSubject.state.value.phase).isEqualTo(Phase.Failed(AiError.Unknown))
         assertThat(testSubject.state.value.errorDetail).isEqualTo("IllegalStateException")
+    }
+
+    private fun createDraftedTestSubject(): AiComposeViewModel {
+        val testSubject = createTestSubject()
+        testSubject.event(Event.OnInstructionChange("Ask for the report"))
+        testSubject.event(Event.OnGenerateClick(newMessage))
+        return testSubject
     }
 
     private fun createTestSubject(settings: AiSettings = completeSettings) = AiComposeViewModel(

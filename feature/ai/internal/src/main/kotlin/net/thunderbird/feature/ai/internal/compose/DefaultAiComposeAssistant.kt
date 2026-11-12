@@ -32,8 +32,10 @@ import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Effect
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Event
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Phase
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.QuickReply
+import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Refinement
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.State
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Target
+import net.thunderbird.feature.ai.internal.compose.AiComposeContract.TranslationLanguage
 import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -171,6 +173,11 @@ private fun AiComposeDraft(
                 color = BoltTheme.colors.error,
             )
         }
+        if (state.isLanguagePickerVisible) {
+            AiComposeLanguagePicker(onEvent = onEvent)
+        } else if (state.draft.isNotEmpty()) {
+            AiComposeRefineActions(state = state, onEvent = onEvent)
+        }
         Row(
             horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
             verticalAlignment = Alignment.CenterVertically,
@@ -192,9 +199,112 @@ private fun AiComposeDraft(
     }
 }
 
+@Composable
+private fun AiComposeRefineActions(
+    state: State,
+    onEvent: (Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val enabled = state.canRefine
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        ActionRow(
+            first = stringResource(R.string.ai_internal_compose_redo) to {
+                onEvent(Event.OnRefineClick(Refinement.Redo))
+            },
+            second = stringResource(R.string.ai_internal_compose_translate) to { onEvent(Event.OnTranslateClick) },
+            enabled = enabled,
+        )
+        ActionRow(
+            first = stringResource(R.string.ai_internal_compose_longer) to {
+                onEvent(Event.OnRefineClick(Refinement.Longer))
+            },
+            second = stringResource(R.string.ai_internal_compose_shorter) to {
+                onEvent(Event.OnRefineClick(Refinement.Shorter))
+            },
+            enabled = enabled,
+        )
+        ActionRow(
+            first = stringResource(R.string.ai_internal_compose_formal) to {
+                onEvent(Event.OnRefineClick(Refinement.Formal))
+            },
+            second = stringResource(R.string.ai_internal_compose_casual) to {
+                onEvent(Event.OnRefineClick(Refinement.Casual))
+            },
+            enabled = enabled,
+        )
+        if (state.previousDrafts.isNotEmpty()) {
+            ButtonOutlined(
+                text = stringResource(R.string.ai_internal_compose_undo),
+                onClick = { onEvent(Event.OnUndoClick) },
+                enabled = state.phase != Phase.Running,
+                modifier = Modifier.testTag(AiComposeTestTags.UNDO),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionRow(
+    first: Pair<String, () -> Unit>,
+    second: Pair<String, () -> Unit>,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        ButtonOutlined(
+            text = first.first,
+            onClick = first.second,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        )
+        ButtonOutlined(
+            text = second.first,
+            onClick = second.second,
+            enabled = enabled,
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun AiComposeLanguagePicker(
+    onEvent: (Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        TextBodyMedium(text = stringResource(R.string.ai_internal_compose_translate_to))
+        ActionRow(
+            first = stringResource(R.string.ai_internal_compose_language_portuguese) to {
+                onEvent(Event.OnTranslateLanguageClick(TranslationLanguage.Portuguese))
+            },
+            second = stringResource(R.string.ai_internal_compose_language_english) to {
+                onEvent(Event.OnTranslateLanguageClick(TranslationLanguage.English))
+            },
+            enabled = true,
+        )
+        ActionRow(
+            first = stringResource(R.string.ai_internal_compose_language_spanish) to {
+                onEvent(Event.OnTranslateLanguageClick(TranslationLanguage.Spanish))
+            },
+            second = stringResource(R.string.ai_internal_consent_decline) to { onEvent(Event.OnTranslateCancel) },
+            enabled = true,
+        )
+    }
+}
+
 internal object AiComposeTestTags {
     const val INSTRUCTION = "AiComposeInstruction"
     const val GENERATE = "AiComposeGenerate"
     const val DRAFT = "AiComposeDraft"
     const val INSERT = "AiComposeInsert"
+    const val UNDO = "AiComposeUndo"
 }

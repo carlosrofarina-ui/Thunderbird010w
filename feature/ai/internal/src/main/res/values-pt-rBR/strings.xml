@@ -37,4 +37,15 @@
     <string name="ai_internal_compose_edit_request">Editar pedido</string>
     <string name="ai_internal_compose_insert">Inserir</string>
     <string name="ai_internal_compose_consent_text">Para escrever uma resposta, o texto da mensagem que você está respondendo é enviado ao provedor de IA que você configurou. Isso valerá para todas as mensagens desta conta em que você pedir ajuda ao assistente. Nada é enviado sem você pedir.</string>
+    <string name="ai_internal_compose_redo">Refazer</string>
+    <string name="ai_internal_compose_translate">Traduzir</string>
+    <string name="ai_internal_compose_longer">Alongar</string>
+    <string name="ai_internal_compose_shorter">Encurtar</string>
+    <string name="ai_internal_compose_formal">Formal</string>
+    <string name="ai_internal_compose_casual">Casual</string>
+    <string name="ai_internal_compose_undo">Desfazer última mudança</string>
+    <string name="ai_internal_compose_translate_to">Traduzir para</string>
+    <string name="ai_internal_compose_language_portuguese">Português</string>
+    <string name="ai_internal_compose_language_english">Inglês</string>
+    <string name="ai_internal_compose_language_spanish">Espanhol</string>
 </resources>
