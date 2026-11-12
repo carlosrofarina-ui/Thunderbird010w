@@ -75,7 +75,9 @@ upstream (thunderbird/thunderbird-android)
 
 ### Critério de aceite comum a todos os PRs
 
-- CI verde: compilação, testes unitários, `detekt`, `spotlessCheck`, lint.
+- CI verde: o APK do Thunderbird compila no workflow do fork.
+- Testes unitários dos módulos alterados, `detekt` e `spotlessCheck` executados antes de abrir o PR, com o resultado
+  informado na descrição.
 - APK debug publicado como artefato do workflow e testado no aparelho.
 - Com a flag desligada, o app se comporta exatamente como antes do PR.
 - Roteiro de teste manual escrito no PR, com o resultado esperado de cada passo.
@@ -85,21 +87,26 @@ upstream (thunderbird/thunderbird-android)
 ### PR-00 · `chore/00-fork-setup` · Preparar o fork
 
 - Criar `develop` a partir de `main`.
-- Workflow novo `.github/workflows/fork-build-apk.yml`: roda em PR para `develop` e manualmente
-  (`workflow_dispatch`); executa `./gradlew :app-thunderbird:assembleFullDebug -Pminify=false` e publica o APK com
-  `actions/upload-artifact`.
-- Assinar o APK com um keystore fixo do fork guardado em GitHub Secrets. Sem isso, cada build sai com chave diferente e
-  o Android recusa instalar por cima da versão anterior.
+- Workflow novo `.github/workflows/fork-build-apk.yml`: roda em PR para `develop`, em cada merge na `develop` e
+  manualmente (`workflow_dispatch`); executa `./gradlew :app-thunderbird:assembleFullDebug -Pminify=false` e publica
+  o APK como artefato por 14 dias.
+- Assinatura estável: o workflow restaura um keystore de depuração fixo a partir do secret
+  `FORK_DEBUG_KEYSTORE_BASE64`. Sem o secret o APK ainda é gerado, mas cada build sai com chave diferente e o Android
+  recusa instalar por cima da versão anterior.
 - O build debug usa o sufixo `.debug` no identificador, então instala ao lado do Thunderbird oficial sem substituí-lo.
-- Desativar no fork os workflows que só fazem sentido no upstream: `pr-sentinel*.yml`, `pr-auto-assign-reviewer.yml`,
-  `pr-label-tb-team.yml`, `issue-*.yml`, `shippable_builds.yml`, `build-daily.yml`, `translation-update.yml`.
-- Reversão: apagar o workflow novo e reativar os demais.
+- O repositório é privado, e o Actions tem cota mensal de minutos nesse caso. Para não gastá-la, os workflows herdados
+  do upstream (compilação do K-9 Mail e do catálogo de UI, verificações de qualidade, segurança, triagem de issues e
+  de PRs) recebem a condição `github.repository == 'thunderbird/thunderbird-android'` e deixam de rodar aqui. Os
+  arquivos continuam no repositório para que a sincronização com o upstream não gere conflito.
+- `.github/dependabot.yml` é removido, para o Dependabot não abrir PRs de atualização de dependências no fork.
+- Consequência: no fork, o CI só garante que o Thunderbird compila. Testes unitários, `detekt`, `spotless` e lint
+  passam a ser executados antes de cada PR e o resultado é informado na descrição do PR.
+- Reversão: `git revert` do commit de squash restaura os workflows originais e apaga o novo.
 
 Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 1. Settings → General → Default branch: trocar `2.8-MAINT` por `develop`.
-2. Aba Actions: habilitar workflows no fork.
-3. Settings → Secrets and variables → Actions: cadastrar o keystore e as senhas.
+2. Settings → Secrets and variables → Actions: cadastrar o secret `FORK_DEBUG_KEYSTORE_BASE64`.
 
 ### PR-01 · `feat/01-ai-module-skeleton` · Esqueleto dos módulos e flags
 
@@ -298,7 +305,5 @@ Mantida como recomendação do plano:
    Thunderbird, exige um servidor para registrar as aberturas e é bloqueado por boa parte dos clientes de e-mail. O
    PR-15 cobre o caso com confirmações de leitura consentidas.
 
-Em aberto:
-
-5. **Aplicativo alvo.** O plano compila só `app-thunderbird`. O mesmo código atende `app-k9mail`; falta dizer se ele
-   também deve ser testado.
+5. **Aplicativo alvo.** Só `app-thunderbird` é compilado e testado. O `app-k9mail` continua no repositório, sem uso,
+   para manter a sincronização com o upstream simples.
