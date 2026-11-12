@@ -11,6 +11,7 @@ permissions:
 
 jobs:
   security-codeql:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: CodeQL Scan
 
     permissions:

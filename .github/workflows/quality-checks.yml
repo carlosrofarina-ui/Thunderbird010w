@@ -25,6 +25,7 @@ permissions:
 
 jobs:
   quality-spotless:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Spotless check
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -42,6 +43,7 @@ jobs:
         run: ./gradlew spotlessCheck
 
   quality-detekt:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Detekt check
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -68,6 +70,7 @@ jobs:
           ./gradlew detektMetadataCommonJvmMain
 
   quality-dependency-guard:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Dependency guard check
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -85,6 +88,7 @@ jobs:
         run: ./gradlew dependencyGuard
 
   quality-konsist:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Konsist check
     runs-on: ubuntu-latest
     timeout-minutes: 30

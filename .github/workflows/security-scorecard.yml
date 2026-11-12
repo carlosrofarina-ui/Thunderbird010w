@@ -13,6 +13,7 @@ permissions: read-all
 
 jobs:
   security-scorecard:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Scorecard analysis
     runs-on: ubuntu-latest
     permissions:

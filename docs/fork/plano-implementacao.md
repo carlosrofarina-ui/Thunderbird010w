@@ -1,0 +1,309 @@
+# Plano de implementação — funcionalidades estilo "Copiloto"
+
+Plano para adicionar a este fork do Thunderbird para Android as funcionalidades vistas nas capturas de tela de
+referência (assistente de IA, resumo, redação, adiar, fixar, envio agendado etc.), em pull requests pequenos,
+testáveis via GitHub Actions e reversíveis.
+
+Base analisada: branch `main` no commit `76e65d5` (11/11/2026).
+
+## 1. Situação atual do repositório
+
+O que foi verificado no código antes de planejar:
+
+|                 Item                 |                                                               Situação hoje                                                               |
+|--------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
+| Branch padrão do fork                | `2.8-MAINT` (código do K-9 Mail de 2010). **Precisa ser trocada**, ver PR-00.                                                             |
+| Feature flags                        | Existem. Catálogo em `config/featureflag/thunderbird_mobile_featureflag.catalog.json`; em builds debug dá para ligar/desligar pelo app.   |
+| Tela de redação                      | Legada (`legacy/ui/legacy/.../activity/MessageCompose.java`), com módulo novo em `feature/mail/message/composer`.                         |
+| Leitura de mensagem                  | Legada (`MessageViewFragment.kt`, `MessageTopView.kt`), com módulo novo em `feature/mail/message/reader`.                                 |
+| Lista de mensagens                   | Legada (`MessageListFragment.kt`), com módulo novo em `feature/mail/message/list`.                                                        |
+| Cancelar inscrição (List-Unsubscribe) | Já existe para uma mensagem (`ListUnsubscribeHelper.kt`). Falta a versão em lote.                                                         |
+| Confirmação de leitura               | Já existe o pedido de confirmação (MDN) nas configurações de envio da conta. Falta o painel "quem leu".                                   |
+| Adiar, fixar, envio agendado         | Não existem. Nenhuma ocorrência no código.                                                                                                |
+| IA / LLM                             | Não existe. Nenhuma dependência de IA no projeto.                                                                                         |
+| WorkManager                          | Já usado (`legacy/core/.../job/`). Serve de base para adiar e envio agendado.                                                             |
+| Cliente HTTP                         | OkHttp já é dependência (autodiscovery). Serve para chamar a API de IA sem biblioteca nova.                                               |
+| CI                                   | `build-android.yml` compila em todo PR, mas **não publica o APK**. Falta um workflow que gere o APK para teste.                           |
+
+## 2. Regras do projeto que o plano respeita
+
+Vêm de `AGENTS.md` e das ADRs em `docs/engineering/adr/`:
+
+- Código novo em Kotlin, UI nova em Jetpack Compose com os componentes do design system, padrão MVI, injeção com Koin.
+- Cada funcionalidade em módulo `feature:*` dividido em `:api` e `:internal` (ADR-0009). Só `app-common` e os módulos
+  `app-*` enxergam `:internal`.
+- Evitar lógica nova em `legacy:*`. Nas telas legadas entra apenas o ponto de chamada (um botão que abre a tela nova).
+- Testes com fakes, `assertk`, Turbine; nome do objeto testado `testSubject`.
+- Nunca registrar em log conteúdo de e-mail, endereços ou chaves.
+
+## 3. Como cada mudança fica reversível
+
+Três camadas, da mais rápida para a mais definitiva:
+
+1. **Feature flag.** Toda funcionalidade nasce atrás de uma flag com `"default": false` no catálogo. Em build debug,
+   liga-se pela tela de depuração do app. Desligar a flag esconde a funcionalidade sem novo build.
+2. **Revert do PR.** Cada PR é integrado com *squash merge*, então vira um único commit. `git revert <commit>` desfaz a
+   funcionalidade inteira. Para isso valer, cada PR toca só os arquivos da sua funcionalidade.
+3. **Dados isolados.** O banco de mensagens não aceita downgrade. Por isso nenhuma funcionalidade deste plano altera
+   tabelas existentes: dados novos (adiados, fixados, agendados, cache de resumos) ficam em armazenamento próprio do
+   módulo. Reverter o código deixa no máximo um arquivo órfão, nunca um banco incompatível.
+
+Exceção conhecida: mensagens já enviadas, inscrições já canceladas e textos já enviados ao provedor de IA não podem
+ser desfeitos por nenhuma dessas camadas.
+
+## 4. Fluxo de branches e pull requests
+
+```text
+upstream (thunderbird/thunderbird-android)
+        │  "Sync fork" semanal
+        ▼
+      main  ───────────────►  espelho do upstream, sem commits próprios
+        │  PR de sincronização
+        ▼
+     develop  ─────────────►  branch padrão do fork; recebe as funcionalidades
+        ▲
+        │  PR com squash merge
+  feat/NN-nome             ►  uma branch por funcionalidade
+```
+
+- `main` continua igual ao upstream para que a sincronização nunca dê conflito.
+- `develop` é onde o fork diverge. Atualizações do upstream entram por um PR `main → develop`.
+- Nome da branch: `feat/NN-nome-curto`, com `NN` igual ao número do PR neste plano.
+- Título do PR em Conventional Commits, por exemplo `feat(ai): add conversation summary`.
+- Cada PR tem uma issue correspondente e usa `.github/pull_request_template.md`, preenchendo: descrição, capturas de
+  tela, como testar, flag que controla, como reverter.
+
+### Critério de aceite comum a todos os PRs
+
+- CI verde: o APK do Thunderbird compila no workflow do fork.
+- Testes unitários dos módulos alterados, `detekt` e `spotlessCheck` executados antes de abrir o PR, com o resultado
+  informado na descrição.
+- APK debug publicado como artefato do workflow e testado no aparelho.
+- Com a flag desligada, o app se comporta exatamente como antes do PR.
+- Roteiro de teste manual escrito no PR, com o resultado esperado de cada passo.
+
+## 5. Fase 0 — Preparação
+
+### PR-00 · `chore/00-fork-setup` · Preparar o fork
+
+- Criar `develop` a partir de `main`.
+- Workflow novo `.github/workflows/fork-build-apk.yml`: roda em PR para `develop`, em cada merge na `develop` e
+  manualmente (`workflow_dispatch`); executa `./gradlew :app-thunderbird:assembleFullDebug -Pminify=false` e publica
+  o APK como artefato por 14 dias.
+- Assinatura estável: o workflow restaura um keystore de depuração fixo a partir do secret
+  `FORK_DEBUG_KEYSTORE_BASE64`. Sem o secret o APK ainda é gerado, mas cada build sai com chave diferente e o Android
+  recusa instalar por cima da versão anterior.
+- O build debug usa o sufixo `.debug` no identificador, então instala ao lado do Thunderbird oficial sem substituí-lo.
+- O repositório é privado, e o Actions tem cota mensal de minutos nesse caso. Para não gastá-la, os workflows herdados
+  do upstream (compilação do K-9 Mail e do catálogo de UI, verificações de qualidade, segurança, triagem de issues e
+  de PRs) recebem a condição `github.repository == 'thunderbird/thunderbird-android'` e deixam de rodar aqui. Os
+  arquivos continuam no repositório para que a sincronização com o upstream não gere conflito.
+- `.github/dependabot.yml` é removido, para o Dependabot não abrir PRs de atualização de dependências no fork.
+- Consequência: no fork, o CI só garante que o Thunderbird compila. Testes unitários, `detekt`, `spotless` e lint
+  passam a ser executados antes de cada PR e o resultado é informado na descrição do PR.
+- Reversão: `git revert` do commit de squash restaura os workflows originais e apaga o novo.
+
+Passos manuais no GitHub, que só o dono do repositório consegue fazer:
+
+1. Settings → General → Default branch: trocar `2.8-MAINT` por `develop`.
+2. Settings → Secrets and variables → Actions: cadastrar o secret `FORK_DEBUG_KEYSTORE_BASE64`.
+
+### PR-01 · `feat/01-ai-module-skeleton` · Esqueleto dos módulos e flags
+
+- Módulos vazios `feature:ai:api` e `feature:ai:internal`, registrados em `settings.gradle.kts` e ligados em
+  `app-common`.
+- Flags no catálogo, todas com `"default": false`: `ai_assistant`, `ai_summarize`, `ai_compose`, `message_snooze`,
+  `message_pin`, `send_later`, `undo_send`, `copilot_hub`.
+- Nenhuma mudança visível. Serve para validar o pipeline do PR-00 de ponta a ponta.
+- Tamanho: pequeno.
+
+## 6. Fase 1 — Núcleo de IA
+
+### PR-02 · `feat/02-ai-provider` · Provedor de IA e configurações
+
+- `feature:ai:api`: interface `AiTextGenerator` (entrada: instrução + contexto; saída: `Flow` de texto parcial ou erro
+  tipado). Nenhuma tela conhece o provedor concreto.
+- `feature:ai:internal`: implementação via HTTPS com OkHttp no formato da API de *chat completions* da OpenAI, usando
+  a chave do próprio usuário. Pré-configurado para o OpenRouter (`https://openrouter.ai/api/v1`); endereço base, chave
+  e nome do modelo são editáveis, então qualquer serviço compatível com esse formato funciona.
+- Tela de configurações "Assistente de IA": ligar/desligar, provedor, chave, modelo, botão "testar conexão".
+- Chave guardada cifrada com Android Keystore; nunca em log, backup ou exportação de configurações.
+- Tela de consentimento na primeira ativação, por conta: explica que o conteúdo do e-mail sai do aparelho e vai para o
+  provedor escolhido. Sem aceite, nada é enviado.
+- Testes: fake de `AiTextGenerator`; testes de serialização e de tratamento de erro (sem rede, chave inválida, limite
+  de uso).
+- Flag: `ai_assistant`. Tamanho: médio.
+
+### PR-03 · `feat/03-ai-summarize` · "Resumir esta conversa"
+
+- Botão no topo da leitura de mensagem, como na captura. Ao tocar, mostra o cartão "Resumo da conversa" em tópicos,
+  com o texto chegando aos poucos.
+- Entrada: texto das mensagens da conversa, sem anexos e sem citações repetidas, com limite de tamanho.
+- Cache local do resumo por conversa, invalidado quando chega mensagem nova.
+- Botões de avaliação (gostei / não gostei) guardados só localmente.
+- Ponto de contato com o legado: uma única chamada em `MessageTopView.kt`.
+- Flag: `ai_summarize`. Tamanho: médio.
+
+### PR-04 · `feat/04-ai-compose` · Redigir com IA
+
+- Botão "AI" na barra da tela de redação abre a folha "Copiloto": campo de instrução curta e os atalhos
+  **Positiva**, **Negativa** e **Adiar resposta**.
+- Tela de resultado com **Editar pedido** e **Inserir**. Inserir coloca o texto no corpo, acima da citação, sem apagar
+  o que já estava digitado.
+- Em respostas, a mensagem original entra como contexto. O idioma da resposta segue o da mensagem original.
+- Ponto de contato com o legado: um item de menu em `MessageCompose.java`.
+- Flag: `ai_compose`. Tamanho: médio.
+
+### PR-05 · `feat/05-ai-refine` · Refinar o texto
+
+- Na tela de resultado, o painel com: **Refazer**, **Traduzir** (com escolha de idioma), **Alongar**, **Encurtar**,
+  tom **Formal** e **Casual**.
+- Cada ação reaplica uma instrução sobre o texto atual. Histórico de versões na sessão, para voltar um passo.
+- Corrige também a interface de referência, que mistura inglês e português: todos os textos entram em
+  `strings.xml` traduzidos.
+- Flag: `ai_compose` (mesma do PR-04). Tamanho: pequeno.
+
+## 7. Fase 2 — Organização da caixa de entrada
+
+### PR-06 · `feat/06-pin` · Fixar mensagens
+
+- Ícone de alfinete na leitura e ação na lista. Mensagens fixadas aparecem no topo da pasta, em seção própria.
+- Armazenamento local em módulo próprio (`feature:mail:message:pin`).
+- Limitação a registrar no PR: na primeira versão o alfinete não sincroniza com outros aparelhos. Sincronizar por
+  palavra-chave IMAP fica para um PR posterior, porque nem todo servidor aceita.
+- Flag: `message_pin`. Tamanho: médio.
+
+### PR-07 · `feat/07-snooze` · Adiar mensagens
+
+- Ícone de relógio abre as opções da captura: **Mais tarde hoje**, **Amanhã 9h**, **Esta semana**,
+  **Próxima semana**, **Escolher data**.
+- A mensagem some da caixa de entrada e volta no horário, com notificação e no topo da lista. Nova pasta virtual
+  "Adiados" para consultar e cancelar.
+- Agendamento com WorkManager, refeito após reinício do aparelho.
+- Limitação: o adiamento é local; no webmail a mensagem continua na caixa de entrada.
+- Flag: `message_snooze`. Tamanho: grande.
+
+### PR-08 · `feat/08-send-later` · Envio agendado
+
+- Ícone ao lado de "enviar" na redação, com as mesmas opções de horário do PR-07.
+- A mensagem fica na Caixa de saída marcada com o horário; pode ser editada ou cancelada até lá.
+- Limitação: o envio parte do aparelho, que precisa estar ligado e com rede no horário. Se não estiver, envia assim
+  que possível e avisa.
+- Flag: `send_later`. Tamanho: grande.
+
+### PR-09 · `feat/09-undo-send` · Desfazer envio
+
+- Depois de tocar em enviar, aviso "Enviando… Desfazer" por 5, 10 ou 30 segundos (configurável). Desfazer reabre o
+  rascunho.
+- Reaproveita a fila do PR-08: é um envio agendado de poucos segundos.
+- Flag: `undo_send`. Tamanho: pequeno. Depende do PR-08.
+
+### PR-10 · `feat/10-noreply-warning` · Aviso ao responder para "no-reply"
+
+- Nas capturas, a resposta está sendo enviada para `no-reply@…`, endereço que ninguém lê. O app passa a avisar antes
+  do envio quando o destinatário parece ser uma caixa automática.
+- Sem IA; só verificação do endereço. Tamanho: pequeno.
+
+## 8. Fase 3 — Central "Copiloto"
+
+### PR-11 · `feat/11-copilot-hub` · Aba Copiloto
+
+- Nova tela com a saudação e os quatro atalhos da captura, mais o campo "Pergunte-me qualquer coisa".
+- Nesta etapa os atalhos só navegam para telas que já existem; cada um ganha conteúdo nos PRs seguintes.
+- Flag: `copilot_hub`. Tamanho: médio.
+
+### PR-12 · `feat/12-important-inbox` · "Leia novos e-mails importantes"
+
+- Lista as não lidas ordenadas por importância, com resumo de uma linha.
+- Primeira versão por regras locais (remetente é contato, é resposta a algo que enviei, não é lista). Classificação
+  por IA é opcional e só com o consentimento do PR-02.
+- Tamanho: médio.
+
+### PR-13 · `feat/13-pending-replies` · "Enviar respostas pendentes"
+
+- Lista mensagens que parecem aguardar resposta e oferece rascunho pronto para revisar.
+- Nada é enviado sem toque explícito em "enviar" em cada mensagem.
+- Tamanho: médio. Depende dos PRs 04 e 12.
+
+### PR-14 · `feat/14-bulk-unsubscribe` · "Cancelar assinatura de boletins"
+
+- Agrupa remetentes que mandam `List-Unsubscribe`, mostra quantidade de mensagens por remetente e permite cancelar
+  vários de uma vez. Reaproveita `ListUnsubscribeHelper.kt`.
+- Cancela automaticamente só quando o remetente oferece o método de um clique (RFC 8058); nos demais casos abre o
+  link para o usuário concluir.
+- Tamanho: médio.
+
+### PR-15 · `feat/15-read-status` · "Veja quem leu seus e-mails"
+
+- Painel com as confirmações de leitura (MDN) recebidas para as mensagens enviadas, usando o pedido de confirmação
+  que o app já sabe fazer.
+- Limitação: só mostra quem aceitou confirmar. O aplicativo de referência usa imagem rastreadora invisível, que
+  funciona sem o destinatário saber; isso **não** está neste plano, ver seção 11.
+- Tamanho: médio.
+
+### PR-16 · `feat/16-copilot-chat` · Perguntas livres sobre a caixa de entrada
+
+- Campo de pergunta da central: busca local nas mensagens e resposta com links para as mensagens usadas.
+- Tamanho: grande. Depende dos PRs 02 e 11.
+
+## 9. Fase 4 — Funcionalidades adicionais sugeridas
+
+Cada uma seria um PR próprio, na mesma disciplina de flag e revert. Ordenadas pelo que parece mais útil para o uso
+visto nas capturas (notificações de aprovação de um sistema corporativo).
+
+| PR |          Funcionalidade           |                                              O que faz                                              | Usa IA |
+|----|-----------------------------------|-----------------------------------------------------------------------------------------------------|--------|
+| 17 | Ações rápidas em e-mails de sistema | Detecta o botão principal do e-mail ("VER DETALHES") e o oferece na lista e na notificação.         | Não    |
+| 18 | Agrupar notificações automáticas  | Junta e-mails repetidos do mesmo sistema (ex.: "Novo movimento aguardando aprovação") num só item.  | Não    |
+| 19 | Lembrete de acompanhamento        | "Lembrar se ninguém responder em N dias" ao enviar.                                                 | Não    |
+| 20 | Modelos de resposta               | Respostas prontas reutilizáveis, com campos variáveis.                                              | Não    |
+| 21 | Traduzir mensagem recebida        | Botão de tradução na leitura.                                                                       | Sim    |
+| 22 | Extrair tarefas e datas           | Encontra prazos e compromissos e oferece criar evento na agenda.                                    | Sim    |
+| 23 | Resumo de anexos                  | Resume PDF e documentos anexados.                                                                   | Sim    |
+| 24 | Revisão antes de enviar           | Aponta anexo esquecido, destinatário faltando, tom inadequado.                                      | Parcial |
+| 25 | Alerta de phishing                | Avisa sobre remetente falsificado e links que não batem com o texto.                                | Parcial |
+| 26 | Busca em linguagem natural        | "e-mails do Carlos sobre materiais na semana passada".                                              | Sim    |
+| 27 | Resumo diário                     | Notificação matinal com o que chegou de importante.                                                 | Sim    |
+| 28 | Ditado por voz na redação         | Dita a instrução ou o corpo do e-mail.                                                              | Não    |
+| 29 | IA no aparelho                    | Provedor alternativo que roda localmente, sem enviar conteúdo para fora, em aparelhos compatíveis.  | Sim    |
+| 30 | Sincronizar fixados e adiados     | Leva alfinete e adiamento para outros aparelhos via IMAP, quando o servidor permitir.               | Não    |
+
+O **SecureSend** da captura não entra como PR novo: o app já cifra mensagens com OpenPGP. Se a ideia for outra
+(mensagem com senha e prazo de validade, aberta por link), isso exige um servidor próprio e fica fora deste plano.
+
+## 10. Ordem e dependências
+
+```text
+PR-00 ─► PR-01 ─┬─► PR-02 ─┬─► PR-03
+                │          ├─► PR-04 ─► PR-05
+                │          └─► PR-11 ─┬─► PR-12 ─► PR-13
+                │                     ├─► PR-14
+                │                     ├─► PR-15
+                │                     └─► PR-16
+                ├─► PR-06
+                ├─► PR-07
+                ├─► PR-08 ─► PR-09
+                └─► PR-10
+```
+
+As fases 1 e 2 são independentes entre si e podem andar em paralelo. Sugestão de primeira entrega testável:
+PR-00, PR-01, PR-02 e PR-03, que já colocam o "Resumir esta conversa" funcionando no aparelho.
+
+## 11. Decisões
+
+Tomadas em 12/11/2026:
+
+1. **Provedor de IA.** Chave do OpenRouter, no formato da API da OpenAI, para os testes. Endereço, chave e modelo
+   ficam personalizáveis nas configurações (PR-02).
+2. **E-mail corporativo e LGPD.** Aceito seguir com o consentimento por conta do PR-02.
+3. **Nome e identidade do app.** Mantidos por enquanto. A troca de nome, ícone e identificador do pacote fica para um
+   PR posterior e é obrigatória antes de distribuir o APK além de teste pessoal, porque são marcas do Thunderbird.
+
+Mantida como recomendação do plano:
+
+4. **Rastreamento de leitura por imagem invisível.** Não implementar. Contraria a proposta de privacidade do
+   Thunderbird, exige um servidor para registrar as aberturas e é bloqueado por boa parte dos clientes de e-mail. O
+   PR-15 cobre o caso com confirmações de leitura consentidas.
+
+5. **Aplicativo alvo.** Só `app-thunderbird` é compilado e testado. O `app-k9mail` continua no repositório, sem uso,
+   para manter a sincronização com o upstream simples.

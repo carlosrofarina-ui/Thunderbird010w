@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   build-scripts:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Build scripts
     runs-on: ubuntu-latest
     timeout-minutes: 20

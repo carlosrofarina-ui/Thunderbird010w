@@ -25,6 +25,7 @@ concurrency:
 
 jobs:
   build-common:
+    if: ${{ github.repository == 'thunderbird/thunderbird-android' }}
     name: Build - Common code
     runs-on: ubuntu-latest
     timeout-minutes: 90
