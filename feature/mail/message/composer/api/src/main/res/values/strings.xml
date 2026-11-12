@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="composer_noreply_warning_title">Nobody reads this address</string>
+    <string name="composer_noreply_warning_text">%1$s looks like an automatic mailbox that does not receive replies. Your message will probably not reach anyone.</string>
+    <string name="composer_noreply_warning_send">Send anyway</string>
+    <string name="composer_noreply_warning_cancel">Cancel</string>
+</resources>
