@@ -58,6 +58,12 @@ O PR #7 (`fix/04-ai-compose-greeting`) passa ao modelo a data e a hora do celula
   push, e lembre que PRs que só mudam `.md` não disparam o workflow.
 - Os APKs ficam guardados por 2 dias.
 
+### Autorização permanente do usuário (12/11/2026)
+
+O usuário autorizou seguir implementando os PRs do plano **sem esperar o teste dele**: com o build verde, faça o
+merge com squash e passe ao próximo. Os testes no aparelho ficam para o fim, e o que não funcionar é corrigido em uma
+rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o nome do artefato do APK.
+
 ### O usuário
 
 - Não é programador de Android. Testa pelo celular, baixando o APK da página do build. Cada rodada custa tempo a ele;

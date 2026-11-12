@@ -226,9 +226,12 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ### PR-10 · `feat/10-noreply-warning` · Aviso ao responder para "no-reply"
 
-- Nas capturas, a resposta está sendo enviada para `no-reply@…`, endereço que ninguém lê. O app passa a avisar antes
-  do envio quando o destinatário parece ser uma caixa automática.
-- Sem IA; só verificação do endereço. Tamanho: pequeno.
+- Ao tocar em enviar, se algum destinatário (Para, Cc ou Cco) parecer uma caixa automática, o app mostra "Ninguém lê
+  este endereço" com **Enviar mesmo assim** e **Cancelar**. O aviso aparece uma vez por mensagem.
+- Detecção em `NoReplyAddress` (`feature/mail/message/composer/api`), sem IA: a parte antes do `@`, ignorando
+  maiúsculas e os separadores `-`, `_` e `.`, começa com `noreply`, `donotreply`, `naoresponda` ou `naoresponder`.
+- Ponto de contato com o legado: `checkToSendMessage()` em `MessageCompose.java`.
+- Flag nova `noreply_warning`, ligada no debug. Tamanho: pequeno.
 
 ## 8. Fase 3 — Central "Copiloto"
 
