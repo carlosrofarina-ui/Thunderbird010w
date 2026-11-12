@@ -124,21 +124,26 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ### PR-02 · `feat/02-ai-provider` · Provedor de IA e configurações
 
-- `feature:ai:api`: interface `AiTextGenerator` (entrada: instrução + contexto; saída: `Flow` de texto parcial ou erro
-  tipado). Nenhuma tela conhece o provedor concreto.
-- `feature:ai:internal`: implementação via HTTPS com OkHttp no formato da API de *chat completions* da OpenAI, usando
-  a chave do próprio usuário. Pré-configurado para o OpenRouter (`https://openrouter.ai/api/v1`); endereço base, chave
-  e nome do modelo são editáveis, então qualquer serviço compatível com esse formato funciona.
-- Tela de configurações "Assistente de IA": ligar/desligar, provedor, chave, modelo, botão "testar conexão".
-- Chave guardada cifrada com Android Keystore; nunca em log, backup ou exportação de configurações.
-- Tela de consentimento na primeira ativação, por conta: explica que o conteúdo do e-mail sai do aparelho e vai para o
-  provedor escolhido. Sem aceite, nada é enviado.
-- Testes: fake de `AiTextGenerator`; testes de serialização e de tratamento de erro (sem rede, chave inválida, limite
-  de uso).
+- `feature:ai:api`: interface `AiTextGenerator` (entrada: instrução + texto; saída: `Flow` com os trechos de texto à
+  medida que chegam, terminando em sucesso ou erro tipado). Nenhuma tela conhece o provedor concreto.
+- `feature:ai:internal`: cliente HTTPS com OkHttp no formato da API de *chat completions* da OpenAI, com resposta em
+  streaming. Pré-configurado para o OpenRouter (`https://openrouter.ai/api/v1`, modelo `openrouter/auto`); endereço,
+  chave e nome do modelo são editáveis, então qualquer serviço compatível com esse formato funciona.
+- Só aceita endereço `https://`. `http://` é aceito apenas para um provedor rodando no próprio aparelho.
+- Tela "Assistente de IA" em Configurações → Configurações gerais: aviso de privacidade, ligar/desligar, endereço,
+  modelo, chave, botões "Salvar" e "Testar conexão".
+- Chave cifrada com AES-GCM por uma chave do Android Keystore antes de ir para o disco; fica fora da exportação de
+  configurações e nunca vai para o log.
+- Nada é enviado ao provedor se a flag `ai_assistant` estiver desligada, se o usuário não tiver ativado o assistente
+  ou se a configuração estiver incompleta.
+- A flag `ai_assistant` passa a vir ligada nos builds **debug** do Thunderbird, para a tela aparecer no APK de teste.
+- O consentimento por conta fica para o PR-03, que é o primeiro a enviar conteúdo de e-mail.
 - Flag: `ai_assistant`. Tamanho: médio.
 
 ### PR-03 · `feat/03-ai-summarize` · "Resumir esta conversa"
 
+- Consentimento por conta na primeira vez que o resumo é usado: explica que o texto das mensagens daquela conta sai do
+  aparelho e vai para o provedor configurado. Sem aceite, nada é enviado.
 - Botão no topo da leitura de mensagem, como na captura. Ao tocar, mostra o cartão "Resumo da conversa" em tópicos,
   com o texto chegando aos poucos.
 - Entrada: texto das mensagens da conversa, sem anexos e sem citações repetidas, com limite de tamanho.
