@@ -1,9 +1,16 @@
 plugins {
-    id(ThunderbirdPlugins.Library.android)
+    id(ThunderbirdPlugins.Library.androidCompose)
 }
 
 android {
     namespace = "net.thunderbird.feature.ai"
+    resourcePrefix = "ai_"
+}
+
+dependencies {
+    api(projects.core.ui.navigation)
+
+    implementation(libs.kotlinx.serialization.json)
 }
 
 codeCoverage {

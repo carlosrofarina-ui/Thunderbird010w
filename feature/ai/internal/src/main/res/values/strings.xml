@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_internal_settings_privacy_notice">When the assistant is enabled and you use an AI action, the text of the messages involved is sent to the provider configured below. Nothing is sent until you ask for an AI action.</string>
+    <string name="ai_internal_settings_enabled">Enable AI assistant</string>
+    <string name="ai_internal_settings_base_url">Provider address</string>
+    <string name="ai_internal_settings_base_url_error">Enter an address that starts with https://</string>
+    <string name="ai_internal_settings_model">Model</string>
+    <string name="ai_internal_settings_api_key">API key</string>
+    <string name="ai_internal_settings_save">Save</string>
+    <string name="ai_internal_settings_saved">Settings saved</string>
+    <string name="ai_internal_settings_test">Test connection</string>
+    <string name="ai_internal_settings_test_running">Testing…</string>
+    <string name="ai_internal_settings_test_success">Connection works</string>
+    <string name="ai_internal_settings_error_not_configured">Fill in the address, model and API key first</string>
+    <string name="ai_internal_settings_error_unauthorized">The provider rejected the API key</string>
+    <string name="ai_internal_settings_error_rate_limited">The provider refused the request because of usage limits</string>
+    <string name="ai_internal_settings_error_network">Could not reach the provider</string>
+    <string name="ai_internal_settings_error_server">The provider answered with an error. Check the address and the model name</string>
+    <string name="ai_internal_settings_error_invalid_response">The provider answered in an unexpected format</string>
+</resources>

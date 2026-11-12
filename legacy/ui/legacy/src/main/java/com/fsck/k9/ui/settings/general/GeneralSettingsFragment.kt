@@ -30,6 +30,7 @@ import java.util.Calendar
 import java.util.Locale
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
+import net.thunderbird.feature.ai.AiFeatureAvailability
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
@@ -38,6 +39,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
     private val dataStore: GeneralSettingsDataStore by inject()
     private val telemetryManager: TelemetryManager by inject()
     private val featureFlagProvider: FeatureFlagProvider by inject()
+    private val aiFeatureAvailability: AiFeatureAvailability by inject()
     private val jobManager: K9JobManager by inject()
 
     private var rootKey: String? = null
@@ -95,6 +97,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
                 )
                 true
             }
+        initializeAiAssistant()
 
         val listener = Preference.OnPreferenceChangeListener { _, newValue ->
             if (!(newValue as Boolean)) {
@@ -183,6 +186,22 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         )
     }
 
+    private fun initializeAiAssistant() {
+        val preference = findPreference<Preference>(PREFERENCE_AI_ASSISTANT) ?: return
+        if (!aiFeatureAvailability.isAssistantAvailable()) {
+            preference.remove()
+            return
+        }
+
+        preference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            FeatureLauncherActivity.launch(
+                context = requireContext(),
+                target = FeatureLauncherTarget.AiSettings,
+            )
+            true
+        }
+    }
+
     private fun initializeDataCollection() {
         if (!telemetryManager.isTelemetryFeatureIncluded()) {
             findPreference<Preference>(PREFERENCE_DATA_COLLECTION)?.remove()
@@ -238,6 +257,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
     companion object {
         private const val PREFERENCE_SCREEN_DEBUGGING = "debug_preferences"
         private const val PREFERENCE_DATA_COLLECTION = "data_collection"
+        private const val PREFERENCE_AI_ASSISTANT = "ai_assistant"
         const val DEFAULT_SYNC_FILENAME = "thunderbird-sync-logs"
 
         fun create(rootKey: String? = null) = GeneralSettingsFragment().withArguments {

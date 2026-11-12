@@ -1,0 +1,190 @@
+package net.thunderbird.feature.ai.internal.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import net.thunderbird.components.ui.bolt.PreviewWithThemes
+import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
+import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
+import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
+import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlinedPassword
+import net.thunderbird.components.ui.bolt.molecule.input.SwitchInput
+import net.thunderbird.components.ui.bolt.molecule.input.TextInput
+import net.thunderbird.components.ui.bolt.organism.TopAppBarWithBackButton
+import net.thunderbird.components.ui.bolt.template.Scaffold
+import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import net.thunderbird.core.ui.contract.mvi.observe
+import net.thunderbird.feature.ai.AiError
+import net.thunderbird.feature.ai.R as ApiR
+import net.thunderbird.feature.ai.internal.R
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.State
+import org.koin.compose.viewmodel.koinViewModel
+
+@Composable
+internal fun AiSettingsScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: AiSettingsContract.ViewModel = koinViewModel<AiSettingsViewModel>(),
+) {
+    val (state, dispatch) = viewModel.observe { effect ->
+        when (effect) {
+            Effect.NavigateBack -> onBack()
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBarWithBackButton(
+                title = stringResource(ApiR.string.ai_settings_title),
+                onBackClick = { dispatch(Event.OnBackClick) },
+            )
+        },
+        modifier = modifier,
+    ) { innerPadding ->
+        AiSettingsContent(
+            state = state.value,
+            onEvent = { dispatch(it) },
+            modifier = Modifier.padding(innerPadding),
+        )
+    }
+}
+
+@Composable
+internal fun AiSettingsContent(
+    state: State,
+    onEvent: (Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = BoltTheme.spacings.double),
+    ) {
+        TextBodyMedium(
+            text = stringResource(R.string.ai_internal_settings_privacy_notice),
+            modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
+        )
+        SwitchInput(
+            text = stringResource(R.string.ai_internal_settings_enabled),
+            checked = state.isEnabled,
+            onCheckedChange = { onEvent(Event.OnEnabledChange(it)) },
+            modifier = Modifier.testTag(AiSettingsTestTags.ENABLED),
+        )
+        TextInput(
+            onTextChange = { onEvent(Event.OnBaseUrlChange(it)) },
+            text = state.baseUrl,
+            label = stringResource(R.string.ai_internal_settings_base_url),
+            errorMessage = if (state.isBaseUrlInvalid) {
+                stringResource(R.string.ai_internal_settings_base_url_error)
+            } else {
+                null
+            },
+            modifier = Modifier.testTag(AiSettingsTestTags.BASE_URL),
+        )
+        TextInput(
+            onTextChange = { onEvent(Event.OnModelChange(it)) },
+            text = state.model,
+            label = stringResource(R.string.ai_internal_settings_model),
+            modifier = Modifier.testTag(AiSettingsTestTags.MODEL),
+        )
+        TextFieldOutlinedPassword(
+            value = state.apiKey,
+            onValueChange = { onEvent(Event.OnApiKeyChange(it)) },
+            label = stringResource(R.string.ai_internal_settings_api_key),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BoltTheme.spacings.double)
+                .testTag(AiSettingsTestTags.API_KEY),
+        )
+        AiSettingsActions(state = state, onEvent = onEvent)
+    }
+}
+
+@Composable
+private fun AiSettingsActions(
+    state: State,
+    onEvent: (Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = BoltTheme.spacings.double),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default)) {
+            ButtonFilled(
+                text = stringResource(R.string.ai_internal_settings_save),
+                onClick = { onEvent(Event.OnSaveClick) },
+                modifier = Modifier.testTag(AiSettingsTestTags.SAVE),
+            )
+            ButtonOutlined(
+                text = stringResource(R.string.ai_internal_settings_test),
+                onClick = { onEvent(Event.OnTestConnectionClick) },
+                enabled = state.connectionTest != ConnectionTest.Running,
+                modifier = Modifier.testTag(AiSettingsTestTags.TEST_CONNECTION),
+            )
+        }
+        if (state.isSaved) {
+            TextBodyMedium(text = stringResource(R.string.ai_internal_settings_saved))
+        }
+        connectionTestMessage(state.connectionTest)?.let { message ->
+            TextBodyMedium(
+                text = message,
+                modifier = Modifier.testTag(AiSettingsTestTags.TEST_RESULT),
+            )
+        }
+    }
+}
+
+@Composable
+private fun connectionTestMessage(connectionTest: ConnectionTest): String? = when (connectionTest) {
+    ConnectionTest.Idle -> null
+    ConnectionTest.Running -> stringResource(R.string.ai_internal_settings_test_running)
+    ConnectionTest.Success -> stringResource(R.string.ai_internal_settings_test_success)
+    is ConnectionTest.Failure -> stringResource(
+        when (connectionTest.error) {
+            AiError.NotConfigured -> R.string.ai_internal_settings_error_not_configured
+            AiError.Unauthorized -> R.string.ai_internal_settings_error_unauthorized
+            AiError.RateLimited -> R.string.ai_internal_settings_error_rate_limited
+            AiError.Network -> R.string.ai_internal_settings_error_network
+            AiError.Server -> R.string.ai_internal_settings_error_server
+            AiError.InvalidResponse -> R.string.ai_internal_settings_error_invalid_response
+        },
+    )
+}
+
+internal object AiSettingsTestTags {
+    const val ENABLED = "AiSettingsEnabled"
+    const val BASE_URL = "AiSettingsBaseUrl"
+    const val MODEL = "AiSettingsModel"
+    const val API_KEY = "AiSettingsApiKey"
+    const val SAVE = "AiSettingsSave"
+    const val TEST_CONNECTION = "AiSettingsTestConnection"
+    const val TEST_RESULT = "AiSettingsTestResult"
+}
+
+@PreviewLightDark
+@Composable
+private fun AiSettingsContentPreview() {
+    PreviewWithThemes {
+        AiSettingsContent(
+            state = State(isEnabled = true, connectionTest = ConnectionTest.Success),
+            onEvent = {},
+        )
+    }
+}

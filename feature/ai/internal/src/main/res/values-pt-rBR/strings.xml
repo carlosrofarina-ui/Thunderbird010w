@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_internal_settings_privacy_notice">Com o assistente ativado, ao usar uma ação de IA o texto das mensagens envolvidas é enviado ao provedor configurado abaixo. Nada é enviado até você pedir uma ação de IA.</string>
+    <string name="ai_internal_settings_enabled">Ativar assistente de IA</string>
+    <string name="ai_internal_settings_base_url">Endereço do provedor</string>
+    <string name="ai_internal_settings_base_url_error">Informe um endereço que comece com https://</string>
+    <string name="ai_internal_settings_model">Modelo</string>
+    <string name="ai_internal_settings_api_key">Chave de API</string>
+    <string name="ai_internal_settings_save">Salvar</string>
+    <string name="ai_internal_settings_saved">Configurações salvas</string>
+    <string name="ai_internal_settings_test">Testar conexão</string>
+    <string name="ai_internal_settings_test_running">Testando…</string>
+    <string name="ai_internal_settings_test_success">A conexão funciona</string>
+    <string name="ai_internal_settings_error_not_configured">Preencha antes o endereço, o modelo e a chave de API</string>
+    <string name="ai_internal_settings_error_unauthorized">O provedor recusou a chave de API</string>
+    <string name="ai_internal_settings_error_rate_limited">O provedor recusou o pedido por limite de uso</string>
+    <string name="ai_internal_settings_error_network">Não foi possível acessar o provedor</string>
+    <string name="ai_internal_settings_error_server">O provedor respondeu com erro. Confira o endereço e o nome do modelo</string>
+    <string name="ai_internal_settings_error_invalid_response">O provedor respondeu em um formato inesperado</string>
+</resources>

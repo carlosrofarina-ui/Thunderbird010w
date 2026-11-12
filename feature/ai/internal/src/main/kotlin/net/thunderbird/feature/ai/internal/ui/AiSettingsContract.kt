@@ -1,0 +1,41 @@
+package net.thunderbird.feature.ai.internal.ui
+
+import net.thunderbird.core.ui.contract.mvi.BaseViewModel
+import net.thunderbird.feature.ai.AiError
+import net.thunderbird.feature.ai.internal.settings.AiSettings
+
+internal interface AiSettingsContract {
+
+    abstract class ViewModel(initialState: State) : BaseViewModel<State, Event, Effect>(initialState = initialState)
+
+    data class State(
+        val isEnabled: Boolean = false,
+        val baseUrl: String = AiSettings.DEFAULT_BASE_URL,
+        val model: String = AiSettings.DEFAULT_MODEL,
+        val apiKey: String = "",
+        val isBaseUrlInvalid: Boolean = false,
+        val isSaved: Boolean = false,
+        val connectionTest: ConnectionTest = ConnectionTest.Idle,
+    )
+
+    sealed interface ConnectionTest {
+        data object Idle : ConnectionTest
+        data object Running : ConnectionTest
+        data object Success : ConnectionTest
+        data class Failure(val error: AiError) : ConnectionTest
+    }
+
+    sealed interface Event {
+        data class OnEnabledChange(val isEnabled: Boolean) : Event
+        data class OnBaseUrlChange(val baseUrl: String) : Event
+        data class OnModelChange(val model: String) : Event
+        data class OnApiKeyChange(val apiKey: String) : Event
+        data object OnSaveClick : Event
+        data object OnTestConnectionClick : Event
+        data object OnBackClick : Event
+    }
+
+    sealed interface Effect {
+        data object NavigateBack : Effect
+    }
+}

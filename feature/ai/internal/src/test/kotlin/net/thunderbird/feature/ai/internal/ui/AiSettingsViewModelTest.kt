@@ -1,0 +1,176 @@
+package net.thunderbird.feature.ai.internal.ui
+
+import app.cash.turbine.test
+import assertk.assertThat
+import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
+import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
+import net.thunderbird.components.ui.testing.coroutines.MainDispatcherHelper
+import net.thunderbird.feature.ai.AiError
+import net.thunderbird.feature.ai.AiTextResult
+import net.thunderbird.feature.ai.internal.FakeAiChatClient
+import net.thunderbird.feature.ai.internal.FakeAiSettingsRepository
+import net.thunderbird.feature.ai.internal.client.AiConnection
+import net.thunderbird.feature.ai.internal.settings.AiSettings
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class AiSettingsViewModelTest {
+
+    private val mainDispatcher = MainDispatcherHelper(UnconfinedTestDispatcher())
+    private val savedSettings = AiSettings(
+        isEnabled = true,
+        baseUrl = "https://example.com/v1",
+        model = "some/model",
+        apiKey = "key",
+    )
+
+    @BeforeTest
+    fun setUp() {
+        mainDispatcher.setUp()
+    }
+
+    @AfterTest
+    fun tearDown() {
+        mainDispatcher.tearDown()
+    }
+
+    @Test
+    fun `should show the saved settings`() = runTest {
+        // Arrange
+        val testSubject = createTestSubject()
+
+        // Act
+        val state = testSubject.state.value
+
+        // Assert
+        assertThat(state.isEnabled).isTrue()
+        assertThat(state.baseUrl).isEqualTo("https://example.com/v1")
+        assertThat(state.model).isEqualTo("some/model")
+        assertThat(state.apiKey).isEqualTo("key")
+    }
+
+    @Test
+    fun `should save the edited settings when save is clicked`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(savedSettings)
+        val testSubject = createTestSubject(repository = repository)
+
+        // Act
+        testSubject.event(Event.OnModelChange("other/model"))
+        testSubject.event(Event.OnEnabledChange(false))
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(repository.saved).containsExactly(savedSettings.copy(isEnabled = false, model = "other/model"))
+        assertThat(testSubject.state.value.isSaved).isTrue()
+    }
+
+    @Test
+    fun `should not save and should flag the address when it is not secure`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(savedSettings)
+        val testSubject = createTestSubject(repository = repository)
+
+        // Act
+        testSubject.event(Event.OnBaseUrlChange("http://example.com/v1"))
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(repository.saved).isEmpty()
+        assertThat(testSubject.state.value.isBaseUrlInvalid).isTrue()
+        assertThat(testSubject.state.value.isSaved).isFalse()
+    }
+
+    @Test
+    fun `should report success when the connection test completes`() = runTest {
+        // Arrange
+        val chatClient = FakeAiChatClient()
+        val testSubject = createTestSubject(chatClient = chatClient)
+
+        // Act
+        testSubject.event(Event.OnApiKeyChange("typed-key"))
+        testSubject.event(Event.OnTestConnectionClick)
+
+        // Assert
+        assertThat(testSubject.state.value.connectionTest).isEqualTo(ConnectionTest.Success)
+        assertThat(chatClient.connections).containsExactly(
+            AiConnection(baseUrl = "https://example.com/v1", model = "some/model", apiKey = "typed-key"),
+        )
+    }
+
+    @Test
+    fun `should report the error when the connection test fails`() = runTest {
+        // Arrange
+        val chatClient = FakeAiChatClient(results = listOf(AiTextResult.Failed(AiError.Unauthorized)))
+        val testSubject = createTestSubject(chatClient = chatClient)
+
+        // Act
+        testSubject.event(Event.OnTestConnectionClick)
+
+        // Assert
+        assertThat(testSubject.state.value.connectionTest)
+            .isEqualTo(ConnectionTest.Failure(AiError.Unauthorized))
+    }
+
+    @Test
+    fun `should not contact the provider when the key is missing`() = runTest {
+        // Arrange
+        val chatClient = FakeAiChatClient()
+        val testSubject = createTestSubject(chatClient = chatClient)
+
+        // Act
+        testSubject.event(Event.OnApiKeyChange(""))
+        testSubject.event(Event.OnTestConnectionClick)
+
+        // Assert
+        assertThat(chatClient.requests).isEmpty()
+        assertThat(testSubject.state.value.connectionTest)
+            .isEqualTo(ConnectionTest.Failure(AiError.NotConfigured))
+    }
+
+    @Test
+    fun `should clear the test result when a field is edited`() = runTest {
+        // Arrange
+        val testSubject = createTestSubject()
+        testSubject.event(Event.OnTestConnectionClick)
+
+        // Act
+        testSubject.event(Event.OnModelChange("other/model"))
+
+        // Assert
+        assertThat(testSubject.state.value.connectionTest).isEqualTo(ConnectionTest.Idle)
+    }
+
+    @Test
+    fun `should navigate back when back is clicked`() = runTest {
+        // Arrange
+        val testSubject = createTestSubject()
+
+        testSubject.effect.test {
+            // Act
+            testSubject.event(Event.OnBackClick)
+
+            // Assert
+            assertThat(awaitItem()).isEqualTo(Effect.NavigateBack)
+        }
+    }
+
+    private fun createTestSubject(
+        repository: FakeAiSettingsRepository = FakeAiSettingsRepository(savedSettings),
+        chatClient: FakeAiChatClient = FakeAiChatClient(),
+    ) = AiSettingsViewModel(
+        settingsRepository = repository,
+        chatClient = chatClient,
+    )
+}

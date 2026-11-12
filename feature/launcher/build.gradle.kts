@@ -21,6 +21,7 @@ dependencies {
     implementation(projects.feature.account.settings.api)
     implementation(projects.feature.account.setup)
 
+    implementation(projects.feature.ai.api)
     implementation(projects.feature.funding.api)
     implementation(projects.feature.debugSettings)
 
