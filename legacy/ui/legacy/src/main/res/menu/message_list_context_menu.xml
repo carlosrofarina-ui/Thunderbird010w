@@ -57,6 +57,11 @@
         android:icon="@drawable/ic_star"
         />
     <item
+        android:id="@+id/snooze_messages"
+        android:title="@string/message_snooze_action"
+        app:showAsAction="never"
+        />
+    <item
         android:id="@+id/pin_message"
         android:title="@string/message_pin_action_pin"
         app:showAsAction="never"

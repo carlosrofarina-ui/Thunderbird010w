@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_snooze_action">Snooze</string>
+    <string name="message_snooze_dialog_title">Snooze until</string>
+    <string name="message_snooze_option_later_today">Later today, %1$s</string>
+    <string name="message_snooze_option_tomorrow">Tomorrow, %1$s</string>
+    <string name="message_snooze_option_weekend">Saturday, %1$s</string>
+    <string name="message_snooze_option_next_week">Next week, %1$s</string>
+    <string name="message_snooze_option_custom">Pick date and time</string>
+    <string name="message_snooze_done">Snoozed until %1$s</string>
+    <string name="message_snooze_time_in_past">Pick a time in the future</string>
+    <string name="message_snooze_notification_title">A snoozed message is back</string>
+    <string name="message_snooze_notification_text">Tap to open it</string>
+</resources>

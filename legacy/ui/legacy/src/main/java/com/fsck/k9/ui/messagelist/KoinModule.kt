@@ -26,6 +26,7 @@ val messageListUiModule = module {
             featureFlagProvider = get(),
             contactLetterBitmapCreator = get(),
             pinnedMessageStore = get(),
+            snoozedMessageStore = get(),
         )
     }
     factory {

@@ -34,6 +34,7 @@ dependencies {
     implementation(projects.feature.account.avatar.impl)
     implementation(projects.feature.ai.api)
     implementation(projects.feature.mail.message.pin.api)
+    implementation(projects.feature.mail.message.snooze.api)
     implementation(projects.feature.funding.api)
     implementation(projects.feature.search.implLegacy)
     implementation(projects.feature.settings.import)

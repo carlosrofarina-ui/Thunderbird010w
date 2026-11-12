@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_snooze_action">Adiar</string>
+    <string name="message_snooze_dialog_title">Adiar até</string>
+    <string name="message_snooze_option_later_today">Mais tarde hoje, %1$s</string>
+    <string name="message_snooze_option_tomorrow">Amanhã, %1$s</string>
+    <string name="message_snooze_option_weekend">Sábado, %1$s</string>
+    <string name="message_snooze_option_next_week">Próxima semana, %1$s</string>
+    <string name="message_snooze_option_custom">Escolher data e hora</string>
+    <string name="message_snooze_done">Adiada até %1$s</string>
+    <string name="message_snooze_time_in_past">Escolha um horário no futuro</string>
+    <string name="message_snooze_notification_title">Uma mensagem adiada voltou</string>
+    <string name="message_snooze_notification_text">Toque para abrir</string>
+</resources>

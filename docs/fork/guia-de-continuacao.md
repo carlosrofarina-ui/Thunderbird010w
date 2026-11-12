@@ -133,6 +133,10 @@ Cada item abaixo custou pelo menos uma rodada de build ou de teste do usuário.
    Não edite os `strings.xml` do código original.
 10. **Flags.** Ao mudar o catálogo, incremente o campo `version`. Para a funcionalidade aparecer no APK de teste,
     ligue a flag em `overrides.thunderbird.debug`; o `default` continua `false`.
+14. **Workers do WorkManager** só são criados pelo `K9WorkerFactory` se a classe estiver no pacote `com.fsck.k9` ou
+    `net.thunderbird.app.common`. Registre o worker com `factory { (parameters: WorkerParameters) -> ... }` e acrescente
+    `definition<...>(WorkerParameters::class)` nos dois `DependencyInjectionTest`. Não renomeie um worker já
+    publicado: o trabalho agendado guarda o nome da classe.
 11. **Branches empilhadas.** Depois que a branch-base é integrada com squash, trazer `develop` para a branch seguinte
     gera conflitos de "adicionado nos dois lados". Resolva arquivo por arquivo e confira que não sobraram marcadores
     antes de `git add`. Prefira não empilhar: espere o merge e parta de `origin/develop`.

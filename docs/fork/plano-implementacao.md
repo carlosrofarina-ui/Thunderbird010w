@@ -202,13 +202,17 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ### PR-07 · `feat/07-snooze` · Adiar mensagens
 
-- Ícone de relógio abre as opções da captura: **Mais tarde hoje**, **Amanhã 9h**, **Esta semana**,
-  **Próxima semana**, **Escolher data**.
-- A mensagem some da caixa de entrada e volta no horário, com notificação e no topo da lista. Nova pasta virtual
-  "Adiados" para consultar e cancelar.
-- Agendamento com WorkManager, refeito após reinício do aparelho.
-- Limitação: o adiamento é local; no webmail a mensagem continua na caixa de entrada.
-- Flag: `message_snooze`. Tamanho: grande.
+- "Adiar" no menu da leitura de mensagem e no menu de seleção da lista. Opções: mais tarde hoje (3 horas depois,
+  oferecida até as 18h), amanhã às 9h, sábado às 9h, próxima semana (segunda às 9h) e escolher data e hora.
+- A mensagem some de todas as listas até a hora marcada. O filtro olha a hora gravada, então ela reaparece mesmo se o
+  agendamento falhar.
+- Na hora marcada, o WorkManager (`SnoozeWorker`) apaga o adiamento, recarrega a lista e mostra uma notificação que
+  abre a mensagem, no canal de mensagens da conta.
+- Armazenamento em `feature/mail/message/snooze` (`SnoozedMessageStore`, backend `message_snooze`); cálculo dos
+  horários em `SnoozeOption`. Tela e agendamento em `legacy/ui/legacy/.../ui/snooze/`.
+- Limitações desta versão: não há pasta "Adiados" para ver ou cancelar antes da hora; widgets e contagens de não lidas
+  ainda contam a mensagem; adiamento só neste aparelho; na lista agrupada por conversa vale o mesmo que no PR-06.
+- Flag: `message_snooze`, ligada no debug. Tamanho: grande.
 
 ### PR-08 · `feat/08-send-later` · Envio agendado
 
