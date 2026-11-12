@@ -1,0 +1,16 @@
+package net.thunderbird.feature.ai
+
+/**
+ * The user-facing features that rely on the AI assistant.
+ */
+enum class AiFeature {
+    /**
+     * Summarize the messages of a conversation.
+     */
+    Summarize,
+
+    /**
+     * Draft and refine message text.
+     */
+    Compose,
+}

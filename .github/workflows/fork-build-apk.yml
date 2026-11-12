@@ -69,3 +69,9 @@ jobs:
           path: app-thunderbird/build/outputs/apk/full/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Run fork unit tests
+        run: |
+          tasks="$(grep -v '^#' .github/fork-test-tasks.txt | tr '\n' ' ')"
+          # shellcheck disable=SC2086 # the task list is meant to be word-split
+          ./gradlew $tasks

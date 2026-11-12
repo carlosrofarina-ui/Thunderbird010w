@@ -135,6 +135,11 @@ include(
 )
 
 include(
+    ":feature:ai:api",
+    ":feature:ai:internal",
+)
+
+include(
     ":feature:mail:account:api",
     ":feature:mail:account:fake",
     ":feature:mail:folder:api",

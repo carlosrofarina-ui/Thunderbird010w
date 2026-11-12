@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-10-01.1",
+  "version": "2026-11-12.1",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -68,6 +68,46 @@
       "key": "push_enabled_on_inbox_by_default",
       "default": true,
       "description": "Enables push syncing on a new account's inbox when creating the account. Not for imports."
+    },
+    {
+      "key": "ai_assistant",
+      "default": false,
+      "description": "Enables the AI assistant and its settings. Required by every other ai_* flag."
+    },
+    {
+      "key": "ai_summarize",
+      "default": false,
+      "description": "Enables AI conversation summaries in the message view."
+    },
+    {
+      "key": "ai_compose",
+      "default": false,
+      "description": "Enables AI drafting and refining in the message composer."
+    },
+    {
+      "key": "message_snooze",
+      "default": false,
+      "description": "Enables snoozing messages until a later time."
+    },
+    {
+      "key": "message_pin",
+      "default": false,
+      "description": "Enables pinning messages to the top of the message list."
+    },
+    {
+      "key": "send_later",
+      "default": false,
+      "description": "Enables scheduling a message to be sent at a later time."
+    },
+    {
+      "key": "undo_send",
+      "default": false,
+      "description": "Enables a short delay after sending during which the send can be undone."
+    },
+    {
+      "key": "copilot_hub",
+      "default": false,
+      "description": "Enables the Copilot hub screen."
     }
   ],
   "overrides": {
