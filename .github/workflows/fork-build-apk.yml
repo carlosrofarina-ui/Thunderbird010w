@@ -44,6 +44,24 @@ jobs:
         with:
           write-cache: ${{ github.ref == 'refs/heads/develop' }}
 
+      # The shared CI settings ask for a 10 GB heap, more than the runners of a private
+      # repository have. Size the Gradle JVM from the memory that is actually available.
+      - name: Fit Gradle memory to the runner
+        run: |
+          nproc
+          free -m
+          mem_gb="$(awk '/MemTotal/ { printf "%d", $2 / 1048576 }' /proc/meminfo)"
+          heap_gb=$(( mem_gb * 55 / 100 ))
+          if [ "$heap_gb" -lt 3 ]; then heap_gb=3; fi
+          if [ "$heap_gb" -gt 10 ]; then heap_gb=10; fi
+          workers="$(nproc)"
+          sed -i \
+            -e "s/-Xmx10g/-Xmx${heap_gb}g/" \
+            -e "s/-XX:MaxMetaspaceSize=4g/-XX:MaxMetaspaceSize=1g/" \
+            -e "s/^org.gradle.workers.max=.*/org.gradle.workers.max=${workers}/" \
+            "$HOME/.gradle/gradle.properties"
+          grep -E 'jvmargs|workers' "$HOME/.gradle/gradle.properties"
+
       # A fixed debug keystore keeps the APK signature stable between builds, so a new
       # build installs over the previous one. Without the secret, Gradle generates a
       # throwaway key and each build must be installed after uninstalling the last.
@@ -69,3 +87,16 @@ jobs:
           path: app-thunderbird/build/outputs/apk/full/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # The build leaves a Gradle daemon holding several GB of heap. Stop it so the test
+      # run, which forks extra JVMs, does not exhaust the runner's memory.
+      - name: Stop Gradle daemon
+        run: |
+          ./gradlew --stop
+          free -m
+
+      - name: Run fork unit tests
+        run: |
+          tasks="$(grep -v '^#' .github/fork-test-tasks.txt | tr '\n' ' ')"
+          # shellcheck disable=SC2086 # the task list is meant to be word-split
+          ./gradlew $tasks

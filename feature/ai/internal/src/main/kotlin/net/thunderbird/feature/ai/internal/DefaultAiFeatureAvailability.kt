@@ -1,0 +1,26 @@
+package net.thunderbird.feature.ai.internal
+
+import net.thunderbird.core.featureflag.FeatureFlagKey
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
+import net.thunderbird.feature.ai.AiFeature
+import net.thunderbird.feature.ai.AiFeatureAvailability
+
+internal class DefaultAiFeatureAvailability(
+    private val featureFlagProvider: FeatureFlagProvider,
+) : AiFeatureAvailability {
+
+    override fun isAssistantAvailable(): Boolean {
+        return featureFlagProvider.provide(GeneratedFeatureFlagKey.AI_ASSISTANT).isEnabled()
+    }
+
+    override fun isAvailable(feature: AiFeature): Boolean {
+        return isAssistantAvailable() && featureFlagProvider.provide(feature.flagKey).isEnabled()
+    }
+
+    private val AiFeature.flagKey: FeatureFlagKey
+        get() = when (this) {
+            AiFeature.Summarize -> GeneratedFeatureFlagKey.AI_SUMMARIZE
+            AiFeature.Compose -> GeneratedFeatureFlagKey.AI_COMPOSE
+        }
+}

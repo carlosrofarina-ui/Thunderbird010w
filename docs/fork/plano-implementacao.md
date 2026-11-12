@@ -75,9 +75,10 @@ upstream (thunderbird/thunderbird-android)
 
 ### Critério de aceite comum a todos os PRs
 
-- CI verde: o APK do Thunderbird compila no workflow do fork.
-- Testes unitários dos módulos alterados, `detekt` e `spotlessCheck` executados antes de abrir o PR, com o resultado
-  informado na descrição.
+- CI verde: o APK do Thunderbird compila e passam os testes unitários listados em `.github/fork-test-tasks.txt`. Cada
+  PR acrescenta a essa lista os testes dos módulos que cria.
+- `detekt`, `spotlessCheck` e lint não rodam no CI do fork; quando não puderem ser executados antes do PR, isso é dito
+  na descrição.
 - APK debug publicado como artefato do workflow e testado no aparelho.
 - Com a flag desligada, o app se comporta exatamente como antes do PR.
 - Roteiro de teste manual escrito no PR, com o resultado esperado de cada passo.
@@ -99,8 +100,8 @@ upstream (thunderbird/thunderbird-android)
   de PRs) recebem a condição `github.repository == 'thunderbird/thunderbird-android'` e deixam de rodar aqui. Os
   arquivos continuam no repositório para que a sincronização com o upstream não gere conflito.
 - `.github/dependabot.yml` é removido, para o Dependabot não abrir PRs de atualização de dependências no fork.
-- Consequência: no fork, o CI só garante que o Thunderbird compila. Testes unitários, `detekt`, `spotless` e lint
-  passam a ser executados antes de cada PR e o resultado é informado na descrição do PR.
+- Consequência: no fork, o CI garante que o Thunderbird compila e roda apenas os testes unitários listados em
+  `.github/fork-test-tasks.txt`. `detekt`, `spotless` e lint não rodam automaticamente.
 - Reversão: `git revert` do commit de squash restaura os workflows originais e apaga o novo.
 
 Passos manuais no GitHub, que só o dono do repositório consegue fazer:
@@ -110,11 +111,13 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ### PR-01 · `feat/01-ai-module-skeleton` · Esqueleto dos módulos e flags
 
-- Módulos vazios `feature:ai:api` e `feature:ai:internal`, registrados em `settings.gradle.kts` e ligados em
-  `app-common`.
+- Módulos `feature:ai:api` e `feature:ai:internal`, registrados em `settings.gradle.kts` e ligados em `app-common`.
+- `AiFeatureAvailability`: ponto único que as telas consultam para saber se o assistente e cada funcionalidade de IA
+  estão disponíveis. Uma funcionalidade de IA só fica disponível se a flag `ai_assistant` também estiver ligada.
 - Flags no catálogo, todas com `"default": false`: `ai_assistant`, `ai_summarize`, `ai_compose`, `message_snooze`,
   `message_pin`, `send_later`, `undo_send`, `copilot_hub`.
-- Nenhuma mudança visível. Serve para validar o pipeline do PR-00 de ponta a ponta.
+- O workflow do fork passa a rodar os testes unitários listados em `.github/fork-test-tasks.txt`.
+- Nenhuma mudança visível no app, além das flags novas na tela de depuração.
 - Tamanho: pequeno.
 
 ## 6. Fase 1 — Núcleo de IA
