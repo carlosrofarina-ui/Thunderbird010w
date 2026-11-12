@@ -14,7 +14,12 @@ internal interface AiComposeContract {
         val draft: String = "",
         val isConsentDialogVisible: Boolean = false,
         val errorDetail: String? = null,
-    )
+        val previousDrafts: List<String> = emptyList(),
+        val isLanguagePickerVisible: Boolean = false,
+    ) {
+        val canRefine: Boolean
+            get() = phase == Phase.Done || (phase is Phase.Failed && draft.isNotEmpty())
+    }
 
     sealed interface Phase {
         data object Input : Phase
@@ -27,6 +32,20 @@ internal interface AiComposeContract {
         Positive,
         Negative,
         Delay,
+    }
+
+    enum class Refinement {
+        Redo,
+        Longer,
+        Shorter,
+        Formal,
+        Casual,
+    }
+
+    enum class TranslationLanguage(val englishName: String) {
+        Portuguese("Brazilian Portuguese"),
+        English("English"),
+        Spanish("Spanish"),
     }
 
     /**
@@ -42,6 +61,11 @@ internal interface AiComposeContract {
         data class OnGenerateClick(val target: Target) : Event
         data class OnQuickReplyClick(val quickReply: QuickReply, val target: Target) : Event
         data object OnEditRequestClick : Event
+        data class OnRefineClick(val refinement: Refinement) : Event
+        data object OnTranslateClick : Event
+        data class OnTranslateLanguageClick(val language: TranslationLanguage) : Event
+        data object OnTranslateCancel : Event
+        data object OnUndoClick : Event
         data object OnInsertClick : Event
         data object OnConsentAccept : Event
         data object OnConsentDecline : Event

@@ -178,11 +178,12 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ### PR-05 · `feat/05-ai-refine` · Refinar o texto
 
-- Na tela de resultado, o painel com: **Refazer**, **Traduzir** (com escolha de idioma), **Alongar**, **Encurtar**,
-  tom **Formal** e **Casual**.
-- Cada ação reaplica uma instrução sobre o texto atual. Histórico de versões na sessão, para voltar um passo.
-- Corrige também a interface de referência, que mistura inglês e português: todos os textos entram em
-  `strings.xml` traduzidos.
+- Com um rascunho pronto no painel "Escrever com IA", botões **Refazer**, **Traduzir** (português, inglês ou
+  espanhol), **Alongar**, **Encurtar**, **Formal** e **Casual**, mais **Desfazer última mudança**.
+- Refazer repete o último pedido; as outras ações reescrevem o rascunho atual com a mudança pedida.
+- Se uma ação falhar, o rascunho anterior volta. "Editar pedido" descarta o histórico.
+- Não pede novo consentimento: o que vai ao provedor é o rascunho, não o e-mail original (exceto em Refazer, que repete
+  o pedido já consentido).
 - Flag: `ai_compose` (mesma do PR-04). Tamanho: pequeno.
 
 ## 7. Fase 2 — Organização da caixa de entrada
