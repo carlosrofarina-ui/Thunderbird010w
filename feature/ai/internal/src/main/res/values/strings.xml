@@ -17,4 +17,12 @@
     <string name="ai_internal_settings_error_network">Could not reach the provider</string>
     <string name="ai_internal_settings_error_server">The provider answered with an error. Check the address and the model name</string>
     <string name="ai_internal_settings_error_invalid_response">The provider answered in an unexpected format</string>
+    <string name="ai_internal_summary_action">Summarize with AI</string>
+    <string name="ai_internal_summary_title">Summary</string>
+    <string name="ai_internal_summary_close">Close summary</string>
+    <string name="ai_internal_summary_retry">Try again</string>
+    <string name="ai_internal_consent_title">Send messages to the AI provider?</string>
+    <string name="ai_internal_consent_text">To summarize, the text of this message is sent to the AI provider you configured. This will apply to every message of this account that you ask the assistant to work on. Nothing is sent unless you ask.</string>
+    <string name="ai_internal_consent_accept">Allow for this account</string>
+    <string name="ai_internal_consent_decline">Cancel</string>
 </resources>

@@ -3,6 +3,7 @@ package net.thunderbird.feature.ai.internal
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
@@ -13,6 +14,12 @@ import net.thunderbird.feature.ai.internal.settings.AndroidKeystoreSecretCipher
 import net.thunderbird.feature.ai.internal.settings.DefaultAiSettingsConfigStore
 import net.thunderbird.feature.ai.internal.settings.DefaultAiSettingsRepository
 import net.thunderbird.feature.ai.internal.settings.SecretCipher
+import net.thunderbird.feature.ai.internal.summary.AiConsentConfigStore
+import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
+import net.thunderbird.feature.ai.internal.summary.AiSummaryViewModel
+import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentConfigStore
+import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentRepository
+import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageSummary
 import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import okhttp3.OkHttpClient
@@ -47,5 +54,18 @@ val featureAiModule = module {
     single<AiSettingsNavigation> { DefaultAiSettingsNavigation() }
     viewModel {
         AiSettingsViewModel(settingsRepository = get(), chatClient = get())
+    }
+
+    single<AiConsentConfigStore> { DefaultAiConsentConfigStore(provider = get()) }
+    single<AiConsentRepository> { DefaultAiConsentRepository(configStore = get()) }
+    single<AiMessageSummary> { DefaultAiMessageSummary() }
+    viewModel {
+        AiSummaryViewModel(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+            backgroundDispatcher = Dispatchers.Default,
+        )
     }
 }

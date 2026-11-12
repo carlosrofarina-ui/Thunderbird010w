@@ -23,7 +23,6 @@ import net.thunderbird.components.ui.bolt.organism.TopAppBarWithBackButton
 import net.thunderbird.components.ui.bolt.template.Scaffold
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observe
-import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.R as ApiR
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
@@ -156,16 +155,7 @@ private fun connectionTestMessage(connectionTest: ConnectionTest): String? = whe
     ConnectionTest.Idle -> null
     ConnectionTest.Running -> stringResource(R.string.ai_internal_settings_test_running)
     ConnectionTest.Success -> stringResource(R.string.ai_internal_settings_test_success)
-    is ConnectionTest.Failure -> stringResource(
-        when (connectionTest.error) {
-            AiError.NotConfigured -> R.string.ai_internal_settings_error_not_configured
-            AiError.Unauthorized -> R.string.ai_internal_settings_error_unauthorized
-            AiError.RateLimited -> R.string.ai_internal_settings_error_rate_limited
-            AiError.Network -> R.string.ai_internal_settings_error_network
-            AiError.Server -> R.string.ai_internal_settings_error_server
-            AiError.InvalidResponse -> R.string.ai_internal_settings_error_invalid_response
-        },
-    )
+    is ConnectionTest.Failure -> aiErrorMessage(connectionTest.error)
 }
 
 internal object AiSettingsTestTags {
