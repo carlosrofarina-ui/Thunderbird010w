@@ -25,6 +25,7 @@ val messageListUiModule = module {
             outboxFolderManager = get(),
             featureFlagProvider = get(),
             contactLetterBitmapCreator = get(),
+            pinnedMessageStore = get(),
         )
     }
     factory {

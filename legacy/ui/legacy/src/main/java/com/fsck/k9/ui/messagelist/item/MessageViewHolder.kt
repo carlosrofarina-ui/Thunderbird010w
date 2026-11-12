@@ -5,6 +5,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
 import android.text.style.StyleSpan
@@ -130,7 +131,11 @@ class MessageViewHolder(
             subjectView.setTextColor(foregroundColor)
 
             val firstLineText = if (appearance.senderAboveSubject) displayName else subject
-            subjectView.text = firstLineText
+            subjectView.text = if (messageListItem.isPinned) {
+                TextUtils.concat(PINNED_PREFIX, firstLineText)
+            } else {
+                firstLineText
+            }
 
             subjectView.contentDescription = if (isRead) {
                 null
@@ -382,3 +387,5 @@ class MessageViewHolder(
         private fun Resources.getFloatCompat(@DimenRes resId: Int) = ResourcesCompat.getFloat(this, resId)
     }
 }
+
+private const val PINNED_PREFIX = "\uD83D\uDCCC "

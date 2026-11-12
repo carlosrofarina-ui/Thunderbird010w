@@ -28,6 +28,7 @@ data class MessageListItem(
     val threadRoot: Long,
     @get:ColorInt
     val contactColor: Int,
+    val isPinned: Boolean = false,
 ) {
     val messageReference: MessageReference
         get() = MessageReference(account.id, folderId, messageUid)

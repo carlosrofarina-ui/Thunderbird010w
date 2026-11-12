@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_pin_action_pin">Pin to top</string>
+    <string name="message_pin_action_unpin">Unpin</string>
+    <string name="message_pin_pinned">Pinned to the top of the folder</string>
+    <string name="message_pin_unpinned">Unpinned</string>
+</resources>

@@ -43,6 +43,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import app.k9mail.core.android.common.contact.ContactRepository
 import app.k9mail.feature.launcher.FeatureLauncherActivity
 import app.k9mail.feature.launcher.FeatureLauncherTarget
+import app.k9mail.legacy.mailstore.MessageListRepository
 import app.k9mail.legacy.message.controller.MessageReference
 import app.k9mail.legacy.message.controller.MessagingControllerRegistry
 import app.k9mail.legacy.message.controller.SimpleMessagingListener
@@ -112,6 +113,7 @@ import net.thunderbird.feature.changelog.internal.RecentChangesViewModel
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.mail.message.list.domain.DomainContract
 import net.thunderbird.feature.mail.message.list.ui.dialog.SetupArchiveFolderDialogFragmentFactory
+import net.thunderbird.feature.mail.message.pin.PinnedMessageStore
 import net.thunderbird.feature.navigation.changelog.api.ChangeLogMode
 import net.thunderbird.feature.notification.api.content.InAppNotification
 import net.thunderbird.feature.notification.api.content.SentFolderNotFoundNotification
@@ -176,6 +178,8 @@ class LegacyMessageListFragment :
     private val setupArchiveFolderDialogFragmentFactory: SetupArchiveFolderDialogFragmentFactory by inject()
     private val buildSwipeActions: DomainContract.UseCase.BuildSwipeActions by inject()
     private val featureFlagProvider: FeatureFlagProvider by inject()
+    private val pinnedMessageStore: PinnedMessageStore by inject()
+    private val messageListRepository: MessageListRepository by inject()
     private val featureThemeProvider: FeatureThemeProvider by inject()
     private val logger: Logger by inject()
     private val outboxFolderManager: OutboxFolderManager by inject()
@@ -1932,6 +1936,19 @@ class LegacyMessageListFragment :
     private val selectedMessages: List<MessageReference>
         get() = adapter.selectedMessages.map { it.messageReference }
 
+    /**
+     * Pins are kept per message. In the threaded list a row stands for the newest message of its thread, so that
+     * message is the one pinned.
+     */
+    private fun setPinnedForSelected(pinned: Boolean) {
+        val references = selectedMessages
+        if (references.isEmpty()) return
+        lifecycleScope.launch {
+            references.forEach { pinnedMessageStore.setPinned(it.toIdentityString(), pinned) }
+            references.map { it.accountId }.distinct().forEach { messageListRepository.notifyMessageListChanged(it) }
+        }
+    }
+
     private val selectedMessagesCount
         get() = adapter.selectedCount
 
@@ -2599,6 +2616,9 @@ class LegacyMessageListFragment :
             mode.menuInflater.inflate(R.menu.message_list_context_menu, menu)
 
             setContextCapabilities(account, menu)
+            val pinEnabled = featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_PIN).isEnabled()
+            menu.findItem(R.id.pin_message)?.isVisible = pinEnabled
+            menu.findItem(R.id.unpin_message)?.isVisible = pinEnabled
             return true
         }
 
@@ -2698,6 +2718,16 @@ class LegacyMessageListFragment :
                 R.id.unflag -> {
                     setFlagForSelected(Flag.FLAGGED, false)
                     false
+                }
+
+                R.id.pin_message -> {
+                    setPinnedForSelected(true)
+                    true
+                }
+
+                R.id.unpin_message -> {
+                    setPinnedForSelected(false)
+                    true
                 }
 
                 R.id.select_all -> {

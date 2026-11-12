@@ -18,6 +18,7 @@ import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
+import net.thunderbird.feature.mail.message.pin.PinnedMessageStore
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
 import net.thunderbird.feature.search.legacy.api.MessageSearchField
 import net.thunderbird.feature.search.legacy.SearchConditionTreeNode
@@ -36,6 +37,7 @@ class MessageListLoader(
     private val outboxFolderManager: OutboxFolderManager,
     private val featureFlagProvider: FeatureFlagProvider,
     private val contactLetterBitmapCreator: ContactLetterBitmapCreator,
+    private val pinnedMessageStore: PinnedMessageStore,
 ) {
 
     fun getMessageList(config: MessageListConfig): MessageListInfo {
@@ -54,6 +56,21 @@ class MessageListLoader(
         }
     }
 
+    /**
+     * Marks the pinned messages and moves them to the top, keeping the chosen sort order within each group.
+     */
+    private fun List<MessageListItem>.withPinnedFirst(): List<MessageListItem> {
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_PIN).isEnabled()) return this
+
+        val pinnedKeys = pinnedMessageStore.getPinnedKeys()
+        if (pinnedKeys.isEmpty()) return this
+
+        val (pinned, others) = map { item ->
+            if (item.messageReference.toIdentityString() in pinnedKeys) item.copy(isPinned = true) else item
+        }.partition { it.isPinned }
+        return pinned + others
+    }
+
     private fun getMessageListInfo(config: MessageListConfig): MessageListInfo {
         val accounts = config.search.getLegacyAccounts(accountManager)
         val messageListItems = accounts
@@ -61,6 +78,7 @@ class MessageListLoader(
                 loadMessageListForAccount(account, config)
             }
             .sortedWith(config)
+            .withPinnedFirst()
 
         val folders = loadFolders(accounts, config.search)
         // Local folders like the outbox have nothing more to download from the server.

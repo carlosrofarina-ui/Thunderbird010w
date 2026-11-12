@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_pin_action_pin">Fixar no topo</string>
+    <string name="message_pin_action_unpin">Desafixar</string>
+    <string name="message_pin_pinned">Fixada no topo da pasta</string>
+    <string name="message_pin_unpinned">Desafixada</string>
+</resources>
