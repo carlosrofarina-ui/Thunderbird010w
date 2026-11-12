@@ -6,6 +6,9 @@ testáveis via GitHub Actions e reversíveis.
 
 Base analisada: branch `main` no commit `76e65d5` (11/11/2026).
 
+Situação em 12/11/2026: PR-00 a PR-04 integrados na `develop`. O andamento, as armadilhas encontradas e a
+especificação detalhada dos próximos PRs estão em [`guia-de-continuacao.md`](guia-de-continuacao.md).
+
 ## 1. Situação atual do repositório
 
 O que foi verificado no código antes de planejar:

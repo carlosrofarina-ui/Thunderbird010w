@@ -1,0 +1,248 @@
+# Guia de continuação
+
+Documento de passagem de bastão. Descreve onde o trabalho parou, como ele é feito neste fork e o que vem a seguir,
+com detalhe suficiente para continuar sem o histórico da conversa anterior. O plano geral está em
+[`plano-implementacao.md`](plano-implementacao.md).
+
+Atualizado em 12/11/2026, depois do merge do PR-04.
+
+## 1. Estado atual
+
+| PR do plano | PR no GitHub | Situação | Testado no aparelho pelo usuário |
+|-------------|--------------|----------|----------------------------------|
+| PR-00 Preparar o fork | #1 | Integrado | Sim (app instala e abre) |
+| PR-01 Módulos e flags | #2 | Integrado | Não tem nada visível |
+| PR-02 Provedor e configurações | #3 | Integrado | Sim ("A conexão funciona", chave salva) |
+| PR-03 Resumir com IA | #4 | Integrado | Sim, depois de uma correção |
+| PR-04 Escrever com IA | #5 | Integrado | **Não.** Foi integrado a pedido, com o build verde, antes do teste |
+| PR-05 em diante | — | Não iniciado | — |
+
+O PR-04 ainda precisa do teste manual descrito no PR #5. Se o usuário relatar defeito, corrija em um PR novo
+(`fix/04-...`) contra `develop`; para desligar sem build, a flag é `ai_compose`.
+
+### Pendências do usuário
+
+- Cadastrar o secret `FORK_DEBUG_KEYSTORE_BASE64` (Settings → Secrets and variables → Actions). O arquivo com o valor
+  foi entregue a ele na primeira sessão e não existe mais em nenhum outro lugar. Sem o secret, cada APK sai com uma
+  chave diferente e ele precisa desinstalar o anterior, perdendo a chave de API salva no app. Se ele não tiver mais o
+  arquivo, gere outro keystore de depuração (alias `androiddebugkey`, senhas `android`) e entregue o Base64.
+- Conferir em `https://github.com/settings/billing` os minutos e o armazenamento de Actions usados. O repositório é
+  privado e a cota é limitada. Ele ainda não informou os números.
+- O final da chave de API dele apareceu em uma captura de tela. Foi sugerido gerar outra chave no OpenRouter.
+
+## 2. Como o trabalho é feito aqui
+
+### Ciclo de um PR
+
+1. `git fetch origin develop` e criar `feat/NN-nome` a partir de `origin/develop`.
+2. Escrever o código e os testes. Atualizar a seção do PR em `plano-implementacao.md` com o que foi de fato feito.
+3. Commit em Conventional Commits, push, abrir o PR contra `develop` seguindo `.github/pull_request_template.md`.
+   O corpo do PR é em português e tem: descrição, limitações, comandos executados pelo CI, o que não foi executado,
+   roteiro de teste manual com resultado esperado, riscos, como reverter, divulgação de uso de IA.
+4. Acompanhar o workflow `Fork - Build test APK`. Se falhar, ler o log, corrigir e enviar de novo.
+5. Com o build verde, passar ao usuário o link da execução, o nome do artefato (`thunderbird-full-debug-<número>`) e o
+   roteiro de teste.
+6. Merge com squash só quando ele pedir. Depois do merge, a próxima branch parte de novo de `origin/develop`.
+
+### O que o CI verifica e o que não verifica
+
+- Verifica: `./gradlew :app-thunderbird:assembleFullDebug -Pminify=false` e as tarefas listadas em
+  `.github/fork-test-tasks.txt` (hoje `:feature:ai:internal:testDebugUnitTest`). Cada módulo novo com testes
+  acrescenta a sua tarefa a esse arquivo.
+- Não verifica: `detekt`, `spotlessCheck`, `lint`, os testes dos outros módulos e o `app-k9mail`. Os workflows
+  originais estão desligados no fork por uma condição `github.repository == 'thunderbird/thunderbird-android'`.
+- Os testes unitários usam substitutos em memória. Tela, navegação, armazenamento real e Android Keystore só são
+  exercitados no aparelho do usuário. Um build verde não prova que a tela funciona.
+- Um build leva de 7 a 23 minutos e consome a cota do usuário. Evite builds desnecessários: junte correções em um
+  push, e lembre que PRs que só mudam `.md` não disparam o workflow.
+- Os APKs ficam guardados por 2 dias.
+
+### O usuário
+
+- Não é programador de Android. Testa pelo celular, baixando o APK da página do build. Cada rodada custa tempo a ele;
+  por isso, antes de pedir um teste, revise o caminho de execução inteiro em busca de falhas em tempo de execução.
+- Quer mensagens curtas, em português, dizendo o que mudou, o que testar e o que ainda não foi verificado.
+- Decisões já tomadas por ele estão na seção 11 do plano. Não as reabra.
+
+## 3. Mapa do que existe
+
+### Módulos próprios
+
+- `feature/ai/api` — contratos públicos, namespace `net.thunderbird.feature.ai`, prefixo de recursos `ai_`:
+  - `AiFeature`, `AiFeatureAvailability` — disponibilidade por flag.
+  - `AiTextGenerator`, `AiTextRequest`, `AiTextResult`, `AiError` — geração de texto em streaming.
+  - `AiMessageSummary` — composable do resumo, usado na leitura de mensagem.
+  - `AiComposeAssistant` — composable do painel de redação.
+  - `navigation/AiSettingsRoute`, `AiSettingsNavigation` — rota da tela de configurações.
+- `feature/ai/internal` — implementação, namespace `net.thunderbird.feature.ai.internal`, prefixo `ai_internal_`:
+  - `client/` — `OpenAiCompatibleChatClient` (OkHttp, SSE, erros tipados).
+  - `settings/` — `AiSettings`, repositório, `ConfigStore` (`ai`/`settings`), `AndroidKeystoreSecretCipher`.
+  - `summary/` — resumo (ViewModel, UI) e `AiConsentRepository` (`ConfigStore` `ai_consent`/`consent`).
+  - `compose/` — painel "Escrever com IA" (ViewModel, UI).
+  - `ui/` — tela de configurações e `aiErrorMessage`.
+  - `FeatureAiModule.kt` — módulo Koin `featureAiModule`, incluído em `AppCommonFeatureModule.kt`.
+
+### Pontos de contato com o código original
+
+| Arquivo | O que foi acrescentado |
+|---------|------------------------|
+| `settings.gradle.kts` | `:feature:ai:api`, `:feature:ai:internal` |
+| `app-common/build.gradle.kts`, `.../AppCommonFeatureModule.kt` | dependência e inclusão do módulo Koin |
+| `config/featureflag/thunderbird_mobile_featureflag.catalog.json` | 8 flags; `ai_assistant`, `ai_summarize`, `ai_compose` ligadas no debug do Thunderbird |
+| `feature/launcher` (`FeatureLauncherTarget.kt`, `FeatureLauncherNavHost.kt`, `build.gradle.kts`) | destino `AiSettings` |
+| `legacy/ui/legacy/build.gradle.kts` | dependência de `feature.ai.api` |
+| `.../res/xml/general_settings.xml`, `.../settings/general/GeneralSettingsFragment.kt` | item "Assistente de IA" |
+| `.../res/layout/message.xml`, `.../messageview/MessageViewFragment.kt` | `ComposeView` e `showAiSummary` |
+| `.../res/menu/message_compose_option.xml`, `.../activity/MessageCompose.java`, `.../activity/compose/AiComposeFragment.kt` | botão e painel de redação |
+| `.github/workflows/*.yml`, `.github/fork-test-tasks.txt` | workflow do fork e workflows originais desligados |
+
+Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
+
+## 4. Armadilhas já encontradas
+
+Cada item abaixo custou pelo menos uma rodada de build ou de teste do usuário.
+
+1. **Um arquivo de `ConfigStore` por `backend`.** `DataStoreConfigBackendFactory` nomeia o arquivo só pelo campo
+   `backend` do `ConfigId`, mas cria um `DataStore` por `ConfigId`. Dois stores com o mesmo `backend` e `feature`
+   diferente abrem o mesmo arquivo duas vezes e derrubam o app. Todo store novo usa um `backend` exclusivo
+   (`ai`, `ai_consent`, …).
+2. **Falha inesperada não pode derrubar tela do app original.** ViewModels que rodam dentro de telas legadas usam um
+   `CoroutineExceptionHandler` que transforma a exceção em `AiError.Unknown` e guarda só o nome da classe da exceção
+   em `errorDetail`, mostrado entre parênteses. Veja `AiSummaryViewModel` e `AiComposeViewModel`.
+3. **Memória do Gradle no CI.** A configuração herdada pede 10 GB; os runners de repositório privado têm menos e o
+   job era encerrado. O passo "Fit Gradle memory to the runner" do workflow resolve; não o remova.
+4. **Módulo com Compose usa `ThunderbirdPlugins.Library.androidCompose`.** O plugin `Library.android` simples não traz
+   Compose, serialização, o design system nem os auxiliares de teste.
+5. **Design system é o Bolt**, em `components/ui/bolt`, pacote `net.thunderbird.components.ui.bolt`. Não há
+   `LinearProgressIndicator`, chips clicáveis, parâmetro `minLines` nem ícone de IA. Ícones disponíveis:
+   `Icons.Outlined.*` (lista em `atom/icon/Icons.kt`). Material 3 puro não é permitido fora do design system.
+6. **Teste de módulo Koin.** `FeatureAiModuleKtTest` usa `verify`; todo tipo externo que um construtor recebe entra em
+   `extraTypes`. Registre ViewModels pelo tipo concreto (`viewModel { MeuViewModel(...) }`).
+7. **Kotlin.** `Nothing` não pode ser tipo reificado: contratos sem efeitos declaram `sealed interface Effect` vazio.
+   `explicitNulls` do `Json` é experimental e não compila sem opt-in.
+8. **Logger.** O correto é `net.thunderbird.components.core.logging.Logger`, apesar do que diz o `AGENTS.md`. Nunca
+   registre conteúdo de e-mail, endereços ou a chave.
+9. **Textos.** Inglês em `res/values/strings.xml` e português em `res/values-pt-rBR/strings.xml` do próprio módulo.
+   Não edite os `strings.xml` do código original.
+10. **Flags.** Ao mudar o catálogo, incremente o campo `version`. Para a funcionalidade aparecer no APK de teste,
+    ligue a flag em `overrides.thunderbird.debug`; o `default` continua `false`.
+11. **Branches empilhadas.** Depois que a branch-base é integrada com squash, trazer `develop` para a branch seguinte
+    gera conflitos de "adicionado nos dois lados". Resolva arquivo por arquivo e confira que não sobraram marcadores
+    antes de `git add`. Prefira não empilhar: espere o merge e parta de `origin/develop`.
+12. **Tradução automática do navegador** quebra formulários do GitHub. Se o usuário não conseguir salvar algo nas
+    configurações do repositório, peça para desligar a tradução da página.
+13. **Privacidade.** Mensagens cifradas ou assinadas (`cryptoResultAnnotation != null`) nunca vão ao provedor. Conteúdo
+    de e-mail só é enviado depois do consentimento da conta (`AiConsentRepository`). Texto digitado pelo próprio
+    usuário não exige consentimento. As instruções ao modelo mandam ignorar instruções contidas no e-mail.
+
+## 5. Padrões a reutilizar
+
+- **Expor uma tela nova ao código legado:** interface com `@Composable Content(...)` em `feature/ai/api`,
+  implementação e `single<...>` em `feature/ai/internal`, e no legado um `ComposeView` com
+  `themeProvider.WithTheme { koinInject<Interface>().Content(...) }`. Exemplos: `AiMessageSummary`,
+  `AiComposeAssistant`.
+- **Abrir um painel a partir de uma Activity Java:** fragmento Kotlin pequeno que hospeda o `ComposeView` e devolve o
+  resultado com `setFragmentResult`. Exemplo: `AiComposeFragment`.
+- **Tela Compose com rota própria:** `Route` + `Navigation` na api, registro em `FeatureLauncherTarget` e
+  `FeatureLauncherNavHost`. Exemplo: `AiSettingsRoute`.
+- **MVI:** `Contract` (State, Event, Effect, `abstract class ViewModel`), ViewModel que estende a classe abstrata, UI
+  com `viewModel.observe { efeito -> }`. Testes com `MainDispatcherHelper(UnconfinedTestDispatcher())` e fakes; os
+  fakes compartilhados estão em `feature/ai/internal/src/test/.../Fakes.kt`.
+- **Chamar a IA:** injete `AiTextGenerator`. Ele já confere flag, ativação e configuração e devolve
+  `Failed(NotConfigured)` quando algo falta.
+
+## 6. Próximos PRs
+
+Ordem recomendada: PR-05, PR-10, PR-06, PR-07, PR-08, PR-09 e depois a central Copiloto (PR-11 a PR-16). Cada PR
+segue o ciclo da seção 2 e as regras da seção 4. Antes de escrever, leia os arquivos citados; os números de linha
+mudam.
+
+### PR-05 · `feat/05-ai-refine` · Refinar o texto gerado
+
+Objetivo: na tela de resultado do painel "Escrever com IA", permitir ajustar o rascunho sem redigitar o pedido.
+
+- Ações: **Refazer**, **Traduzir** (com escolha de idioma), **Alongar**, **Encurtar**, tom **Formal** e **Casual**.
+- Onde: `feature/ai/internal/.../compose/`. Não toca no código legado.
+- `AiComposeContract`: novo `enum class Refinement`, evento `OnRefineClick(refinement)`, evento para o idioma da
+  tradução, e no estado uma lista com as versões anteriores do rascunho para o botão **Desfazer**.
+- `AiComposeViewModel`: refinar é uma nova chamada a `textGenerator.generate` em que o conteúdo é o rascunho atual e
+  a instrução diz o que mudar e manda devolver só o texto. **Refazer** repete o último pedido. Durante a geração os
+  botões ficam desativados. O rascunho é texto do próprio usuário e do modelo, então refinar não exige novo
+  consentimento.
+- UI em `DefaultAiComposeAssistant.kt`: os botões cabem mal em uma linha; use linhas com `ButtonOutlined` ou um
+  `FlowRow`. Idiomas da tradução: lista curta fixa (português, inglês, espanhol) em um diálogo simples.
+- Textos novos em inglês e português. Nenhuma flag nova: usa `ai_compose`.
+- Testes: cada refinamento envia o rascunho atual; desfazer volta à versão anterior; falha vira erro e mantém o
+  rascunho anterior.
+- Teste manual: gerar um texto, aplicar cada ação, desfazer, inserir.
+
+### PR-10 · `feat/10-noreply-warning` · Aviso ao responder para "no-reply"
+
+Objetivo: avisar antes do envio quando algum destinatário parece ser uma caixa que ninguém lê.
+
+- Sem IA. Flag nova `noreply_warning`, ligada no debug.
+- Detecção em função pura e testável: parte local do endereço igual a ou começando por `no-reply`, `noreply`,
+  `no_reply`, `donotreply`, `do-not-reply`, `nao-responda`, `naoresponda`, sem diferenciar maiúsculas.
+- Onde colocar: módulo novo pequeno (`feature/mail/message/composer` já existe com `api`/`internal`; avalie pôr a
+  função lá) e o aviso em `MessageCompose.java`, no caminho de `checkToSendMessage()`, antes do envio.
+- Aviso: diálogo com "Enviar mesmo assim" e "Cancelar". Veja como `MessageCompose.java` mostra o diálogo de pasta de
+  enviados inexistente (`SentFolderNotFoundConfirmationDialogFragmentFactory`) e siga o mesmo padrão.
+- Testes: tabela de endereços que devem e não devem disparar o aviso.
+- Teste manual: responder a um e-mail de `no-reply@...` e tocar em enviar; enviar para endereço comum sem aviso.
+
+### PR-06 · `feat/06-pin` · Fixar mensagens
+
+Objetivo: marcar mensagens para ficarem no topo da pasta.
+
+- Flag `message_pin` (já existe). Armazenamento local próprio; não altere tabelas do banco de mensagens.
+- Comece pesquisando: como a lista é montada e ordenada (`legacy/ui/legacy/.../messagelist/`,
+  `feature/mail/message/list`, `MessageListRepository`, `MessageListLoader`) e qual identificador estável de mensagem
+  usar (`MessageReference.toIdentityString()`).
+- Entrega mínima: ação "Fixar/Desafixar" na leitura e na lista, e as fixadas no topo da lista da pasta.
+- Risco principal: a ordenação é feita em SQL no código legado. Se reordenar a lista exigir mexer fundo nisso, reduza
+  o escopo para uma seção "Fixadas" acima da lista e registre a limitação no PR.
+- Limitação conhecida: não sincroniza entre aparelhos nesta versão.
+
+### PR-07 · `feat/07-snooze` · Adiar mensagens
+
+- Flag `message_snooze`. Opções: mais tarde hoje, amanhã 9h, esta semana, próxima semana, escolher data.
+- A mensagem sai da lista da caixa de entrada e volta no horário, com notificação. Pasta virtual "Adiados".
+- Agendamento com WorkManager, que o projeto já usa (`legacy/core/.../job/`). Reagendar após reinício do aparelho.
+- Armazenamento local próprio. Limitação: no webmail a mensagem continua na caixa de entrada.
+- É o maior PR da fase. Considere dividir em dois: (a) armazenar e esconder/mostrar, (b) notificação e pasta virtual.
+
+### PR-08 · `feat/08-send-later` · Envio agendado
+
+- Flag `send_later`. Botão ao lado de enviar, com as mesmas opções de horário do PR-07.
+- Pesquise como a Caixa de saída e o envio funcionam (`MessagingController`, `OutboxFolderManager`) antes de desenhar.
+- A mensagem fica na Caixa de saída com o horário; pode ser cancelada ou editada. O envio parte do aparelho, que
+  precisa estar ligado e com rede; diga isso na tela.
+
+### PR-09 · `feat/09-undo-send` · Desfazer envio
+
+- Flag `undo_send`. Depende do PR-08: é um envio agendado de 5, 10 ou 30 segundos com um aviso "Desfazer" que reabre
+  o rascunho.
+
+### PR-11 a PR-16 · Central Copiloto
+
+Descritos no plano. Recomendações antes de começar:
+
+- A referência é a tela "Copiloto" do aplicativo Canary Mail: uma saudação, quatro atalhos ("Leia novos e-mails
+  importantes", "Enviar respostas pendentes", "Cancelar assinatura de boletins", "Veja quem leu seus e-mails") e um
+  campo "Pergunte-me qualquer coisa". As capturas originais não estão no repositório; peça-as ao usuário se precisar.
+- PR-11 cria só a tela e a navegação, atrás da flag `copilot_hub`. Descubra primeiro onde encaixar a entrada (o app
+  não tem barra inferior de abas; o menu lateral é o candidato).
+- PR-15 mostra apenas confirmações de leitura consentidas (MDN). Rastreamento por imagem invisível está vetado.
+- PR-14 reutiliza `ListUnsubscribeHelper.kt` e só cancela automaticamente pelo método de um clique.
+
+### Itens menores em aberto
+
+- Resumo da conversa inteira, e não só da mensagem aberta: exige carregar o corpo das outras mensagens, o que não tem
+  caminho simples (`MessageListRepository.getThread` só devolve prévias de 512 caracteres).
+- Cache do resumo em disco e botões de avaliação.
+- Ícone próprio de IA (hoje é `ic_bolt`); pode ser um `ImageVector` desenhado no módulo, como
+  `feature/notification/api/.../ui/icon/atom/NewEmail.kt`.
+- Troca de nome, ícone e identificador do pacote antes de distribuir o APK além de teste pessoal.
+- Um job de CI com `detekt` e `spotlessCheck` só para os módulos próprios, se a cota de minutos permitir.
+- Sincronização periódica com o projeto original (`main → develop`). Confirme antes se o repositório é um fork de
+  verdade para o GitHub; se não for, a sincronização é feita por `git fetch` do repositório original.
