@@ -92,6 +92,12 @@
         />
 
     <item
+        android:id="@+id/pin_message"
+        android:title="@string/message_pin_action_pin"
+        app:showAsAction="never"
+        />
+
+    <item
         android:id="@+id/export_eml"
         android:title="@string/message_view_menu_action_export_eml"
         app:showAsAction="never"

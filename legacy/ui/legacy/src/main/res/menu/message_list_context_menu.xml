@@ -57,6 +57,16 @@
         android:icon="@drawable/ic_star"
         />
     <item
+        android:id="@+id/pin_message"
+        android:title="@string/message_pin_action_pin"
+        app:showAsAction="never"
+        />
+    <item
+        android:id="@+id/unpin_message"
+        android:title="@string/message_pin_action_unpin"
+        app:showAsAction="never"
+        />
+    <item
         android:id="@+id/spam"
         android:title="@string/spam_action"
         app:showAsAction="ifRoom"

@@ -190,11 +190,15 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ### PR-06 · `feat/06-pin` · Fixar mensagens
 
-- Ícone de alfinete na leitura e ação na lista. Mensagens fixadas aparecem no topo da pasta, em seção própria.
-- Armazenamento local em módulo próprio (`feature:mail:message:pin`).
-- Limitação a registrar no PR: na primeira versão o alfinete não sincroniza com outros aparelhos. Sincronizar por
-  palavra-chave IMAP fica para um PR posterior, porque nem todo servidor aceita.
-- Flag: `message_pin`. Tamanho: médio.
+- "Fixar no topo" / "Desafixar" no menu da leitura de mensagem e no menu de seleção da lista (toque longo).
+- Mensagens fixadas aparecem no topo da lista da pasta, com 📌 antes do assunto; dentro dos dois grupos vale a ordem
+  escolhida pelo usuário.
+- Armazenamento próprio em `feature/mail/message/pin` (`PinnedMessageStore`, `ConfigStore` com backend
+  `message_pin`), pela chave `MessageReference.toIdentityString()`. Nenhuma tabela do banco muda.
+- A reordenação é feita em `MessageListLoader`, depois da ordenação existente; vale para as duas implementações da lista.
+- Limitações: não sincroniza entre aparelhos; mover a mensagem de pasta desfaz o alfinete; na lista agrupada por
+  conversa, o alfinete fica na mensagem mais recente da conversa.
+- Flag: `message_pin`, ligada no debug. Tamanho: médio.
 
 ### PR-07 · `feat/07-snooze` · Adiar mensagens
 

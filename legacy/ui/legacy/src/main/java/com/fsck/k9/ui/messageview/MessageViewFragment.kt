@@ -39,6 +39,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import app.k9mail.core.android.common.activity.CreateDocumentResultContract
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons
+import app.k9mail.legacy.mailstore.MessageListRepository
 import app.k9mail.legacy.message.controller.MessageReference
 import com.eygraber.uri.toKmpUri
 import com.fsck.k9.activity.MessageCompose
@@ -95,6 +96,8 @@ import net.thunderbird.core.ui.theme.api.Theme
 import net.thunderbird.core.ui.theme.manager.ThemeManager
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
+import net.thunderbird.feature.mail.message.pin.PinnedMessageStore
+import net.thunderbird.feature.mail.message.pin.R as PinR
 import net.thunderbird.feature.mail.message.export.MessageExporter
 import net.thunderbird.feature.mail.message.export.MessageFileNameSuggester
 import net.thunderbird.feature.mail.message.reader.api.domain.ReplyAction
@@ -130,6 +133,9 @@ class MessageViewFragment :
     private val generalSettingsManager: GeneralSettingsManager by inject()
     private val outboxFolderManager: OutboxFolderManager by inject()
     private val featureFlagProvider: FeatureFlagProvider by inject()
+    private val pinnedMessageStore: PinnedMessageStore by inject()
+    private val messageListRepository: MessageListRepository by inject()
+    private var isMessagePinned = false
     private val appNameProvider: AppNameProvider by inject()
     private val messageReaderViewModel: MessageReaderViewContract.ViewModel<Part> by viewModel()
     private val logger: Logger by inject()
@@ -462,6 +468,12 @@ class MessageViewFragment :
         menu.findItem(R.id.show_headers).isVisible = true
         menu.findItem(R.id.export_eml).isVisible =
             featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_VIEW_ACTION_EXPORT_EML).isEnabled()
+        menu.findItem(R.id.pin_message)?.let { item ->
+            item.isVisible = isMessagePinEnabled()
+            item.setTitle(
+                if (isMessagePinned) PinR.string.message_pin_action_unpin else PinR.string.message_pin_action_pin,
+            )
+        }
         menu.findItem(R.id.print)?.isVisible = true
         menu.findItem(R.id.view_compose).isVisible = true
 
@@ -502,6 +514,12 @@ class MessageViewFragment :
             R.id.show_headers -> onShowHeaders()
             R.id.print -> {
                 printMessage()
+                return true
+            }
+
+            R.id.pin_message -> if (isMessagePinEnabled()) {
+                togglePinned()
+            } else {
                 return true
             }
 
@@ -1219,6 +1237,7 @@ class MessageViewFragment :
         override fun onMessageViewInfoLoadFinished(messageViewInfo: MessageViewInfo) {
             mMessageViewInfo = messageViewInfo
             showMessage(messageViewInfo)
+            loadPinnedState()
             showAiSummary(messageViewInfo)
             preferredUnsubscribeUri = messageViewInfo.preferredUnsubscribeUri
             showProgressThreshold = null
@@ -1311,6 +1330,37 @@ class MessageViewFragment :
             attachment = attachment,
             logger = logger,
         )
+    }
+
+    private fun isMessagePinEnabled(): Boolean =
+        featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_PIN).isEnabled()
+
+    private fun loadPinnedState() {
+        if (!isMessagePinEnabled()) return
+        val key = messageReference.toIdentityString()
+        lifecycleScope.launch {
+            isMessagePinned = pinnedMessageStore.isPinned(key)
+            invalidateMenu()
+        }
+    }
+
+    private fun togglePinned() {
+        val key = messageReference.toIdentityString()
+        val accountId = messageReference.accountId
+        val pin = !isMessagePinned
+        lifecycleScope.launch {
+            pinnedMessageStore.setPinned(key, pin)
+            isMessagePinned = pin
+            invalidateMenu()
+            messageListRepository.notifyMessageListChanged(accountId)
+            context?.let {
+                Toast.makeText(
+                    it,
+                    if (pin) PinR.string.message_pin_pinned else PinR.string.message_pin_unpinned,
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+        }
     }
 
     private fun invalidateMenu() {
