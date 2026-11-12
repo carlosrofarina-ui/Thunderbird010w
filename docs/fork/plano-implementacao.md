@@ -165,6 +165,8 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
   respostas, os atalhos **Positiva**, **Negativa** e **Adiar**.
 - Tela de resultado com **Editar pedido** e **Inserir**. Inserir coloca o texto no topo do corpo, acima da assinatura
   e da citação, sem apagar o que já estava digitado.
+- O pedido leva a data e a hora do celular: o texto abre com a saudação do período (Bom dia de 5h a 11h59, Boa tarde
+  de 12h a 17h59, Boa noite de 18h a 4h59) e as datas citadas ("amanhã", "sexta") batem com o dia real.
 - Em respostas, a mensagem original entra como contexto e a resposta sai no idioma dela. O consentimento por conta é
   o mesmo do resumo; em mensagem nova só o pedido digitado é enviado e não há pergunta.
 - Mensagens originais cifradas ou assinadas não são enviadas ao provedor.

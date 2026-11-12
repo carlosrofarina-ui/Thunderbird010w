@@ -8,6 +8,7 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
+import java.time.LocalDateTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -40,6 +41,7 @@ class AiComposeViewModelTest {
     private val consentRepository = FakeAiConsentRepository()
     private val newMessage = Target(accountId = "account-1", originalMessage = null)
     private val reply = Target(accountId = "account-1", originalMessage = "Can we meet on Monday?")
+    private var now = LocalDateTime.of(2026, 11, 12, 14, 25)
 
     @BeforeTest
     fun setUp() {
@@ -80,6 +82,22 @@ class AiComposeViewModelTest {
         assertThat(testSubject.state.value.draft).isEqualTo("Hello there")
         assertThat(textGenerator.requests.single().content.orEmpty()).contains("Request: Ask for the report")
         assertThat(textGenerator.requests.single().content.orEmpty()).doesNotContain("Original message")
+    }
+
+    @Test
+    fun `should tell the model the local time and the greeting for it`() = runTest {
+        // Arrange
+        now = LocalDateTime.of(2026, 11, 12, 20, 5)
+        val testSubject = createTestSubject()
+        testSubject.event(Event.OnInstructionChange("Ask for the report"))
+
+        // Act
+        testSubject.event(Event.OnGenerateClick(newMessage))
+
+        // Assert
+        val content = textGenerator.requests.single().content.orEmpty()
+        assertThat(content).contains("Thursday, 2026-11-12 20:05")
+        assertThat(content).contains("\"Boa noite\"")
     }
 
     @Test
@@ -217,6 +235,7 @@ class AiComposeViewModelTest {
         settingsRepository = FakeAiSettingsRepository(settings),
         consentRepository = consentRepository,
         textGenerator = textGenerator,
+        localDateTimeProvider = { now },
     )
 }
 

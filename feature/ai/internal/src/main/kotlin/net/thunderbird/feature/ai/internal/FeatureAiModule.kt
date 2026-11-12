@@ -1,5 +1,6 @@
 package net.thunderbird.feature.ai.internal
 
+import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import net.thunderbird.feature.ai.AiComposeAssistant
@@ -9,6 +10,7 @@ import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.compose.AiComposeViewModel
 import net.thunderbird.feature.ai.internal.compose.DefaultAiComposeAssistant
+import net.thunderbird.feature.ai.internal.compose.LocalDateTimeProvider
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
 import net.thunderbird.feature.ai.internal.settings.AiSettingsConfigStore
@@ -73,12 +75,14 @@ val featureAiModule = module {
     }
 
     single<AiComposeAssistant> { DefaultAiComposeAssistant() }
+    single<LocalDateTimeProvider> { LocalDateTimeProvider { LocalDateTime.now() } }
     viewModel {
         AiComposeViewModel(
             availability = get(),
             settingsRepository = get(),
             consentRepository = get(),
             textGenerator = get(),
+            localDateTimeProvider = get(),
         )
     }
 }
