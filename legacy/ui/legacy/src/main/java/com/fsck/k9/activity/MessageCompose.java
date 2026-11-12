@@ -116,6 +116,7 @@ import com.fsck.k9.helper.SimpleTextWatcher;
 import com.fsck.k9.helper.Utility;
 import net.thunderbird.core.android.network.ConnectivityManager;
 import net.thunderbird.core.common.mail.Flag;
+import com.fsck.k9.mail.Address;
 import com.fsck.k9.mail.Message;
 import com.fsck.k9.mail.Message.RecipientType;
 import net.thunderbird.core.common.exception.MessagingException;
@@ -151,6 +152,7 @@ import net.thunderbird.components.core.outcome.OutcomeKt;
 import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.core.ui.theme.manager.ThemeManager;
 import net.thunderbird.feature.mail.message.composer.dialog.SentFolderNotFoundConfirmationDialogFragmentFactory;
+import net.thunderbird.feature.mail.message.composer.recipient.NoReplyAddress;
 import net.thunderbird.feature.mail.message.composer.signature.SignaturePreviewWebView;
 import net.thunderbird.feature.notification.api.command.outcome.CommandExecutionFailed;
 import net.thunderbird.feature.notification.api.content.NotificationFactoryCoroutineCompat;
@@ -297,6 +299,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private ReplyToPresenter replyToPresenter;
     private boolean finishAfterDraftSaved;
     private boolean alreadyNotifiedUserOfEmptySubject = false;
+    private boolean noReplyWarningAccepted = false;
     private boolean changesMadeSinceLastSave = false;
 
     private Long draftMessageId = null;
@@ -930,7 +933,59 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
+        if (showNoReplyWarningIfNeeded()) {
+            return;
+        }
+
         performSendAfterChecks();
+    }
+
+    /**
+     * Warns once per message when a recipient looks like a mailbox nobody reads, e.g. no-reply@.
+     *
+     * @return {@code true} if the warning is shown and sending has to wait for the user's answer.
+     */
+    private boolean showNoReplyWarningIfNeeded() {
+        if (noReplyWarningAccepted ||
+            !featureFlagProvider.provide(GeneratedFeatureFlagKey.NOREPLY_WARNING).isEnabled()) {
+            return false;
+        }
+
+        List<String> addresses = new ArrayList<>();
+        for (Address address : recipientPresenter.getToAddresses()) {
+            addresses.add(address.getAddress());
+        }
+        for (Address address : recipientPresenter.getCcAddresses()) {
+            addresses.add(address.getAddress());
+        }
+        for (Address address : recipientPresenter.getBccAddresses()) {
+            addresses.add(address.getAddress());
+        }
+
+        String noReplyAddress = NoReplyAddress.findNoReply(addresses);
+        if (noReplyAddress == null) {
+            return false;
+        }
+
+        new MaterialAlertDialogBuilder(this)
+            .setTitle(net.thunderbird.feature.mail.message.composer.R.string.composer_noreply_warning_title)
+            .setMessage(getString(
+                net.thunderbird.feature.mail.message.composer.R.string.composer_noreply_warning_text,
+                noReplyAddress
+            ))
+            .setPositiveButton(
+                net.thunderbird.feature.mail.message.composer.R.string.composer_noreply_warning_send,
+                (dialog, which) -> {
+                    noReplyWarningAccepted = true;
+                    checkToSendMessage();
+                }
+            )
+            .setNegativeButton(
+                net.thunderbird.feature.mail.message.composer.R.string.composer_noreply_warning_cancel,
+                null
+            )
+            .show();
+        return true;
     }
 
     private void checkToSaveDraftAndSave() {
