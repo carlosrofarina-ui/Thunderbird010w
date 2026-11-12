@@ -14,5 +14,6 @@ internal fun aiErrorMessage(error: AiError): String = stringResource(
         AiError.Network -> R.string.ai_internal_settings_error_network
         AiError.Server -> R.string.ai_internal_settings_error_server
         AiError.InvalidResponse -> R.string.ai_internal_settings_error_invalid_response
+        AiError.Unknown -> R.string.ai_internal_error_unknown
     },
 )

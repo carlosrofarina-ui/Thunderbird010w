@@ -158,6 +158,21 @@ class AiSummaryViewModelTest {
     }
 
     @Test
+    fun `should show an error instead of crashing when something unexpected fails`() = runTest {
+        // Arrange
+        consentRepository.failure = IllegalStateException("boom")
+        val testSubject = createTestSubject()
+
+        // Act
+        testSubject.event(summarize)
+
+        // Assert
+        assertThat(testSubject.state.value.phase).isEqualTo(Phase.Failed(AiError.Unknown))
+        assertThat(testSubject.state.value.errorDetail).isEqualTo("IllegalStateException")
+        assertThat(textGenerator.requests).isEmpty()
+    }
+
+    @Test
     fun `should clear the summary when closed`() = runTest {
         // Arrange
         consentRepository.grantConsent("account-1")
@@ -200,8 +215,12 @@ private class FakeAiTextGenerator : AiTextGenerator {
 
 private class FakeAiConsentRepository : AiConsentRepository {
     private val accountIds = mutableSetOf<String>()
+    var failure: Throwable? = null
 
-    override suspend fun hasConsent(accountId: String): Boolean = accountId in accountIds
+    override suspend fun hasConsent(accountId: String): Boolean {
+        failure?.let { throw it }
+        return accountId in accountIds
+    }
 
     override suspend fun grantConsent(accountId: String) {
         accountIds.add(accountId)

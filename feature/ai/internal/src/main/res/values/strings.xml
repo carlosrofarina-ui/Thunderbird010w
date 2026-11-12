@@ -25,4 +25,5 @@
     <string name="ai_internal_consent_text">To summarize, the text of this message is sent to the AI provider you configured. This will apply to every message of this account that you ask the assistant to work on. Nothing is sent unless you ask.</string>
     <string name="ai_internal_consent_accept">Allow for this account</string>
     <string name="ai_internal_consent_decline">Cancel</string>
+    <string name="ai_internal_error_unknown">Something went wrong</string>
 </resources>

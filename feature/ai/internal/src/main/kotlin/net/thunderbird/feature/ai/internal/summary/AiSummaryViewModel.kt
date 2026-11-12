@@ -2,6 +2,7 @@ package net.thunderbird.feature.ai.internal.summary
 
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -28,8 +29,23 @@ internal class AiSummaryViewModel(
     private var pendingRequest: Event.OnSummarizeClick? = null
     private var summaryJob: Job? = null
 
+    /**
+     * This runs inside the message view. An unexpected failure must show an error in the summary card instead of
+     * taking the whole screen down. Only the exception type is kept, never its message, which could contain content.
+     */
+    private val failureHandler = CoroutineExceptionHandler { _, throwable ->
+        pendingRequest = null
+        updateState {
+            it.copy(
+                isConsentDialogVisible = false,
+                phase = Phase.Failed(AiError.Unknown),
+                errorDetail = throwable::class.simpleName,
+            )
+        }
+    }
+
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(failureHandler) {
             val settings = settingsRepository.settings.first()
             val isAvailable = availability.isAvailable(AiFeature.Summarize) && settings.isEnabled && settings.isComplete
             updateState { it.copy(isAvailable = isAvailable) }
@@ -46,13 +62,13 @@ internal class AiSummaryViewModel(
             }
             Event.OnCloseClick -> {
                 summaryJob?.cancel()
-                updateState { it.copy(phase = Phase.Idle, summary = "") }
+                updateState { it.copy(phase = Phase.Idle, summary = "", errorDetail = null) }
             }
         }
     }
 
     private fun onSummarizeClick(event: Event.OnSummarizeClick) {
-        viewModelScope.launch {
+        viewModelScope.launch(failureHandler) {
             if (consentRepository.hasConsent(event.accountId)) {
                 summarize(event)
             } else {
@@ -66,7 +82,7 @@ internal class AiSummaryViewModel(
         val request = pendingRequest ?: return
         pendingRequest = null
         updateState { it.copy(isConsentDialogVisible = false) }
-        viewModelScope.launch {
+        viewModelScope.launch(failureHandler) {
             consentRepository.grantConsent(request.accountId)
             summarize(request)
         }
@@ -74,8 +90,8 @@ internal class AiSummaryViewModel(
 
     private fun summarize(request: Event.OnSummarizeClick) {
         summaryJob?.cancel()
-        updateState { it.copy(phase = Phase.Running, summary = "") }
-        summaryJob = viewModelScope.launch {
+        updateState { it.copy(phase = Phase.Running, summary = "", errorDetail = null) }
+        summaryJob = viewModelScope.launch(failureHandler) {
             val text = withContext(backgroundDispatcher) { request.textProvider().trim() }
             if (text.isEmpty()) {
                 updateState { it.copy(phase = Phase.Failed(AiError.InvalidResponse)) }

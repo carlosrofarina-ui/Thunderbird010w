@@ -25,4 +25,5 @@
     <string name="ai_internal_consent_text">Para resumir, o texto desta mensagem é enviado ao provedor de IA que você configurou. Isso valerá para todas as mensagens desta conta em que você pedir ajuda ao assistente. Nada é enviado sem você pedir.</string>
     <string name="ai_internal_consent_accept">Permitir nesta conta</string>
     <string name="ai_internal_consent_decline">Cancelar</string>
+    <string name="ai_internal_error_unknown">Algo deu errado</string>
 </resources>

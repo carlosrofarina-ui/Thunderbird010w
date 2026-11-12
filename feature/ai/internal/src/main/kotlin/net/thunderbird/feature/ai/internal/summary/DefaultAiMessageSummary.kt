@@ -124,7 +124,7 @@ private fun AiSummaryCard(
             }
             if (state.phase is Phase.Failed) {
                 TextBodyMedium(
-                    text = aiErrorMessage(state.phase.error),
+                    text = aiErrorMessage(state.phase.error) + state.errorDetail?.let { " ($it)" }.orEmpty(),
                     color = BoltTheme.colors.error,
                     modifier = Modifier.testTag(AiSummaryTestTags.ERROR),
                 )

@@ -12,6 +12,7 @@ internal interface AiSummaryContract {
         val isConsentDialogVisible: Boolean = false,
         val phase: Phase = Phase.Idle,
         val summary: String = "",
+        val errorDetail: String? = null,
     )
 
     sealed interface Phase {
