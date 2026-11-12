@@ -14,15 +14,16 @@ Atualizado em 12/11/2026, depois do merge do PR-04.
 | PR-01 Módulos e flags | #2 | Integrado | Não tem nada visível |
 | PR-02 Provedor e configurações | #3 | Integrado | Sim ("A conexão funciona", chave salva) |
 | PR-03 Resumir com IA | #4 | Integrado | Sim, depois de uma correção |
-| PR-04 Escrever com IA | #5 | Integrado | **Não.** Foi integrado a pedido, com o build verde, antes do teste |
+| PR-04 Escrever com IA | #5 | Integrado | Sim. Faltava a saudação pelo horário, corrigida no PR #7 |
 | PR-05 em diante | — | Não iniciado | — |
 
-O PR-04 ainda precisa do teste manual descrito no PR #5. Se o usuário relatar defeito, corrija em um PR novo
-(`fix/04-...`) contra `develop`; para desligar sem build, a flag é `ai_compose`.
+O PR #7 (`fix/04-ai-compose-greeting`) passa ao modelo a data e a hora do celular, para o texto abrir com
+"Bom dia", "Boa tarde" ou "Boa noite" e usar datas certas.
 
 ### Pendências do usuário
 
-- Cadastrar o secret `FORK_DEBUG_KEYSTORE_BASE64` (Settings → Secrets and variables → Actions). O arquivo com o valor
+- ~~Cadastrar o secret~~ feito em 12/11/2026. O primeiro APK assinado com ele exige uma última desinstalação.
+  Instrução original: cadastrar o secret `FORK_DEBUG_KEYSTORE_BASE64` (Settings → Secrets and variables → Actions). O arquivo com o valor
   foi entregue a ele na primeira sessão e não existe mais em nenhum outro lugar. Sem o secret, cada APK sai com uma
   chave diferente e ele precisa desinstalar o anterior, perdendo a chave de API salva no app. Se ele não tiver mais o
   arquivo, gere outro keystore de depuração (alias `androiddebugkey`, senhas `android`) e entregue o Base64.
