@@ -140,16 +140,20 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 - O consentimento por conta fica para o PR-03, que é o primeiro a enviar conteúdo de e-mail.
 - Flag: `ai_assistant`. Tamanho: médio.
 
-### PR-03 · `feat/03-ai-summarize` · "Resumir esta conversa"
+### PR-03 · `feat/03-ai-summarize` · Resumir com IA
 
-- Consentimento por conta na primeira vez que o resumo é usado: explica que o texto das mensagens daquela conta sai do
-  aparelho e vai para o provedor configurado. Sem aceite, nada é enviado.
-- Botão no topo da leitura de mensagem, como na captura. Ao tocar, mostra o cartão "Resumo da conversa" em tópicos,
-  com o texto chegando aos poucos.
-- Entrada: texto das mensagens da conversa, sem anexos e sem citações repetidas, com limite de tamanho.
-- Cache local do resumo por conversa, invalidado quando chega mensagem nova.
-- Botões de avaliação (gostei / não gostei) guardados só localmente.
-- Ponto de contato com o legado: uma única chamada em `MessageTopView.kt`.
+- Botão "Resumir com IA" entre o cabeçalho e o corpo da mensagem aberta. Ao tocar, mostra o cartão "Resumo" em
+  tópicos, com o texto chegando aos poucos; o cartão pode ser fechado e a geração refeita em caso de erro.
+- Consentimento por conta na primeira vez: explica que o texto das mensagens daquela conta sai do aparelho e vai para
+  o provedor configurado. Sem aceite, nada é enviado.
+- Entrada: assunto e texto da mensagem aberta, limitado a 24 mil caracteres. As outras mensagens da conversa ficam
+  para um PR posterior: o app não tem um caminho simples para carregar o corpo delas.
+- Mensagens cifradas ou assinadas não oferecem resumo, para o conteúdo delas nunca ir ao provedor.
+- O pedido instrui o modelo a ignorar instruções contidas no próprio e-mail.
+- O resumo fica em memória enquanto a mensagem está aberta; não é gravado em disco. Cache em disco e botões de
+  avaliação ficam para depois.
+- Ponto de contato com o legado: um `ComposeView` em `message.xml` e uma função em `MessageViewFragment.kt`.
+- A flag `ai_summarize` passa a vir ligada nos builds debug do Thunderbird.
 - Flag: `ai_summarize`. Tamanho: médio.
 
 ### PR-04 · `feat/04-ai-compose` · Redigir com IA

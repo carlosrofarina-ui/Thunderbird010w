@@ -17,4 +17,13 @@
     <string name="ai_internal_settings_error_network">Não foi possível acessar o provedor</string>
     <string name="ai_internal_settings_error_server">O provedor respondeu com erro. Confira o endereço e o nome do modelo</string>
     <string name="ai_internal_settings_error_invalid_response">O provedor respondeu em um formato inesperado</string>
+    <string name="ai_internal_summary_action">Resumir com IA</string>
+    <string name="ai_internal_summary_title">Resumo</string>
+    <string name="ai_internal_summary_close">Fechar resumo</string>
+    <string name="ai_internal_summary_retry">Tentar de novo</string>
+    <string name="ai_internal_consent_title">Enviar mensagens ao provedor de IA?</string>
+    <string name="ai_internal_consent_text">Para resumir, o texto desta mensagem é enviado ao provedor de IA que você configurou. Isso valerá para todas as mensagens desta conta em que você pedir ajuda ao assistente. Nada é enviado sem você pedir.</string>
+    <string name="ai_internal_consent_accept">Permitir nesta conta</string>
+    <string name="ai_internal_consent_decline">Cancelar</string>
+    <string name="ai_internal_error_unknown">Algo deu errado</string>
 </resources>

@@ -49,4 +49,7 @@ enum class AiError {
 
     /** The provider answered with something that could not be understood. */
     InvalidResponse,
+
+    /** Something unexpected went wrong on the device. */
+    Unknown,
 }

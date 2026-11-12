@@ -31,6 +31,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
+import androidx.core.view.isVisible
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.setFragmentResultListener
@@ -57,6 +58,7 @@ import com.fsck.k9.mail.Part
 import com.fsck.k9.mailstore.AttachmentViewInfo
 import com.fsck.k9.mailstore.LocalMessage
 import com.fsck.k9.mailstore.MessageViewInfo
+import com.fsck.k9.message.html.HtmlConverter
 import com.fsck.k9.provider.RawMessageProvider
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.base.extensions.withArguments
@@ -91,6 +93,7 @@ import net.thunderbird.core.ui.contract.mvi.observe
 import net.thunderbird.core.ui.theme.api.FeatureThemeProvider
 import net.thunderbird.core.ui.theme.api.Theme
 import net.thunderbird.core.ui.theme.manager.ThemeManager
+import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.mail.message.export.MessageExporter
 import net.thunderbird.feature.mail.message.export.MessageFileNameSuggester
@@ -536,6 +539,33 @@ class MessageViewFragment :
     private fun onToggleTheme() {
         themeManager.toggleMessageViewTheme()
         ActivityCompat.recreate(requireActivity())
+    }
+
+    /**
+     * Offers an AI summary for the message. Encrypted and signed messages are left out so their content is never
+     * handed to the AI provider.
+     */
+    private fun showAiSummary(messageViewInfo: MessageViewInfo) {
+        val composeView = messageTopView.findViewById<ComposeView>(R.id.ai_summary_compose_view) ?: return
+        val html = messageViewInfo.text
+        if (html.isNullOrEmpty() || messageViewInfo.cryptoResultAnnotation != null) {
+            composeView.isVisible = false
+            return
+        }
+
+        composeView.isVisible = true
+        composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        composeView.setContent {
+            themeProvider.WithTheme {
+                koinInject<AiMessageSummary>().Content(
+                    accountId = messageReference.accountId.toString(),
+                    messageKey = messageReference.toIdentityString(),
+                    subject = messageViewInfo.subject,
+                    textProvider = { HtmlConverter.htmlToText(html) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 
     private fun showMessage(messageViewInfo: MessageViewInfo) {
@@ -1189,6 +1219,7 @@ class MessageViewFragment :
         override fun onMessageViewInfoLoadFinished(messageViewInfo: MessageViewInfo) {
             mMessageViewInfo = messageViewInfo
             showMessage(messageViewInfo)
+            showAiSummary(messageViewInfo)
             preferredUnsubscribeUri = messageViewInfo.preferredUnsubscribeUri
             showProgressThreshold = null
         }
