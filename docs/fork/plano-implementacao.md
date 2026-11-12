@@ -156,14 +156,19 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 - A flag `ai_summarize` passa a vir ligada nos builds debug do Thunderbird.
 - Flag: `ai_summarize`. Tamanho: médio.
 
-### PR-04 · `feat/04-ai-compose` · Redigir com IA
+### PR-04 · `feat/04-ai-compose` · Escrever com IA
 
-- Botão "AI" na barra da tela de redação abre a folha "Copiloto": campo de instrução curta e os atalhos
-  **Positiva**, **Negativa** e **Adiar resposta**.
-- Tela de resultado com **Editar pedido** e **Inserir**. Inserir coloca o texto no corpo, acima da citação, sem apagar
-  o que já estava digitado.
-- Em respostas, a mensagem original entra como contexto. O idioma da resposta segue o da mensagem original.
-- Ponto de contato com o legado: um item de menu em `MessageCompose.java`.
+- Botão na barra da tela de redação abre o painel "Escrever com IA": campo "O que a mensagem deve dizer?" e, em
+  respostas, os atalhos **Positiva**, **Negativa** e **Adiar**.
+- Tela de resultado com **Editar pedido** e **Inserir**. Inserir coloca o texto no topo do corpo, acima da assinatura
+  e da citação, sem apagar o que já estava digitado.
+- Em respostas, a mensagem original entra como contexto e a resposta sai no idioma dela. O consentimento por conta é
+  o mesmo do resumo; em mensagem nova só o pedido digitado é enviado e não há pergunta.
+- Mensagens originais cifradas ou assinadas não são enviadas ao provedor.
+- Pontos de contato com o legado: um item de menu, quatro trechos em `MessageCompose.java` e o fragmento
+  `AiComposeFragment.kt`, que hospeda o painel.
+- A flag `ai_compose` passa a vir ligada nos builds debug do Thunderbird.
+- Os APKs do workflow passam a ficar guardados por 2 dias, em vez de 14, por causa da cota de armazenamento.
 - Flag: `ai_compose`. Tamanho: médio.
 
 ### PR-05 · `feat/05-ai-refine` · Refinar o texto

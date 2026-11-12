@@ -59,7 +59,10 @@ import androidx.fragment.app.FragmentManager;
 import app.k9mail.core.ui.legacy.designsystem.atom.icon.Icons;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.fsck.k9.activity.compose.AiComposeFragment;
 import com.fsck.k9.activity.compose.MessageComposeInAppNotificationFragment;
+import net.thunderbird.feature.ai.AiFeature;
+import net.thunderbird.feature.ai.AiFeatureAvailability;
 import com.fsck.k9.activity.listener.RecipientExpanderListener;
 import com.fsck.k9.ui.settings.account.AccountSettingsActivity;
 import com.fsck.k9.ui.settings.account.AccountSettingsFragment;
@@ -251,6 +254,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
     private final CameraCaptureHandler cameraCaptureHandler = DI.get(CameraCaptureHandler.class);
     private final FeatureFlagProvider featureFlagProvider = DI.get(FeatureFlagProvider.class);
+    private final AiFeatureAvailability aiFeatureAvailability = DI.get(AiFeatureAvailability.class);
     private final NotificationSender notificationSender = DI.get(NotificationSender.class);
     private final NotificationSenderCompat notificationSenderCompat = new NotificationSenderCompat(notificationSender);
     private final NotificationDismisser notificationDismisser = DI.get(NotificationDismisser.class);
@@ -612,6 +616,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             currentMessageBuilder.reattachCallback(this);
         }
         setupSentFolderNotFoundDialogResults();
+        setupAiComposeResults();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -623,6 +628,37 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 }
             }
         });
+    }
+
+    private void setupAiComposeResults() {
+        getSupportFragmentManager().setFragmentResultListener(
+            AiComposeFragment.REQUEST_KEY,
+            this,
+            (requestKey, result) -> insertAiComposeText(result.getString(AiComposeFragment.RESULT_TEXT))
+        );
+    }
+
+    /**
+     * Puts the drafted text at the top of the body, above the signature and the quoted message, keeping whatever
+     * was already typed.
+     */
+    private void insertAiComposeText(@Nullable String text) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+
+        String separator = messageContentView.getText().length() == 0 ? "" : "\n\n";
+        messageContentView.getText().insert(0, CrLfConverter.toLf(text) + separator);
+        messageContentView.requestFocus();
+    }
+
+    private void showAiCompose() {
+        AiComposeFragment.show(
+            getSupportFragmentManager(),
+            R.id.message_compose_in_app_notifications_container,
+            account.getId().toString(),
+            currentMessageViewInfo
+        );
     }
 
     private void setupSentFolderNotFoundDialogResults() {
@@ -1308,6 +1344,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             showPopupMenu(attachmentMenuAnchor);
         } else if (id == R.id.read_receipt) {
             onReadReceipt();
+        } else if (id == R.id.ai_compose) {
+            showAiCompose();
         } else {
             return super.onOptionsItemSelected(item);
         }
@@ -1337,6 +1375,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         super.onPrepareOptionsMenu(menu);
 
         recipientPresenter.onPrepareOptionsMenu(menu);
+
+        MenuItem aiComposeItem = menu.findItem(R.id.ai_compose);
+        if (aiComposeItem != null) {
+            aiComposeItem.setVisible(aiFeatureAvailability.isAvailable(AiFeature.Compose));
+        }
 
         return true;
     }

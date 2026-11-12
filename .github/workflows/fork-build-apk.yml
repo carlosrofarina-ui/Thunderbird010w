@@ -86,7 +86,7 @@ jobs:
           name: thunderbird-full-debug-${{ github.run_number }}
           path: app-thunderbird/build/outputs/apk/full/debug/*.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 2
 
       # The build leaves a Gradle daemon holding several GB of heap. Stop it so the test
       # run, which forks extra JVMs, does not exhaust the runner's memory.
