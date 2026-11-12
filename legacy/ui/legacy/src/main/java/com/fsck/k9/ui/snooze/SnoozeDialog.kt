@@ -1,8 +1,11 @@
 package com.fsck.k9.ui.snooze
 
+import android.content.Context
 import android.text.format.DateFormat
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.fragment.app.Fragment
+import androidx.fragment.app.FragmentManager
 import com.google.android.material.datepicker.CalendarConstraints
 import com.google.android.material.datepicker.DateValidatorPointForward
 import com.google.android.material.datepicker.MaterialDatePicker
@@ -22,12 +25,35 @@ import net.thunderbird.feature.mail.message.snooze.SnoozeOption
  * Asks the user until when to snooze, then calls [onPicked] with that time in epoch milliseconds.
  */
 object SnoozeDialog {
-    private const val DEFAULT_HOUR = 9
-    private const val DATE_PICKER_TAG = "snooze_date_picker"
-    private const val TIME_PICKER_TAG = "snooze_time_picker"
-
     fun show(fragment: Fragment, onPicked: (Long) -> Unit) {
-        val context = fragment.requireContext()
+        ScheduleTimeDialog.show(
+            context = fragment.requireContext(),
+            fragmentManager = fragment.childFragmentManager,
+            titleRes = R.string.message_snooze_dialog_title,
+            doneRes = R.string.message_snooze_done,
+            onPicked = onPicked,
+        )
+    }
+}
+
+/**
+ * Lets the user pick a future time from the snooze presets or a date and time picker, then calls `onPicked` with it
+ * in epoch milliseconds. [doneRes] is shown as confirmation and receives the formatted time.
+ */
+object ScheduleTimeDialog {
+    private const val DEFAULT_HOUR = 9
+    private const val DATE_PICKER_TAG = "schedule_date_picker"
+    private const val TIME_PICKER_TAG = "schedule_time_picker"
+
+    @JvmStatic
+    fun show(
+        context: Context,
+        fragmentManager: FragmentManager,
+        @StringRes titleRes: Int,
+        @StringRes doneRes: Int,
+        onPicked: (Long) -> Unit,
+    ) {
+        val request = Request(context, fragmentManager, titleRes, doneRes, onPicked)
         val now = LocalDateTime.now()
         val timeFormatter = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
 
@@ -39,21 +65,29 @@ object SnoozeDialog {
         } + context.getString(R.string.message_snooze_option_custom)
 
         MaterialAlertDialogBuilder(context)
-            .setTitle(R.string.message_snooze_dialog_title)
+            .setTitle(titleRes)
             .setItems(labels.toTypedArray()) { _, which ->
                 val preset = presets.getOrNull(which)
                 if (preset != null) {
-                    confirm(fragment, preset.second, onPicked)
+                    confirm(request, preset.second)
                 } else {
-                    pickDate(fragment, onPicked)
+                    pickDate(request)
                 }
             }
             .show()
     }
 
-    private fun pickDate(fragment: Fragment, onPicked: (Long) -> Unit) {
+    private class Request(
+        val context: Context,
+        val fragmentManager: FragmentManager,
+        @StringRes val titleRes: Int,
+        @StringRes val doneRes: Int,
+        val onPicked: (Long) -> Unit,
+    )
+
+    private fun pickDate(request: Request) {
         val datePicker = MaterialDatePicker.Builder.datePicker()
-            .setTitleText(R.string.message_snooze_dialog_title)
+            .setTitleText(request.titleRes)
             .setSelection(MaterialDatePicker.todayInUtcMilliseconds())
             .setCalendarConstraints(
                 CalendarConstraints.Builder().setValidator(DateValidatorPointForward.now()).build(),
@@ -61,27 +95,27 @@ object SnoozeDialog {
             .build()
         datePicker.addOnPositiveButtonClickListener { utcMillis ->
             val date = Instant.ofEpochMilli(utcMillis).atZone(ZoneOffset.UTC).toLocalDate()
-            pickTime(fragment, date.atStartOfDay(), onPicked)
+            pickTime(request, date.atStartOfDay())
         }
-        datePicker.show(fragment.childFragmentManager, DATE_PICKER_TAG)
+        datePicker.show(request.fragmentManager, DATE_PICKER_TAG)
     }
 
-    private fun pickTime(fragment: Fragment, day: LocalDateTime, onPicked: (Long) -> Unit) {
-        val is24Hour = DateFormat.is24HourFormat(fragment.requireContext())
+    private fun pickTime(request: Request, day: LocalDateTime) {
+        val is24Hour = DateFormat.is24HourFormat(request.context)
         val timePicker = MaterialTimePicker.Builder()
             .setTimeFormat(if (is24Hour) TimeFormat.CLOCK_24H else TimeFormat.CLOCK_12H)
             .setHour(DEFAULT_HOUR)
             .setMinute(0)
-            .setTitleText(R.string.message_snooze_dialog_title)
+            .setTitleText(request.titleRes)
             .build()
         timePicker.addOnPositiveButtonClickListener {
-            confirm(fragment, day.withHour(timePicker.hour).withMinute(timePicker.minute), onPicked)
+            confirm(request, day.withHour(timePicker.hour).withMinute(timePicker.minute))
         }
-        timePicker.show(fragment.childFragmentManager, TIME_PICKER_TAG)
+        timePicker.show(request.fragmentManager, TIME_PICKER_TAG)
     }
 
-    private fun confirm(fragment: Fragment, time: LocalDateTime, onPicked: (Long) -> Unit) {
-        val context = fragment.context ?: return
+    private fun confirm(request: Request, time: LocalDateTime) {
+        val context = request.context
         val untilMillis = time.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         if (untilMillis <= System.currentTimeMillis()) {
             Toast.makeText(context, R.string.message_snooze_time_in_past, Toast.LENGTH_SHORT).show()
@@ -89,8 +123,8 @@ object SnoozeDialog {
         }
 
         val formatted = time.format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT))
-        Toast.makeText(context, context.getString(R.string.message_snooze_done, formatted), Toast.LENGTH_SHORT).show()
-        onPicked(untilMillis)
+        Toast.makeText(context, context.getString(request.doneRes, formatted), Toast.LENGTH_LONG).show()
+        request.onPicked(untilMillis)
     }
 
     private val SnoozeOption.labelRes: Int
