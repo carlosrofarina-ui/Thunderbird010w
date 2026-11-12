@@ -1,5 +1,6 @@
 package net.thunderbird.feature.ai.internal
 
+<<<<<<< HEAD
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import net.thunderbird.feature.ai.AiFeatureAvailability
@@ -21,10 +22,16 @@ import org.koin.dsl.module
 
 private const val READ_TIMEOUT_SECONDS = 120L
 
+=======
+import net.thunderbird.feature.ai.AiFeatureAvailability
+import org.koin.dsl.module
+
+>>>>>>> origin/develop
 val featureAiModule = module {
     factory<AiFeatureAvailability> {
         DefaultAiFeatureAvailability(featureFlagProvider = get())
     }
+<<<<<<< HEAD
 
     single<SecretCipher> { AndroidKeystoreSecretCipher() }
     single<AiSettingsConfigStore> { DefaultAiSettingsConfigStore(provider = get()) }
@@ -48,4 +55,6 @@ val featureAiModule = module {
     viewModel {
         AiSettingsViewModel(settingsRepository = get(), chatClient = get())
     }
+=======
+>>>>>>> origin/develop
 }

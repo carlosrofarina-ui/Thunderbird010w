@@ -1,6 +1,10 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
+<<<<<<< HEAD
   "version": "2026-11-12.2",
+=======
+  "version": "2026-11-12.1",
+>>>>>>> origin/develop
   "flags": [
     {
       "key": "archive_marks_as_read",

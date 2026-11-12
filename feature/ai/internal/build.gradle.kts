@@ -1,9 +1,14 @@
 plugins {
+<<<<<<< HEAD
     id(ThunderbirdPlugins.Library.androidCompose)
+=======
+    id(ThunderbirdPlugins.Library.android)
+>>>>>>> origin/develop
 }
 
 android {
     namespace = "net.thunderbird.feature.ai.internal"
+<<<<<<< HEAD
     resourcePrefix = "ai_internal_"
 
     testOptions {
@@ -11,11 +16,14 @@ android {
             isIncludeAndroidResources = true
         }
     }
+=======
+>>>>>>> origin/develop
 }
 
 dependencies {
     implementation(projects.feature.ai.api)
 
+<<<<<<< HEAD
     implementation(projects.core.configstore.api)
     implementation(projects.core.featureflag)
     implementation(projects.core.ui.compose.common)
@@ -33,4 +41,7 @@ dependencies {
 codeCoverage {
     branchCoverage = 0
     lineCoverage = 0
+=======
+    implementation(projects.core.featureflag)
+>>>>>>> origin/develop
 }
