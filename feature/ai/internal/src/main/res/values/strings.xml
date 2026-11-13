@@ -60,4 +60,14 @@
     <string name="ai_internal_copilot_read_receipts_description">Read receipts recipients agreed to send</string>
     <string name="ai_internal_copilot_ask">Ask me anything</string>
     <string name="ai_internal_copilot_coming_soon">Coming soon</string>
+    <string name="ai_internal_copilot_empty">Nothing here right now</string>
+    <string name="ai_internal_copilot_reply">Reply</string>
+    <string name="ai_internal_copilot_unsubscribe_hint">Senders that sent you several messages recently and offer a way to unsubscribe. Unsubscribing opens a prepared email or the sender\'s page; check it before confirming.</string>
+    <string name="ai_internal_copilot_unsubscribe_action">Unsubscribe</string>
+    <string name="ai_internal_copilot_unsubscribe_failed">This sender no longer offers a way to unsubscribe</string>
+    <string name="ai_internal_copilot_sender_count">%1$d messages · %2$s</string>
+    <string name="ai_internal_copilot_read_receipts_hint">Read receipts that recipients agreed to send. Recognized by their subject, so some may be missing.</string>
+    <string name="ai_internal_copilot_ask_action">Ask</string>
+    <string name="ai_internal_copilot_ask_consent_text">To answer, the sender, subject, date and a short preview of your recent messages are sent to the AI provider you configured. Full messages are not sent. This will apply to every account in the list.</string>
+    <string name="ai_internal_copilot_ask_consent_accept">Allow</string>
 </resources>

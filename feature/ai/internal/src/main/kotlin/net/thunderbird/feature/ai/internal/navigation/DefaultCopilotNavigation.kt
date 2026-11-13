@@ -17,7 +17,6 @@ internal class DefaultCopilotNavigation : CopilotNavigation {
         deepLinkComposable<CopilotRoute>(basePath = CopilotRoute.basePath) {
             CopilotScreen(
                 onBack = onBack,
-                onShortcutClick = {},
                 modifier = Modifier.fillMaxSize(),
             )
         }

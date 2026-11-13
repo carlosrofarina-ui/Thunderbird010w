@@ -1,6 +1,7 @@
 package net.thunderbird.feature.ai.internal
 
 import kotlinx.coroutines.CoroutineDispatcher
+import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import okhttp3.OkHttpClient
@@ -20,6 +21,7 @@ class FeatureAiModuleKtTest : KoinTest {
                 ConfigBackendProvider::class,
                 OkHttpClient::class,
                 CoroutineDispatcher::class,
+                CopilotMailbox::class,
             ),
         )
     }

@@ -261,39 +261,37 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
   deles mudando `CopilotShortcut.isAvailable` e tratando o clique em `DefaultCopilotNavigation`.
 - Flag: `copilot_hub`, ligada no debug. Tamanho: pequeno.
 
-### PR-12 · `feat/12-important-inbox` · "Leia novos e-mails importantes"
+### PR-12 + PR-13 · `feat/12-copilot-mail` · E-mails importantes e respostas pendentes
 
-- Lista as não lidas ordenadas por importância, com resumo de uma linha.
-- Primeira versão por regras locais (remetente é contato, é resposta a algo que enviei, não é lista). Classificação
-  por IA é opcional e só com o consentimento do PR-02.
-- Tamanho: médio.
+- Os dois atalhos foram feitos juntos porque usam a mesma busca.
+- `CopilotMailbox` (`feature/ai/api`) é implementado no app (`LegacyCopilotMailbox`): lê a Caixa de entrada dos últimos
+  30 dias de todas as contas, até 300 mensagens por conta, só dados locais.
+- Regras em `CopilotRanking`, sem IA e testadas:
+  - **Importantes:** não lidas, de pessoas (sem `no-reply` e sem as próprias), com estrela e endereçadas
+    diretamente a você primeiro.
+  - **Pendentes:** lidas, não respondidas, endereçadas diretamente a você (no Para) nos últimos 14 dias.
+- Tocar abre a mensagem; nas pendentes, **Responder** abre a resposta (onde o "Escrever com IA" está disponível).
+- Resumo de uma linha por IA ficou de fora, para não gastar chamadas a cada abertura.
 
-### PR-13 · `feat/13-pending-replies` · "Enviar respostas pendentes"
+### PR-14 + PR-15 · `feat/14-copilot-unsubscribe-receipts` · Boletins e confirmações de leitura
 
-- Lista mensagens que parecem aguardar resposta e oferece rascunho pronto para revisar.
-- Nada é enviado sem toque explícito em "enviar" em cada mensagem.
-- Tamanho: médio. Depende dos PRs 04 e 12.
+- **Cancelar assinatura de boletins:** agrupa os remetentes da Caixa de entrada dos últimos 30 dias com 2 ou mais
+  mensagens, verifica nos 40 mais frequentes a mensagem mais recente e mostra os que têm `List-Unsubscribe`.
+  "Cancelar assinatura" abre um e-mail pronto (`mailto:`) ou a página do remetente, como o menu da leitura já fazia.
+  Nada é enviado nem aberto sem o toque do usuário.
+- **Ver quem leu seus e-mails:** lista as confirmações de leitura (MDN) recebidas, reconhecidas pelo assunto ("Read:",
+  "Lida:", "Confirmação de leitura" etc.). Limitação: confirmações com outro assunto não aparecem. Rastreamento por
+  imagem invisível continua vetado.
+- Regras em `CopilotRanking` (`frequentSenders`, `isReadReceiptSubject`), testadas.
 
-### PR-14 · `feat/14-bulk-unsubscribe` · "Cancelar assinatura de boletins"
+### PR-16 · `feat/16-copilot-ask` · Pergunte-me qualquer coisa
 
-- Agrupa remetentes que mandam `List-Unsubscribe`, mostra quantidade de mensagens por remetente e permite cancelar
-  vários de uma vez. Reaproveita `ListUnsubscribeHelper.kt`.
-- Cancela automaticamente só quando o remetente oferece o método de um clique (RFC 8058); nos demais casos abre o
-  link para o usuário concluir.
-- Tamanho: médio.
-
-### PR-15 · `feat/15-read-status` · "Veja quem leu seus e-mails"
-
-- Painel com as confirmações de leitura (MDN) recebidas para as mensagens enviadas, usando o pedido de confirmação
-  que o app já sabe fazer.
-- Limitação: só mostra quem aceitou confirmar. O aplicativo de referência usa imagem rastreadora invisível, que
-  funciona sem o destinatário saber; isso **não** está neste plano, ver seção 11.
-- Tamanho: médio.
-
-### PR-16 · `feat/16-copilot-chat` · Perguntas livres sobre a caixa de entrada
-
-- Campo de pergunta da central: busca local nas mensagens e resposta com links para as mensagens usadas.
-- Tamanho: grande. Depende dos PRs 02 e 11.
+- O campo da central Copiloto passa a funcionar: a pergunta vai ao provedor de IA junto com remetente, assunto, data e
+  prévia (até 200 caracteres) das 60 mensagens mais recentes da Caixa de entrada. Corpos completos não são enviados.
+- Exige o consentimento das contas envolvidas; o diálogo concede para todas de uma vez.
+- A resposta cita as mensagens como [n]; as citadas aparecem abaixo como cartões que abrem a mensagem.
+- Montagem do pedido e leitura das citações em `CopilotAskPrompt`, testadas.
+- Limitação: só enxerga as 60 mensagens mais recentes; perguntas sobre mensagens antigas ficam sem resposta.
 
 ## 9. Fase 4 — Funcionalidades adicionais sugeridas
 
