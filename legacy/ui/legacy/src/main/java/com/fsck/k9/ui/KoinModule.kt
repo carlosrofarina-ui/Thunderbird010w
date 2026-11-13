@@ -28,7 +28,9 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val uiModule = module {
-    single<CopilotMailbox> { LegacyCopilotMailbox(accountManager = get(), messageListRepository = get()) }
+    single<CopilotMailbox> {
+        LegacyCopilotMailbox(accountManager = get(), messageListRepository = get(), messagingController = get())
+    }
     single { SendLaterScheduler(scheduledSendStore = get(), workManager = get()) }
     factory { (parameters: WorkerParameters) ->
         SendLaterWorker(

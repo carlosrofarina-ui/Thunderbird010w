@@ -17,6 +17,18 @@ data class CopilotMessage(
 )
 
 /**
+ * A sender of bulk mail that offers a way to unsubscribe.
+ *
+ * @param key Identifies the sender's latest message, which holds the unsubscribe link.
+ */
+data class CopilotNewsletterSender(
+    val key: String,
+    val accountName: String,
+    val sender: String,
+    val messageCount: Int,
+)
+
+/**
  * Gives the Copilot hub access to the mailbox. Implemented by the mail app, which owns the message storage.
  *
  * Lookups read local data only and never contact a server or an AI provider.
@@ -25,6 +37,17 @@ interface CopilotMailbox {
     suspend fun findImportantUnread(limit: Int): List<CopilotMessage>
 
     suspend fun findPendingReplies(limit: Int): List<CopilotMessage>
+
+    suspend fun findNewsletterSenders(limit: Int): List<CopilotNewsletterSender>
+
+    suspend fun findReadReceipts(limit: Int): List<CopilotMessage>
+
+    /**
+     * Opens the unsubscribe link of the message: a prepared email for `mailto:` links, the browser for web links.
+     *
+     * @return `false` if the message has no unsubscribe link.
+     */
+    suspend fun unsubscribe(context: Context, key: String): Boolean
 
     fun openMessage(context: Context, key: String)
 

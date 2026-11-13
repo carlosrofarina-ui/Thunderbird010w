@@ -3,6 +3,8 @@ package net.thunderbird.feature.ai.copilot
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import org.junit.Test
 
 class CopilotRankingTest {
@@ -57,6 +59,32 @@ class CopilotRankingTest {
         assertThat(CopilotRanking.pendingReplies(emptyList(), nowMillis = now, limit = 10)).isEmpty()
     }
 
+    @Test
+    fun `should recognize read receipt subjects`() {
+        listOf("Read: Budget", "Lida: Reunião", "  lido: x", "Confirmação de leitura - Proposta", "Return Receipt")
+            .forEach { assertThat(CopilotRanking.isReadReceiptSubject(it), name = it).isTrue() }
+        listOf("Re: Budget", "Reading list", "Lidar com o cliente")
+            .forEach { assertThat(CopilotRanking.isReadReceiptSubject(it), name = it).isFalse() }
+    }
+
+    @Test
+    fun `frequent senders should group by sender and keep the latest message`() {
+        val candidates = listOf(
+            candidate("a1", date = now - 3, senderEmail = "news@a.com"),
+            candidate("a2", date = now - 1, senderEmail = "news@a.com"),
+            candidate("a3", date = now - 2, senderEmail = "news@a.com"),
+            candidate("b1", date = now, senderEmail = "info@b.com"),
+            candidate("b2", date = now - 5, senderEmail = "info@b.com"),
+            candidate("c1", date = now, senderEmail = "once@c.com"),
+            candidate("me", date = now, senderEmail = "me@x.com", isFromMe = true),
+            candidate("me2", date = now, senderEmail = "me@x.com", isFromMe = true),
+        )
+
+        val result = CopilotRanking.frequentSenders(candidates, minMessages = 2, limit = 10)
+
+        assertThat(result.map { it.latest.key to it.messageCount }).containsExactly("a2" to 3, "b1" to 2)
+    }
+
     @Suppress("LongParameterList")
     private fun candidate(
         key: String,
@@ -67,6 +95,7 @@ class CopilotRankingTest {
         isAddressedToMe: Boolean = false,
         isFromMe: Boolean = false,
         isAutomated: Boolean = false,
+        senderEmail: String = "",
     ) = CopilotCandidate(
         message = CopilotMessage(
             key = key,
@@ -82,5 +111,6 @@ class CopilotRankingTest {
         isAddressedToMe = isAddressedToMe,
         isFromMe = isFromMe,
         isAutomated = isAutomated,
+        senderEmail = senderEmail,
     )
 }

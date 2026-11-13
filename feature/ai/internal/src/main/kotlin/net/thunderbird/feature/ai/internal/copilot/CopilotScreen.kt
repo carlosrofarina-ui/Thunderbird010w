@@ -20,6 +20,9 @@ import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.core.ui.contract.mvi.observe
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.copilot.CopilotMessage
+import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import net.thunderbird.components.ui.bolt.PreviewWithThemes
@@ -41,13 +44,21 @@ internal fun CopilotScreen(
     mailbox: CopilotMailbox = koinInject(),
 ) {
     val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    lateinit var dispatchEvent: (CopilotContract.Event) -> Unit
     val (state, dispatch) = viewModel.observe { effect ->
         when (effect) {
             is CopilotContract.Effect.OpenMessage -> mailbox.openMessage(context, effect.key)
             is CopilotContract.Effect.Reply -> mailbox.reply(context, effect.key)
+            is CopilotContract.Effect.Unsubscribe -> coroutineScope.launch {
+                if (!mailbox.unsubscribe(context, effect.key)) {
+                    dispatchEvent(CopilotContract.Event.OnUnsubscribeFailed)
+                }
+            }
             CopilotContract.Effect.Close -> onBack()
         }
     }
+    dispatchEvent = dispatch
     val openShortcut = state.value.openShortcut
 
     BackHandler(enabled = openShortcut != null) { dispatch(CopilotContract.Event.OnBack) }
@@ -89,8 +100,23 @@ private fun CopilotMessageList(
             .verticalScroll(rememberScrollState())
             .padding(BoltTheme.spacings.double),
     ) {
+        if (state.openShortcut == CopilotShortcut.Unsubscribe) {
+            TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_unsubscribe_hint))
+        }
+        if (state.openShortcut == CopilotShortcut.ReadReceipts) {
+            TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_read_receipts_hint))
+        }
+        if (state.unsubscribeFailed) {
+            TextBodyMedium(
+                text = stringResource(R.string.ai_internal_copilot_unsubscribe_failed),
+                color = BoltTheme.colors.error,
+            )
+        }
         when {
             state.isLoading -> CircularProgressIndicator()
+            state.senders.isNotEmpty() -> state.senders.forEach { sender ->
+                CopilotSenderCard(sender = sender, onEvent = onEvent)
+            }
             state.messages.isEmpty() -> TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_empty))
             else -> state.messages.forEach { message ->
                 CopilotMessageCard(
@@ -99,6 +125,33 @@ private fun CopilotMessageList(
                     onEvent = onEvent,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun CopilotSenderCard(
+    sender: CopilotNewsletterSender,
+    onEvent: (CopilotContract.Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CardOutlined(modifier = modifier.fillMaxWidth()) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+            modifier = Modifier.padding(BoltTheme.spacings.double),
+        ) {
+            TextTitleMedium(text = sender.sender, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextBodyMedium(
+                text = stringResource(
+                    R.string.ai_internal_copilot_sender_count,
+                    sender.messageCount,
+                    sender.accountName,
+                ),
+            )
+            ButtonOutlined(
+                text = stringResource(R.string.ai_internal_copilot_unsubscribe_action),
+                onClick = { onEvent(CopilotContract.Event.OnUnsubscribeClick(sender.key)) },
+            )
         }
     }
 }

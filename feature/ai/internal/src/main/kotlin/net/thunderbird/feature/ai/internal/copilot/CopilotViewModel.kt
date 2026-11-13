@@ -5,6 +5,7 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
+import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.internal.copilot.CopilotContract.Effect
 import net.thunderbird.feature.ai.internal.copilot.CopilotContract.Event
 import net.thunderbird.feature.ai.internal.copilot.CopilotContract.State
@@ -17,7 +18,7 @@ internal class CopilotViewModel(
 
     // A failing lookup shows an empty list instead of taking the screen down.
     private val failureHandler = CoroutineExceptionHandler { _, _ ->
-        updateState { it.copy(isLoading = false, messages = emptyList()) }
+        updateState { it.copy(isLoading = false, messages = emptyList(), senders = emptyList()) }
     }
 
     override fun event(event: Event) {
@@ -25,6 +26,11 @@ internal class CopilotViewModel(
             is Event.OnShortcutClick -> open(event.shortcut)
             is Event.OnMessageClick -> emitEffect(Effect.OpenMessage(event.key))
             is Event.OnReplyClick -> emitEffect(Effect.Reply(event.key))
+            is Event.OnUnsubscribeClick -> {
+                updateState { it.copy(unsubscribeFailed = false) }
+                emitEffect(Effect.Unsubscribe(event.key))
+            }
+            Event.OnUnsubscribeFailed -> updateState { it.copy(unsubscribeFailed = true) }
             Event.OnBack -> {
                 if (state.value.openShortcut != null) {
                     loadJob?.cancel()
@@ -42,13 +48,20 @@ internal class CopilotViewModel(
         loadJob?.cancel()
         updateState { State(openShortcut = shortcut, isLoading = true) }
         loadJob = viewModelScope.launch(failureHandler) {
-            val messages = when (shortcut) {
-                CopilotShortcut.ImportantMail -> mailbox.findImportantUnread(LIMIT)
-                CopilotShortcut.PendingReplies -> mailbox.findPendingReplies(LIMIT)
-                else -> emptyList()
+            when (shortcut) {
+                CopilotShortcut.ImportantMail -> showMessages(mailbox.findImportantUnread(LIMIT))
+                CopilotShortcut.PendingReplies -> showMessages(mailbox.findPendingReplies(LIMIT))
+                CopilotShortcut.ReadReceipts -> showMessages(mailbox.findReadReceipts(LIMIT))
+                CopilotShortcut.Unsubscribe -> {
+                    val senders = mailbox.findNewsletterSenders(LIMIT)
+                    updateState { it.copy(isLoading = false, senders = senders) }
+                }
             }
-            updateState { it.copy(isLoading = false, messages = messages) }
         }
+    }
+
+    private fun showMessages(messages: List<CopilotMessage>) {
+        updateState { it.copy(isLoading = false, messages = messages) }
     }
 
     private companion object {

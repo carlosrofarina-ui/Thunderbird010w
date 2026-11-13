@@ -7,6 +7,6 @@ package net.thunderbird.feature.ai.internal.copilot
 internal enum class CopilotShortcut(val isAvailable: Boolean) {
     ImportantMail(isAvailable = true),
     PendingReplies(isAvailable = true),
-    Unsubscribe(isAvailable = false),
-    ReadReceipts(isAvailable = false),
+    Unsubscribe(isAvailable = true),
+    ReadReceipts(isAvailable = true),
 }

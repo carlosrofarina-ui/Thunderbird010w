@@ -62,4 +62,9 @@
     <string name="ai_internal_copilot_coming_soon">Em breve</string>
     <string name="ai_internal_copilot_empty">Nada por aqui agora</string>
     <string name="ai_internal_copilot_reply">Responder</string>
+    <string name="ai_internal_copilot_unsubscribe_hint">Remetentes que enviaram várias mensagens recentemente e oferecem como cancelar a assinatura. Cancelar abre um e-mail pronto ou a página do remetente; confira antes de confirmar.</string>
+    <string name="ai_internal_copilot_unsubscribe_action">Cancelar assinatura</string>
+    <string name="ai_internal_copilot_unsubscribe_failed">Este remetente não oferece mais como cancelar a assinatura</string>
+    <string name="ai_internal_copilot_sender_count">%1$d mensagens · %2$s</string>
+    <string name="ai_internal_copilot_read_receipts_hint">Confirmações de leitura que os destinatários aceitaram enviar. São reconhecidas pelo assunto, então algumas podem faltar.</string>
 </resources>

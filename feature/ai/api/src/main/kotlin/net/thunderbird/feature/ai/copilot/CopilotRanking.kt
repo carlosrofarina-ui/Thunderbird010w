@@ -15,6 +15,7 @@ data class CopilotCandidate(
     val isAddressedToMe: Boolean,
     val isFromMe: Boolean,
     val isAutomated: Boolean,
+    val senderEmail: String = "",
 )
 
 /**
@@ -54,6 +55,52 @@ object CopilotRanking {
             .take(limit)
             .map { it.message }
     }
+
+    /**
+     * Read receipts arrive as ordinary messages; only their subject tells them apart in the message list.
+     */
+    fun isReadReceiptSubject(subject: String): Boolean {
+        val normalized = subject.trim().lowercase()
+        return READ_RECEIPT_PREFIXES.any { normalized.startsWith(it) }
+    }
+
+    /**
+     * Senders with several messages, most frequent first. Only these are checked for an unsubscribe link, which
+     * needs the full message.
+     */
+    fun frequentSenders(candidates: List<CopilotCandidate>, minMessages: Int, limit: Int): List<FrequentSender> {
+        return candidates
+            .filter { !it.isFromMe && it.senderEmail.isNotEmpty() }
+            .groupBy { it.senderEmail }
+            .filterValues { it.size >= minMessages }
+            .map { (_, messages) ->
+                val latest = messages.maxBy { it.message.dateMillis }
+                FrequentSender(latest = latest.message, messageCount = messages.size)
+            }
+            .sortedWith(
+                compareByDescending<FrequentSender> { it.messageCount }.thenByDescending { it.latest.dateMillis },
+            )
+            .take(limit)
+    }
+
+    data class FrequentSender(
+        val latest: CopilotMessage,
+        val messageCount: Int,
+    )
+
+    private val READ_RECEIPT_PREFIXES = listOf(
+        "read:",
+        "lida:",
+        "lido:",
+        "leído:",
+        "leido:",
+        "confirmação de leitura",
+        "confirmacao de leitura",
+        "notificação de leitura",
+        "read receipt",
+        "return receipt",
+        "disposition notification",
+    )
 
     private fun CopilotCandidate.importance(): Int {
         var score = 0
