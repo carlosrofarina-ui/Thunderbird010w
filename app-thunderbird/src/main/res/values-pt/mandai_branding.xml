@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="UnusedResources">
+    <string name="about_app_authors_k9">Equipe MandAI</string>
+    <string name="about_app_authors_thunderbird">Baseado no Thunderbird para Android (licença Apache 2.0)</string>
+    <string name="settings_ui_telemetry_description">Compartilha dados anônimos de uso e desempenho deste aplicativo para ajudar a melhorá-lo</string>
+    <string name="onboarding_welcome_text">Seu e-mail com copiloto de IA: resumos, escrita inteligente e caixa de entrada organizada.</string>
+    <string name="onboarding_welcome_developed_by">O MandAI é baseado no projeto de código aberto Thunderbird para Android.</string>
+    <string name="onboarding_migration_thunderbird_new_account_title">Novo no MandAI?</string>
+</resources>

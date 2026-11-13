@@ -25,7 +25,8 @@ ainda não aprovadas pelo usuário.
 | PR-08 Envio agendado | #12 | Integrado |
 | PR-09 Desfazer envio | #13 | Integrado |
 | PR-11 Central Copiloto | #14 | Integrado |
-| PR-12 a PR-16 Atalhos e perguntas do Copiloto | #16 (substitui #15) | Ver o PR |
+| PR-12 a PR-16 Atalhos e perguntas do Copiloto | #16 (substitui #15) | Integrado |
+| PR-17 Marca MandAI | Ver o PR `feat/17-rebrand-mandai` | Ver o PR |
 
 Desde o PR #7 o usuário autorizou integrar sem esperar o teste dele. Por isso, do PR-05 em diante nada foi testado no
 aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md); as correções vêm depois desse teste.
@@ -114,6 +115,24 @@ rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o n
 | `.github/workflows/*.yml`, `.github/fork-test-tasks.txt` | workflow do fork e workflows originais desligados |
 
 Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
+
+### Marca MandAI (PR-17)
+
+O app se chama **MandAI**. A troca foi feita sem editar textos das bibliotecas, sempre que possível:
+
+- Nome: `app-thunderbird/src/*/res/values/strings.xml` (`app_name`, `brand_name`).
+- Ícone: `mipmap-*/ic_launcher*.png` e `mipmap-anydpi-v26/ic_launcher.xml` em `app-thunderbird/src/main/res`, gerados
+  a partir do PNG enviado pelo usuário. O logo da tela "Sobre" e dos atalhos é `drawable/ic_app_logo.png`, que
+  sobrescreve o vetor do tema. O logo das telas Compose (boas-vindas, configuração de conta) é
+  `components/ui/bolt/.../composeResources/drawable/bolt_thunderbird_logo.png`.
+- Textos: `app-thunderbird/src/main/res/values{,-pt,-pt-rBR}/mandai_branding.xml` sobrescreve strings das bibliotecas
+  (autores, URLs, cabeçalho `User-Agent` dos e-mails, boas-vindas). URLs vazias escondem a seção "Projeto" do "Sobre".
+  Outros idiomas ainda podem mostrar "Thunderbird" em textos secundários.
+- Doação: o app usa `feature:funding:noop` em todas as variantes, então "Apoie o ..." não aparece.
+- O `applicationId` continua `net.thunderbird.android` de propósito: trocá-lo obriga a desinstalar o app, refazer as
+  contas e quebra os redirecionamentos OAuth configurados em `TbOAuthConfigurationFactory`. Se o usuário pedir, mude
+  em `app-thunderbird/build.gradle.kts` e nos quatro `TbOAuthConfigurationFactory.kt`.
+- A atribuição ao Thunderbird (licença Apache 2.0) precisa continuar no "Sobre" e nas boas-vindas.
 
 ## 4. Armadilhas já encontradas
 
