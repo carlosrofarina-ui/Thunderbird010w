@@ -52,7 +52,7 @@ aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md)
    O corpo do PR é em português e tem: descrição, limitações, comandos executados pelo CI, o que não foi executado,
    roteiro de teste manual com resultado esperado, riscos, como reverter, divulgação de uso de IA.
 4. Acompanhar o workflow `Fork - Build test APK`. Se falhar, ler o log, corrigir e enviar de novo.
-5. Com o build verde, passar ao usuário o link da execução, o nome do artefato (`thunderbird-full-debug-<número>`) e o
+5. Com o build verde, passar ao usuário o link da execução, o nome do artefato (`MandAI-debug-<número>`) e o
    roteiro de teste.
 6. Merge com squash só quando ele pedir. Depois do merge, a próxima branch parte de novo de `origin/develop`.
 

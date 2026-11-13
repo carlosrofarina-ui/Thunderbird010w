@@ -1,7 +1,7 @@
 # Roteiro de teste no aparelho
 
 Teste único de todas as funcionalidades do fork, a fazer com o APK do último build da `develop`
-(workflow `Fork - Build test APK`, evento `push`, artefato `thunderbird-full-debug-<número>`).
+(workflow `Fork - Build test APK`, evento `push`, artefato `MandAI-debug-<número>`).
 
 Antes de começar:
 

@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   build-apk:
-    name: Build - Thunderbird debug APK
+    name: Build - MandAI debug APK
     # Upstream uses its own build workflows; this one only runs in forks.
     if: ${{ github.repository != 'thunderbird/thunderbird-android' }}
     runs-on: ubuntu-latest
@@ -77,14 +77,22 @@ jobs:
             echo "::warning::Secret FORK_DEBUG_KEYSTORE_BASE64 is not set; this APK will not install over a previous build."
           fi
 
-      - name: Build Thunderbird debug APK
+      - name: Build MandAI debug APK
         run: ./gradlew :app-thunderbird:assembleFullDebug -Pminify=false
+
+      - name: Rename APK to MandAI
+        run: |
+          mkdir -p mandai-apk
+          for apk in app-thunderbird/build/outputs/apk/full/debug/*.apk; do
+            suffix="$(basename "$apk" .apk | sed 's/^app-thunderbird-full-debug//')"
+            cp "$apk" "mandai-apk/MandAI-debug-${{ github.run_number }}${suffix}.apk"
+          done
 
       - name: Upload APK
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: thunderbird-full-debug-${{ github.run_number }}
-          path: app-thunderbird/build/outputs/apk/full/debug/*.apk
+          name: MandAI-debug-${{ github.run_number }}
+          path: mandai-apk/*.apk
           if-no-files-found: error
           retention-days: 2
 
