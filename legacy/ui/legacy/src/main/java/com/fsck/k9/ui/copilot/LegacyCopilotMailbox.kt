@@ -64,6 +64,13 @@ class LegacyCopilotMailbox(
             .take(limit)
     }
 
+    override suspend fun findRecentMessages(limit: Int): List<CopilotMessage> = withContext(Dispatchers.IO) {
+        loadCandidates()
+            .map { it.message }
+            .sortedByDescending { it.dateMillis }
+            .take(limit)
+    }
+
     override suspend fun unsubscribe(context: Context, key: String): Boolean {
         val reference = MessageReference.parse(key) ?: return false
         val unsubscribeUri = withContext(Dispatchers.IO) { loadUnsubscribeUri(key) } ?: return false
@@ -128,6 +135,7 @@ class LegacyCopilotMailbox(
                     subject = message.subject.orEmpty(),
                     preview = message.preview.takeIf { it.isPreviewTextAvailable }?.previewText.orEmpty(),
                     dateMillis = message.messageDate,
+                    accountId = account.id.toString(),
                 ),
                 isRead = message.isRead,
                 isStarred = message.isStarred,

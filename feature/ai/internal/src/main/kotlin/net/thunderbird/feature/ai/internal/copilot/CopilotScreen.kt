@@ -13,10 +13,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.activity.compose.BackHandler
 import net.thunderbird.components.ui.bolt.atom.CircularProgressIndicator
+import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
+import net.thunderbird.components.ui.bolt.organism.AlertDialog
+import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
 import net.thunderbird.core.ui.contract.mvi.observe
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.copilot.CopilotMessage
@@ -25,7 +27,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import net.thunderbird.components.ui.bolt.PreviewWithThemes
 import net.thunderbird.components.ui.bolt.atom.card.CardOutlined
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
@@ -202,14 +203,72 @@ internal fun CopilotContent(
         CopilotShortcut.entries.forEach { shortcut ->
             CopilotShortcutCard(shortcut = shortcut, onClick = { onShortcutClick(shortcut) })
         }
+        CopilotAskSection()
+    }
+}
+
+@Composable
+private fun CopilotAskSection(
+    modifier: Modifier = Modifier,
+    viewModel: CopilotAskContract.ViewModel = koinViewModel<CopilotAskViewModel>(),
+    mailbox: CopilotMailbox = koinInject(),
+) {
+    val context = LocalContext.current
+    val (stateHolder, dispatch) = viewModel.observe { }
+    val state = stateHolder.value
+
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        modifier = modifier.fillMaxWidth(),
+    ) {
         TextInput(
-            onTextChange = {},
+            onTextChange = { dispatch(CopilotAskContract.Event.OnQuestionChange(it)) },
+            text = state.question,
             label = stringResource(R.string.ai_internal_copilot_ask),
-            isEnabled = false,
+            isEnabled = state.isAvailable,
+            isSingleLine = false,
             contentPadding = PaddingValues(),
             modifier = Modifier.testTag(CopilotTestTags.ASK),
         )
-        TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_coming_soon))
+        if (state.isAvailable) {
+            ButtonFilled(
+                text = stringResource(R.string.ai_internal_copilot_ask_action),
+                onClick = { dispatch(CopilotAskContract.Event.OnAskClick) },
+                enabled = state.question.isNotBlank() && !state.isAnswering,
+            )
+        } else {
+            TextBodyMedium(text = stringResource(R.string.ai_internal_compose_not_configured))
+        }
+        if (state.isAnswering && state.answer.isEmpty()) {
+            CircularProgressIndicator()
+        }
+        if (state.answer.isNotEmpty()) {
+            TextBodyMedium(text = state.answer)
+        }
+        state.error?.let { error ->
+            TextBodyMedium(text = aiErrorMessage(error), color = BoltTheme.colors.error)
+        }
+        state.references.forEach { message ->
+            CopilotMessageCard(
+                message = message,
+                showReply = false,
+                onEvent = { event ->
+                    if (event is CopilotContract.Event.OnMessageClick) mailbox.openMessage(context, event.key)
+                },
+            )
+        }
+    }
+
+    if (state.isConsentDialogVisible) {
+        AlertDialog(
+            title = stringResource(R.string.ai_internal_consent_title),
+            text = stringResource(R.string.ai_internal_copilot_ask_consent_text),
+            confirmText = stringResource(R.string.ai_internal_copilot_ask_consent_accept),
+            onConfirmClick = { dispatch(CopilotAskContract.Event.OnConsentAccept) },
+            onDismissRequest = { dispatch(CopilotAskContract.Event.OnConsentDecline) },
+            dismissText = stringResource(R.string.ai_internal_consent_decline),
+            onDismissClick = { dispatch(CopilotAskContract.Event.OnConsentDecline) },
+        )
     }
 }
 
@@ -263,10 +322,3 @@ internal object CopilotTestTags {
     fun shortcut(shortcut: CopilotShortcut) = "CopilotShortcut${shortcut.name}"
 }
 
-@PreviewLightDark
-@Composable
-private fun CopilotContentPreview() {
-    PreviewWithThemes {
-        CopilotContent(onShortcutClick = {})
-    }
-}

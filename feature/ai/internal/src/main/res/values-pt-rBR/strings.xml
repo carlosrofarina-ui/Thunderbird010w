@@ -67,4 +67,7 @@
     <string name="ai_internal_copilot_unsubscribe_failed">Este remetente não oferece mais como cancelar a assinatura</string>
     <string name="ai_internal_copilot_sender_count">%1$d mensagens · %2$s</string>
     <string name="ai_internal_copilot_read_receipts_hint">Confirmações de leitura que os destinatários aceitaram enviar. São reconhecidas pelo assunto, então algumas podem faltar.</string>
+    <string name="ai_internal_copilot_ask_action">Perguntar</string>
+    <string name="ai_internal_copilot_ask_consent_text">Para responder, o remetente, o assunto, a data e uma prévia curta das suas mensagens recentes são enviados ao provedor de IA que você configurou. As mensagens completas não são enviadas. Isso valerá para todas as contas da lista.</string>
+    <string name="ai_internal_copilot_ask_consent_accept">Permitir</string>
 </resources>

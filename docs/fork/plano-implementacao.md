@@ -284,10 +284,14 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
   imagem invisível continua vetado.
 - Regras em `CopilotRanking` (`frequentSenders`, `isReadReceiptSubject`), testadas.
 
-### PR-16 · `feat/16-copilot-chat` · Perguntas livres sobre a caixa de entrada
+### PR-16 · `feat/16-copilot-ask` · Pergunte-me qualquer coisa
 
-- Campo de pergunta da central: busca local nas mensagens e resposta com links para as mensagens usadas.
-- Tamanho: grande. Depende dos PRs 02 e 11.
+- O campo da central Copiloto passa a funcionar: a pergunta vai ao provedor de IA junto com remetente, assunto, data e
+  prévia (até 200 caracteres) das 60 mensagens mais recentes da Caixa de entrada. Corpos completos não são enviados.
+- Exige o consentimento das contas envolvidas; o diálogo concede para todas de uma vez.
+- A resposta cita as mensagens como [n]; as citadas aparecem abaixo como cartões que abrem a mensagem.
+- Montagem do pedido e leitura das citações em `CopilotAskPrompt`, testadas.
+- Limitação: só enxerga as 60 mensagens mais recentes; perguntas sobre mensagens antigas ficam sem resposta.
 
 ## 9. Fase 4 — Funcionalidades adicionais sugeridas
 

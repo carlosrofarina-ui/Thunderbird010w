@@ -14,6 +14,7 @@ data class CopilotMessage(
     val subject: String,
     val preview: String,
     val dateMillis: Long,
+    val accountId: String = "",
 )
 
 /**
@@ -41,6 +42,11 @@ interface CopilotMailbox {
     suspend fun findNewsletterSenders(limit: Int): List<CopilotNewsletterSender>
 
     suspend fun findReadReceipts(limit: Int): List<CopilotMessage>
+
+    /**
+     * The most recent Inbox messages of every account, newest first, for answering questions about the mailbox.
+     */
+    suspend fun findRecentMessages(limit: Int): List<CopilotMessage>
 
     /**
      * Opens the unsubscribe link of the message: a prepared email for `mailto:` links, the browser for web links.
