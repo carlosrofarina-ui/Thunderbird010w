@@ -1186,6 +1186,8 @@ class LegacyMessageListFragment :
     }
 
     private fun prepareMenu(menu: Menu) {
+        menu.findItem(R.id.copilot)?.isVisible =
+            featureFlagProvider.provide(GeneratedFeatureFlagKey.COPILOT_HUB).isEnabled()
         menu.findItem(R.id.compose).isVisible = !isShowFloatingActionButton
         prepareSortMenu(menu)
         menu.findItem(R.id.select_all).isVisible = true
@@ -1271,6 +1273,11 @@ class LegacyMessageListFragment :
             R.id.debug_invalidate_access_token_local -> onDebugInvalidateAccessTokenLocal()
             R.id.debug_invalidate_access_token_server -> onDebugInvalidateAccessTokenServer()
             R.id.debug_force_auth_failure -> onDebugForceAuthFailure()
+            R.id.copilot -> FeatureLauncherActivity.launch(
+                context = requireContext(),
+                target = FeatureLauncherTarget.Copilot,
+            )
+
             R.id.debug_feature_flags -> FeatureLauncherActivity.launch(
                 context = requireContext(),
                 target = FeatureLauncherTarget.SecretDebugSettingsFeatureFlag,

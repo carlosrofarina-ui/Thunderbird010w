@@ -48,4 +48,16 @@
     <string name="ai_internal_compose_language_portuguese">Português</string>
     <string name="ai_internal_compose_language_english">Inglês</string>
     <string name="ai_internal_compose_language_spanish">Espanhol</string>
+    <string name="ai_internal_copilot_title">Copiloto</string>
+    <string name="ai_internal_copilot_greeting">Olá! O que você gostaria de fazer hoje?</string>
+    <string name="ai_internal_copilot_important">Ler novos e-mails importantes</string>
+    <string name="ai_internal_copilot_important_description">Mensagens não lidas que provavelmente precisam de você</string>
+    <string name="ai_internal_copilot_pending">Enviar respostas pendentes</string>
+    <string name="ai_internal_copilot_pending_description">Mensagens que parecem aguardar sua resposta</string>
+    <string name="ai_internal_copilot_unsubscribe">Cancelar assinatura de boletins</string>
+    <string name="ai_internal_copilot_unsubscribe_description">Remetentes que oferecem um jeito de parar os envios</string>
+    <string name="ai_internal_copilot_read_receipts">Ver quem leu seus e-mails</string>
+    <string name="ai_internal_copilot_read_receipts_description">Confirmações de leitura que os destinatários aceitaram enviar</string>
+    <string name="ai_internal_copilot_ask">Pergunte-me qualquer coisa</string>
+    <string name="ai_internal_copilot_coming_soon">Em breve</string>
 </resources>

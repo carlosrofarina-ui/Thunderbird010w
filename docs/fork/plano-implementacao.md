@@ -252,11 +252,14 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ## 8. Fase 3 — Central "Copiloto"
 
-### PR-11 · `feat/11-copilot-hub` · Aba Copiloto
+### PR-11 · `feat/11-copilot-hub` · Central Copiloto
 
-- Nova tela com a saudação e os quatro atalhos da captura, mais o campo "Pergunte-me qualquer coisa".
-- Nesta etapa os atalhos só navegam para telas que já existem; cada um ganha conteúdo nos PRs seguintes.
-- Flag: `copilot_hub`. Tamanho: médio.
+- Item **Copiloto** no menu ⋮ da lista de mensagens (as duas implementações da lista). Preferido ao menu lateral, que
+  exigiria mexer em 8 arquivos do módulo de navegação.
+- Tela em `feature/ai/internal/.../copilot/` (rota `CopilotRoute`): saudação, os quatro atalhos e o campo
+  "Pergunte-me qualquer coisa". Nesta etapa os atalhos e o campo aparecem como "Em breve"; cada PR seguinte liga um
+  deles mudando `CopilotShortcut.isAvailable` e tratando o clique em `DefaultCopilotNavigation`.
+- Flag: `copilot_hub`, ligada no debug. Tamanho: pequeno.
 
 ### PR-12 · `feat/12-important-inbox` · "Leia novos e-mails importantes"
 

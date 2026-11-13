@@ -99,6 +99,12 @@
         app:showAsAction="never" />
 
     <item
+        android:id="@+id/copilot"
+        android:title="@string/ai_copilot_action"
+        android:visible="false"
+        app:showAsAction="never" />
+
+    <item
         android:id="@+id/debug_feature_flags"
         android:title="@string/debug_feature_flags"
         android:visible="false"
