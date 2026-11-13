@@ -95,6 +95,8 @@ import net.thunderbird.feature.mail.folder.api.OutboxFolderManager;
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManagerKt;
 import net.thunderbird.feature.mail.message.list.LocalDeleteOperationDecider;
 import net.thunderbird.feature.mail.message.list.LocalMessageUidPrefixProvider;
+import net.thunderbird.feature.mail.message.sendlater.ScheduledSendKey;
+import net.thunderbird.feature.mail.message.sendlater.ScheduledSendStore;
 import net.thunderbird.feature.notification.api.NotificationManager;
 import net.thunderbird.feature.notification.api.content.AuthenticationErrorNotification;
 import net.thunderbird.feature.notification.api.content.NotificationFactoryCoroutineCompat;
@@ -1559,6 +1561,24 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
     /**
      * Attempt to send any messages that are sitting in the Outbox.
      */
+    /**
+     * Whether the user scheduled this Outbox message to be sent later and its time has not come yet. Any problem
+     * reading the schedule means "send now", so a message is never kept back by mistake.
+     */
+    private boolean isSendScheduledForLater(AccountId accountId, LocalMessage message) {
+        try {
+            String key = ScheduledSendKey.of(accountId.toString(), message.getMessageId());
+            if (key == null) {
+                return false;
+            }
+            ScheduledSendStore scheduledSendStore = DI.get(ScheduledSendStore.class);
+            return scheduledSendStore.isHeld(key, System.currentTimeMillis());
+        } catch (Exception e) {
+            Log.w(TAG, e, "Could not read scheduled sends, sending now");
+            return false;
+        }
+    }
+
     public void sendPendingMessages(
         final AccountId accountId,
         MessagingListener listener
@@ -1661,6 +1681,9 @@ public class MessagingController implements MessagingControllerRegistry, Messagi
                     // message in the Outbox. This code gets rid of these messages. It'd be preferable if the
                     // placeholder message was never created, though.
                     message.destroy();
+                    continue;
+                }
+                if (isSendScheduledForLater(accountId, message)) {
                     continue;
                 }
                 try {

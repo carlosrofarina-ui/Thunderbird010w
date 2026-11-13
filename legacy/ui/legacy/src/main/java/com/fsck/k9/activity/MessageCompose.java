@@ -1,6 +1,8 @@
 package com.fsck.k9.activity;
 
 
+import com.fsck.k9.ui.sendlater.SendLaterScheduler;
+import com.fsck.k9.ui.snooze.ScheduleTimeDialog;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Date;
@@ -257,6 +259,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private final CameraCaptureHandler cameraCaptureHandler = DI.get(CameraCaptureHandler.class);
     private final FeatureFlagProvider featureFlagProvider = DI.get(FeatureFlagProvider.class);
     private final AiFeatureAvailability aiFeatureAvailability = DI.get(AiFeatureAvailability.class);
+    private final SendLaterScheduler sendLaterScheduler = DI.get(SendLaterScheduler.class);
     private final NotificationSender notificationSender = DI.get(NotificationSender.class);
     private final NotificationSenderCompat notificationSenderCompat = new NotificationSenderCompat(notificationSender);
     private final NotificationDismisser notificationDismisser = DI.get(NotificationDismisser.class);
@@ -300,6 +303,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private boolean finishAfterDraftSaved;
     private boolean alreadyNotifiedUserOfEmptySubject = false;
     private boolean noReplyWarningAccepted = false;
+    /** When set, the message is kept in the Outbox until this time (epoch milliseconds). */
+    private long sendAtMillis = 0;
     private boolean changesMadeSinceLastSave = false;
 
     private Long draftMessageId = null;
@@ -1371,7 +1376,20 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         if (id == android.R.id.home) {
             prepareToFinish(true);
         } else if (id == R.id.send) {
+            sendAtMillis = 0;
             checkToSendMessage();
+        } else if (id == R.id.send_later) {
+            ScheduleTimeDialog.show(
+                this,
+                getSupportFragmentManager(),
+                net.thunderbird.feature.mail.message.sendlater.R.string.message_sendlater_dialog_title,
+                net.thunderbird.feature.mail.message.sendlater.R.string.message_sendlater_done,
+                untilMillis -> {
+                    sendAtMillis = untilMillis;
+                    checkToSendMessage();
+                    return Unit.INSTANCE;
+                }
+            );
         } else if (id == R.id.save) {
             checkToSaveDraftAndSave();
         } else if (id == R.id.discard) {
@@ -1430,6 +1448,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         super.onPrepareOptionsMenu(menu);
 
         recipientPresenter.onPrepareOptionsMenu(menu);
+
+        MenuItem sendLaterItem = menu.findItem(R.id.send_later);
+        if (sendLaterItem != null) {
+            sendLaterItem.setVisible(
+                featureFlagProvider.provide(GeneratedFeatureFlagKey.SEND_LATER).isEnabled()
+            );
+        }
 
         MenuItem aiComposeItem = menu.findItem(R.id.ai_compose);
         if (aiComposeItem != null) {
@@ -1841,10 +1866,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         final String plaintextSubject;
         final MessageReference messageReference;
         final Flag flag;
+        final SendLaterScheduler sendLaterScheduler;
+        final long sendAtMillis;
 
         SendMessageTask(MessagingController messagingController, AccountId accountId,
                 Contacts contacts, Message message, Long draftId, String plaintextSubject,
-                MessageReference messageReference, Flag flag) {
+                MessageReference messageReference, Flag flag, SendLaterScheduler sendLaterScheduler,
+                long sendAtMillis) {
             this.messagingController = messagingController;
             this.account = accountId;
             this.contacts = contacts;
@@ -1853,6 +1881,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             this.plaintextSubject = plaintextSubject;
             this.messageReference = messageReference;
             this.flag = flag;
+            this.sendLaterScheduler = sendLaterScheduler;
+            this.sendAtMillis = sendAtMillis;
         }
 
         @Override
@@ -1864,6 +1894,15 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 addFlagToReferencedMessage();
             } catch (Exception e) {
                 Log.e(TAG, e, "Failed to mark contact as contacted.");
+            }
+
+            if (sendAtMillis > System.currentTimeMillis()) {
+                // Hold before handing the message to the Outbox, so the immediate send attempt skips it.
+                try {
+                    sendLaterScheduler.holdUntil(account, message, sendAtMillis);
+                } catch (Exception e) {
+                    Log.e(TAG, e, "Could not schedule the message, sending now");
+                }
             }
 
             messagingController.sendMessage(account, message, plaintextSubject, null);
@@ -1977,7 +2016,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         } else {
             currentMessageBuilder = null;
             new SendMessageTask(messagingController, account.getId(), contacts, message,
-                    draftMessageId, plaintextSubject, relatedMessageReference, relatedFlag).execute();
+                    draftMessageId, plaintextSubject, relatedMessageReference, relatedFlag,
+                    sendLaterScheduler, sendAtMillis).execute();
             finish();
         }
     }

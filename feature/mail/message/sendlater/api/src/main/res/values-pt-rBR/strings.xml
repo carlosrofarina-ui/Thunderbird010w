@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_sendlater_action">Enviar mais tarde</string>
+    <string name="message_sendlater_dialog_title">Enviar em</string>
+    <string name="message_sendlater_done">Será enviada em %1$s. Até lá fica na Caixa de saída.</string>
+</resources>

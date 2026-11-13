@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_sendlater_action">Send later</string>
+    <string name="message_sendlater_dialog_title">Send at</string>
+    <string name="message_sendlater_done">Will be sent at %1$s. Until then it waits in the Outbox.</string>
+</resources>

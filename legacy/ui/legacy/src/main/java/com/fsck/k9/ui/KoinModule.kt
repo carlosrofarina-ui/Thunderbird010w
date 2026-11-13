@@ -12,6 +12,8 @@ import com.fsck.k9.ui.messagelist.LegacyMessageListFragment
 import com.fsck.k9.ui.messagelist.MessageListFragment
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract
 import com.fsck.k9.ui.messageview.LinkTextHandler
+import com.fsck.k9.ui.sendlater.SendLaterScheduler
+import com.fsck.k9.ui.sendlater.SendLaterWorker
 import com.fsck.k9.ui.settings.AboutViewModel
 import com.fsck.k9.ui.share.ShareIntentBuilder
 import com.fsck.k9.ui.snooze.SnoozeController
@@ -24,6 +26,15 @@ import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val uiModule = module {
+    single { SendLaterScheduler(scheduledSendStore = get(), workManager = get()) }
+    factory { (parameters: WorkerParameters) ->
+        SendLaterWorker(
+            context = get(),
+            parameters = parameters,
+            scheduledSendStore = get(),
+            messagingController = get(),
+        )
+    }
     single {
         SnoozeController(snoozedMessageStore = get(), messageListRepository = get(), workManager = get())
     }

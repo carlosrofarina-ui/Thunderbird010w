@@ -5,3 +5,5 @@
 :feature:mail:message:pin:internal:testDebugUnitTest
 :feature:mail:message:snooze:api:testDebugUnitTest
 :feature:mail:message:snooze:internal:testDebugUnitTest
+:feature:mail:message:sendlater:api:testDebugUnitTest
+:feature:mail:message:sendlater:internal:testDebugUnitTest

@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-12.7",
+  "version": "2026-11-12.8",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -126,7 +126,8 @@
         "ai_compose": true,
         "noreply_warning": true,
         "message_pin": true,
-        "message_snooze": true
+        "message_snooze": true,
+        "send_later": true
       },
       "daily": {
         "display_in_app_notifications": true,

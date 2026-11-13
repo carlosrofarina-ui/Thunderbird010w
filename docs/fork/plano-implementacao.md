@@ -216,11 +216,19 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ### PR-08 · `feat/08-send-later` · Envio agendado
 
-- Ícone ao lado de "enviar" na redação, com as mesmas opções de horário do PR-07.
-- A mensagem fica na Caixa de saída marcada com o horário; pode ser editada ou cancelada até lá.
-- Limitação: o envio parte do aparelho, que precisa estar ligado e com rede no horário. Se não estiver, envia assim
-  que possível e avisa.
-- Flag: `send_later`. Tamanho: grande.
+- "Enviar mais tarde" no menu da tela de redação, com as mesmas opções de horário do adiamento (seletor
+  `ScheduleTimeDialog`, extraído do PR-07). Todas as verificações do envio normal continuam valendo.
+- A mensagem vai para a Caixa de saída na hora, como num envio comum, mas fica retida: o laço de envio de
+  `MessagingController` pula as mensagens agendadas (`isSendScheduledForLater`). Qualquer falha ao ler o agendamento
+  resulta em enviar agora, então nada fica preso por engano.
+- A chave é a conta + o cabeçalho `Message-ID`, que não muda entre a montagem e o envio. A retenção é gravada antes de
+  a mensagem entrar na Caixa de saída.
+- Na hora marcada, `SendLaterWorker` libera a mensagem e dispara o envio. Se o aparelho estiver sem rede, ela sai na
+  próxima sincronização.
+- Para cancelar ou editar: abrir a mensagem na Caixa de saída e usar "Mover para rascunhos".
+- Limitação: a data do e-mail é a da hora em que foi escrito, não a do envio.
+- Armazenamento em `feature/mail/message/sendlater` (`ScheduledSendStore`, backend `send_later`).
+- Flag: `send_later`, ligada no debug. Tamanho: grande.
 
 ### PR-09 · `feat/09-undo-send` · Desfazer envio
 

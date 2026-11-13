@@ -46,6 +46,7 @@ dependencies {
     implementation(projects.feature.mail.message.list.api)
     implementation(projects.feature.mail.message.reader.api)
     implementation(projects.feature.mail.message.composer.api)
+    implementation(projects.feature.mail.message.sendlater.api)
 
     testImplementation(projects.core.android.account.fake)
     testImplementation(projects.core.testing)
