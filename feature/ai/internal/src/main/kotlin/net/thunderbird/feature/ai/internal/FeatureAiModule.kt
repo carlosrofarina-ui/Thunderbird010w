@@ -13,6 +13,7 @@ import net.thunderbird.feature.ai.internal.compose.DefaultAiComposeAssistant
 import net.thunderbird.feature.ai.internal.compose.LocalDateTimeProvider
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
+import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.settings.AiSettingsConfigStore
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
 import net.thunderbird.feature.ai.internal.settings.AndroidKeystoreSecretCipher
@@ -27,6 +28,7 @@ import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentRepository
 import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageSummary
 import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
+import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import okhttp3.OkHttpClient
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -57,6 +59,7 @@ val featureAiModule = module {
     }
 
     single<AiSettingsNavigation> { DefaultAiSettingsNavigation() }
+    single<CopilotNavigation> { DefaultCopilotNavigation() }
     viewModel {
         AiSettingsViewModel(settingsRepository = get(), chatClient = get())
     }

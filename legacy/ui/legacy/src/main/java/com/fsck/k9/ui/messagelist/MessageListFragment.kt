@@ -138,6 +138,8 @@ import net.thunderbird.core.common.exception.MessagingException
 import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.outcome.Outcome
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.interaction.InteractionSettings
 import net.thunderbird.components.ui.bolt.atom.ClickableSurface
@@ -218,6 +220,7 @@ class MessageListFragment :
     private val unifiedFolderSynchronizer: UnifiedFolderSynchronizer by inject()
     private val messagingControllerRegistry: MessagingControllerRegistry by inject()
     private val accountManager: LegacyAccountManager by inject()
+    private val featureFlagProvider: FeatureFlagProvider by inject()
     private val lastSelectedFolderStore: LastSelectedFolderStore by inject()
     private val connectivityManager: ConnectivityManager by inject()
     private val localStoreProvider: LocalStoreProvider by inject()
@@ -1056,6 +1059,8 @@ class MessageListFragment :
     }
 
     private fun prepareMenu(menu: Menu) {
+        menu.findItem(R.id.copilot)?.isVisible =
+            featureFlagProvider.provide(GeneratedFeatureFlagKey.COPILOT_HUB).isEnabled()
         menu.findItem(R.id.compose).isVisible = !isShowFloatingActionButton
         prepareSortMenu(menu)
         menu.findItem(R.id.select_all).isVisible = true
@@ -1129,6 +1134,11 @@ class MessageListFragment :
             R.id.debug_invalidate_access_token_local -> onDebugInvalidateAccessTokenLocal()
             R.id.debug_invalidate_access_token_server -> onDebugInvalidateAccessTokenServer()
             R.id.debug_force_auth_failure -> onDebugForceAuthFailure()
+            R.id.copilot -> FeatureLauncherActivity.launch(
+                context = requireContext(),
+                target = FeatureLauncherTarget.Copilot,
+            )
+
             R.id.debug_feature_flags -> FeatureLauncherActivity.launch(
                 context = requireContext(),
                 target = FeatureLauncherTarget.SecretDebugSettingsFeatureFlag,

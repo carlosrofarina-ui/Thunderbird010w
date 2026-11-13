@@ -10,6 +10,7 @@ import net.thunderbird.core.featureflag.navigation.RemoteFeatureFlagRoute
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.settings.api.AccountSettingsRoute
 import net.thunderbird.feature.ai.navigation.AiSettingsRoute
+import net.thunderbird.feature.ai.navigation.CopilotRoute
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.funding.api.FundingRoute
 import net.thunderbird.feature.navigation.changelog.api.ChangeLogMode
@@ -91,4 +92,6 @@ sealed class FeatureLauncherTarget(
     data object RemoteFeatureFlag : FeatureLauncherTarget(deepLinkUri = RemoteFeatureFlagRoute.route().toUri())
 
     data object AiSettings : FeatureLauncherTarget(deepLinkUri = AiSettingsRoute.route().toUri())
+
+    data object Copilot : FeatureLauncherTarget(deepLinkUri = CopilotRoute.route().toUri())
 }
