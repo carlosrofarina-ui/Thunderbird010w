@@ -261,18 +261,17 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
   deles mudando `CopilotShortcut.isAvailable` e tratando o clique em `DefaultCopilotNavigation`.
 - Flag: `copilot_hub`, ligada no debug. Tamanho: pequeno.
 
-### PR-12 · `feat/12-important-inbox` · "Leia novos e-mails importantes"
+### PR-12 + PR-13 · `feat/12-copilot-mail` · E-mails importantes e respostas pendentes
 
-- Lista as não lidas ordenadas por importância, com resumo de uma linha.
-- Primeira versão por regras locais (remetente é contato, é resposta a algo que enviei, não é lista). Classificação
-  por IA é opcional e só com o consentimento do PR-02.
-- Tamanho: médio.
-
-### PR-13 · `feat/13-pending-replies` · "Enviar respostas pendentes"
-
-- Lista mensagens que parecem aguardar resposta e oferece rascunho pronto para revisar.
-- Nada é enviado sem toque explícito em "enviar" em cada mensagem.
-- Tamanho: médio. Depende dos PRs 04 e 12.
+- Os dois atalhos foram feitos juntos porque usam a mesma busca.
+- `CopilotMailbox` (`feature/ai/api`) é implementado no app (`LegacyCopilotMailbox`): lê a Caixa de entrada dos últimos
+  30 dias de todas as contas, até 300 mensagens por conta, só dados locais.
+- Regras em `CopilotRanking`, sem IA e testadas:
+  - **Importantes:** não lidas, de pessoas (sem `no-reply` e sem as próprias), com estrela e endereçadas
+    diretamente a você primeiro.
+  - **Pendentes:** lidas, não respondidas, endereçadas diretamente a você (no Para) nos últimos 14 dias.
+- Tocar abre a mensagem; nas pendentes, **Responder** abre a resposta (onde o "Escrever com IA" está disponível).
+- Resumo de uma linha por IA ficou de fora, para não gastar chamadas a cada abertura.
 
 ### PR-14 · `feat/14-bulk-unsubscribe` · "Cancelar assinatura de boletins"
 

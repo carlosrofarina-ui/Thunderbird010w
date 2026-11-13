@@ -7,3 +7,4 @@
 :feature:mail:message:snooze:internal:testDebugUnitTest
 :feature:mail:message:sendlater:api:testDebugUnitTest
 :feature:mail:message:sendlater:internal:testDebugUnitTest
+:feature:ai:api:testDebugUnitTest

@@ -11,7 +11,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.activity.compose.BackHandler
+import net.thunderbird.components.ui.bolt.atom.CircularProgressIndicator
+import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
+import net.thunderbird.core.ui.contract.mvi.observe
+import net.thunderbird.feature.ai.copilot.CopilotMailbox
+import net.thunderbird.feature.ai.copilot.CopilotMessage
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
 import net.thunderbird.components.ui.bolt.PreviewWithThemes
 import net.thunderbird.components.ui.bolt.atom.card.CardOutlined
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
@@ -26,22 +36,100 @@ import net.thunderbird.feature.ai.internal.R
 @Composable
 internal fun CopilotScreen(
     onBack: () -> Unit,
-    onShortcutClick: (CopilotShortcut) -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: CopilotContract.ViewModel = koinViewModel<CopilotViewModel>(),
+    mailbox: CopilotMailbox = koinInject(),
 ) {
+    val context = LocalContext.current
+    val (state, dispatch) = viewModel.observe { effect ->
+        when (effect) {
+            is CopilotContract.Effect.OpenMessage -> mailbox.openMessage(context, effect.key)
+            is CopilotContract.Effect.Reply -> mailbox.reply(context, effect.key)
+            CopilotContract.Effect.Close -> onBack()
+        }
+    }
+    val openShortcut = state.value.openShortcut
+
+    BackHandler(enabled = openShortcut != null) { dispatch(CopilotContract.Event.OnBack) }
+
     Scaffold(
         topBar = {
             TopAppBarWithBackButton(
-                title = stringResource(R.string.ai_internal_copilot_title),
-                onBackClick = onBack,
+                title = stringResource(openShortcut?.titleRes ?: R.string.ai_internal_copilot_title),
+                onBackClick = { dispatch(CopilotContract.Event.OnBack) },
             )
         },
         modifier = modifier,
     ) { innerPadding ->
-        CopilotContent(
-            onShortcutClick = onShortcutClick,
-            modifier = Modifier.padding(innerPadding),
-        )
+        if (openShortcut == null) {
+            CopilotContent(
+                onShortcutClick = { dispatch(CopilotContract.Event.OnShortcutClick(it)) },
+                modifier = Modifier.padding(innerPadding),
+            )
+        } else {
+            CopilotMessageList(
+                state = state.value,
+                onEvent = { dispatch(it) },
+                modifier = Modifier.padding(innerPadding),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CopilotMessageList(
+    state: CopilotContract.State,
+    onEvent: (CopilotContract.Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(BoltTheme.spacings.double),
+    ) {
+        when {
+            state.isLoading -> CircularProgressIndicator()
+            state.messages.isEmpty() -> TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_empty))
+            else -> state.messages.forEach { message ->
+                CopilotMessageCard(
+                    message = message,
+                    showReply = state.openShortcut == CopilotShortcut.PendingReplies,
+                    onEvent = onEvent,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CopilotMessageCard(
+    message: CopilotMessage,
+    showReply: Boolean,
+    onEvent: (CopilotContract.Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    CardOutlined(
+        onClick = { onEvent(CopilotContract.Event.OnMessageClick(message.key)) },
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+            modifier = Modifier.padding(BoltTheme.spacings.double),
+        ) {
+            TextTitleMedium(text = message.sender, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            TextBodyMedium(text = message.subject, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (message.preview.isNotBlank()) {
+                TextBodyMedium(text = message.preview, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (showReply) {
+                ButtonOutlined(
+                    text = stringResource(R.string.ai_internal_copilot_reply),
+                    onClick = { onEvent(CopilotContract.Event.OnReplyClick(message.key)) },
+                )
+            }
+        }
     }
 }
 
@@ -100,7 +188,7 @@ private fun CopilotShortcutCard(
     }
 }
 
-private val CopilotShortcut.titleRes: Int
+internal val CopilotShortcut.titleRes: Int
     get() = when (this) {
         CopilotShortcut.ImportantMail -> R.string.ai_internal_copilot_important
         CopilotShortcut.PendingReplies -> R.string.ai_internal_copilot_pending

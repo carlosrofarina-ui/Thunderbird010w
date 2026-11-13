@@ -9,6 +9,7 @@ import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.compose.AiComposeViewModel
+import net.thunderbird.feature.ai.internal.copilot.CopilotViewModel
 import net.thunderbird.feature.ai.internal.compose.DefaultAiComposeAssistant
 import net.thunderbird.feature.ai.internal.compose.LocalDateTimeProvider
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
@@ -60,6 +61,7 @@ val featureAiModule = module {
 
     single<AiSettingsNavigation> { DefaultAiSettingsNavigation() }
     single<CopilotNavigation> { DefaultCopilotNavigation() }
+    viewModel { CopilotViewModel(mailbox = get()) }
     viewModel {
         AiSettingsViewModel(settingsRepository = get(), chatClient = get())
     }

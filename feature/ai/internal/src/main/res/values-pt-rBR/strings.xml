@@ -60,4 +60,6 @@
     <string name="ai_internal_copilot_read_receipts_description">Confirmações de leitura que os destinatários aceitaram enviar</string>
     <string name="ai_internal_copilot_ask">Pergunte-me qualquer coisa</string>
     <string name="ai_internal_copilot_coming_soon">Em breve</string>
+    <string name="ai_internal_copilot_empty">Nada por aqui agora</string>
+    <string name="ai_internal_copilot_reply">Responder</string>
 </resources>

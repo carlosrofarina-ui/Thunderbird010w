@@ -22,6 +22,7 @@ dependencies {
     implementation(projects.core.ui.contract)
     implementation(projects.core.ui.navigation)
 
+    implementation(libs.androidx.activity.compose)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
 

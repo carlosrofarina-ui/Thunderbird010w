@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import com.fsck.k9.controller.MessagingController
+import com.fsck.k9.ui.copilot.LegacyCopilotMailbox
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
 import com.fsck.k9.ui.helper.SizeFormatter
 import com.fsck.k9.ui.messagelist.LegacyMessageListFragment
@@ -21,11 +22,13 @@ import com.fsck.k9.ui.snooze.SnoozeWorker
 import net.thunderbird.core.common.inject.getList
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
+import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
 
 val uiModule = module {
+    single<CopilotMailbox> { LegacyCopilotMailbox(accountManager = get(), messageListRepository = get()) }
     single { SendLaterScheduler(scheduledSendStore = get(), workManager = get()) }
     factory { (parameters: WorkerParameters) ->
         SendLaterWorker(
