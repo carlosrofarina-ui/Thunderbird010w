@@ -256,12 +256,8 @@ dependencies {
     debugImplementation(projects.feature.autodiscovery.demo)
     "dailyImplementation"(projects.feature.autodiscovery.demo)
 
-    "fossImplementation"(projects.feature.funding.link)
-
-    fullDebugImplementation(projects.feature.funding.googleplay)
-    fullDailyImplementation(projects.feature.funding.googleplay)
-    fullBetaImplementation(projects.feature.funding.googleplay)
-    fullReleaseImplementation(projects.feature.funding.googleplay)
+    // Fork MandAI: sem telas de doação do projeto original em nenhuma variante.
+    implementation(projects.feature.funding.noop)
 
     implementation(projects.feature.onboarding.migration.thunderbird)
     implementation(projects.feature.migration.launcher.thunderbird)

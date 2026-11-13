@@ -230,21 +230,30 @@ fun AboutScreen(
                 onClick = displayLicense,
             )
 
-            SectionTitle(title = projectTitle)
+            // Fork: o app pode sobrescrever as URLs com texto vazio para ocultar a seção do projeto.
+            val webPageUrl = stringResource(R.string.app_webpage_url)
+            val userForumUrl = stringResource(R.string.user_forum_url)
+            if (webPageUrl.isNotBlank() || userForumUrl.isNotBlank()) {
+                SectionTitle(title = projectTitle)
+            }
 
-            SectionContent(
-                sectionLabel = stringResource(R.string.about_website_title),
-                sectionText = stringResource(R.string.app_webpage_url),
-                sectionImageId = DesignSystemR.drawable.ic_link,
-                onClick = displayWebSite,
-            )
+            if (webPageUrl.isNotBlank()) {
+                SectionContent(
+                    sectionLabel = stringResource(R.string.about_website_title),
+                    sectionText = webPageUrl,
+                    sectionImageId = DesignSystemR.drawable.ic_link,
+                    onClick = displayWebSite,
+                )
+            }
 
-            SectionContent(
-                sectionLabel = stringResource(R.string.user_forum_title),
-                sectionText = stringResource(R.string.user_forum_url),
-                sectionImageId = DesignSystemR.drawable.ic_forum,
-                onClick = displayForum,
-            )
+            if (userForumUrl.isNotBlank()) {
+                SectionContent(
+                    sectionLabel = stringResource(R.string.user_forum_title),
+                    sectionText = userForumUrl,
+                    sectionImageId = DesignSystemR.drawable.ic_forum,
+                    onClick = displayForum,
+                )
+            }
 
             SectionTitle(title = librariesTitle)
             LibraryList(libraries = libraries)

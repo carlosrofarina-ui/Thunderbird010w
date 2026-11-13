@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork MandAI: sobrescreve textos de marca das bibliotecas. Apagar este arquivo desfaz a troca de textos. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation,UnusedResources">
+    <string name="about_app_authors_k9">MandAI team</string>
+    <string name="about_app_authors_thunderbird">Based on Thunderbird for Android (Apache License 2.0)</string>
+    <string name="app_webpage_url" translatable="false" />
+    <string name="user_forum_url" translatable="false" />
+    <string name="message_header_mua" translatable="false">MandAI</string>
+    <string name="settings_ui_telemetry_description">Shares anonymous usage and performance data about this app to help improve it</string>
+    <string name="onboarding_welcome_text">Your email with an AI copilot: summaries, smart writing and an organized inbox.</string>
+    <string name="onboarding_welcome_developed_by">MandAI is based on the open source Thunderbird for Android project.</string>
+    <string name="onboarding_migration_thunderbird_new_account_title">New to MandAI?</string>
+</resources>
