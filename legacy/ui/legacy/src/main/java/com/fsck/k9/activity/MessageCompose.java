@@ -31,6 +31,8 @@ import android.os.AsyncTask;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import com.google.android.material.snackbar.Snackbar;
+import android.os.Looper;
 import android.os.Parcelable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -305,6 +307,12 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private boolean noReplyWarningAccepted = false;
     /** When set, the message is kept in the Outbox until this time (epoch milliseconds). */
     private long sendAtMillis = 0;
+
+    private static final long UNDO_SEND_DELAY_MILLIS = 10_000;
+    private final Handler undoSendHandler = new Handler(Looper.getMainLooper());
+    private final Runnable sendPendingRunnable = this::sendPendingMessageNow;
+    private SendMessageTask pendingSendTask;
+    private Snackbar undoSendSnackbar;
     private boolean changesMadeSinceLastSave = false;
 
     private Long draftMessageId = null;
@@ -776,6 +784,12 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     public void onPause() {
         super.onPause();
         messagingController.removeListener(messagingListener);
+
+        if (pendingSendTask != null) {
+            // Leaving the screen during the undo countdown sends the message right away.
+            sendPendingMessageNow();
+            return;
+        }
 
         boolean isPausingOnConfigurationChange = (getChangingConfigurations() & ActivityInfo.CONFIG_ORIENTATION)
                 == ActivityInfo.CONFIG_ORIENTATION;
@@ -2015,11 +2029,67 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             }
         } else {
             currentMessageBuilder = null;
-            new SendMessageTask(messagingController, account.getId(), contacts, message,
-                    draftMessageId, plaintextSubject, relatedMessageReference, relatedFlag,
-                    sendLaterScheduler, sendAtMillis).execute();
+            SendMessageTask sendMessageTask = new SendMessageTask(messagingController, account.getId(), contacts,
+                    message, draftMessageId, plaintextSubject, relatedMessageReference, relatedFlag,
+                    sendLaterScheduler, sendAtMillis);
+            if (sendAtMillis == 0 && featureFlagProvider.provide(GeneratedFeatureFlagKey.UNDO_SEND).isEnabled()) {
+                startUndoSendCountdown(sendMessageTask);
+            } else {
+                sendMessageTask.execute();
+                finish();
+            }
+        }
+    }
+
+    /**
+     * Waits a few seconds before handing the message over, so the user can still undo. Nothing is stored or sent
+     * until then; leaving the screen sends right away, so the message is never lost.
+     */
+    private void startUndoSendCountdown(SendMessageTask sendMessageTask) {
+        pendingSendTask = sendMessageTask;
+        setProgressBarIndeterminateVisibility(false);
+
+        undoSendSnackbar = Snackbar.make(
+                findViewById(android.R.id.content),
+                net.thunderbird.feature.mail.message.sendlater.R.string.message_sendlater_undo_sending,
+                Snackbar.LENGTH_INDEFINITE
+        ).setAction(
+                net.thunderbird.feature.mail.message.sendlater.R.string.message_sendlater_undo_action,
+                view -> cancelPendingSend()
+        );
+        undoSendSnackbar.show();
+        undoSendHandler.postDelayed(sendPendingRunnable, UNDO_SEND_DELAY_MILLIS);
+    }
+
+    private void sendPendingMessageNow() {
+        undoSendHandler.removeCallbacks(sendPendingRunnable);
+        SendMessageTask sendMessageTask = pendingSendTask;
+        if (sendMessageTask == null) {
+            return;
+        }
+        pendingSendTask = null;
+        if (undoSendSnackbar != null) {
+            undoSendSnackbar.dismiss();
+            undoSendSnackbar = null;
+        }
+
+        sendMessageTask.execute();
+        if (!isFinishing()) {
             finish();
         }
+    }
+
+    private void cancelPendingSend() {
+        undoSendHandler.removeCallbacks(sendPendingRunnable);
+        pendingSendTask = null;
+        undoSendSnackbar = null;
+        sendMessageHasBeenTriggered = false;
+        changesMadeSinceLastSave = true;
+        Toast.makeText(
+                this,
+                net.thunderbird.feature.mail.message.sendlater.R.string.message_sendlater_undo_done,
+                Toast.LENGTH_SHORT
+        ).show();
     }
 
     @Override

@@ -232,10 +232,14 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 
 ### PR-09 · `feat/09-undo-send` · Desfazer envio
 
-- Depois de tocar em enviar, aviso "Enviando… Desfazer" por 5, 10 ou 30 segundos (configurável). Desfazer reabre o
-  rascunho.
-- Reaproveita a fila do PR-08: é um envio agendado de poucos segundos.
-- Flag: `undo_send`. Tamanho: pequeno. Depende do PR-08.
+- Ao tocar em enviar, a tela de redação mostra "Enviando… **Desfazer**" por 10 segundos antes de entregar a mensagem.
+  Nada é gravado nem enviado nesse intervalo.
+- **Desfazer** cancela e mantém a mensagem aberta, como estava. Sair da tela durante a contagem envia na hora, para a
+  mensagem nunca se perder.
+- Não se aplica ao "Enviar mais tarde", que já pode ser cancelado pela Caixa de saída.
+- Diferente do plano original, não reaproveita a retenção do PR-08: segurar o envio na própria tela é mais simples e
+  dispensa mover a mensagem de volta para rascunhos.
+- Flag: `undo_send`, ligada no debug. Tamanho: pequeno.
 
 ### PR-10 · `feat/10-noreply-warning` · Aviso ao responder para "no-reply"
 
