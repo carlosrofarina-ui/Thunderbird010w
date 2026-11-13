@@ -8,17 +8,27 @@ Atualizado em 12/11/2026, depois do merge do PR-04.
 
 ## 1. Estado atual
 
-| PR do plano | PR no GitHub | Situação | Testado no aparelho pelo usuário |
-|-------------|--------------|----------|----------------------------------|
-| PR-00 Preparar o fork | #1 | Integrado | Sim (app instala e abre) |
-| PR-01 Módulos e flags | #2 | Integrado | Não tem nada visível |
-| PR-02 Provedor e configurações | #3 | Integrado | Sim ("A conexão funciona", chave salva) |
-| PR-03 Resumir com IA | #4 | Integrado | Sim, depois de uma correção |
-| PR-04 Escrever com IA | #5 | Integrado | Sim. Faltava a saudação pelo horário, corrigida no PR #7 |
-| PR-05 em diante | — | Não iniciado | — |
+Atualizado em 13/11/2026. Todos os PRs do plano (PR-00 a PR-16) foram implementados; os itens 17 a 30 são sugestões
+ainda não aprovadas pelo usuário.
 
-O PR #7 (`fix/04-ai-compose-greeting`) passa ao modelo a data e a hora do celular, para o texto abrir com
-"Bom dia", "Boa tarde" ou "Boa noite" e usar datas certas.
+| PR do plano | PR no GitHub | Situação |
+|-------------|--------------|----------|
+| PR-00 Preparar o fork | #1 | Integrado, testado no aparelho |
+| PR-01 Módulos e flags | #2 | Integrado |
+| PR-02 Provedor e configurações | #3 | Integrado, testado no aparelho |
+| PR-03 Resumir com IA | #4 | Integrado, testado no aparelho |
+| PR-04 Escrever com IA | #5, #7 | Integrado, testado no aparelho (saudação e texto enxuto corrigidos no #7) |
+| PR-05 Refinar o texto | #9 | Integrado |
+| PR-10 Aviso de `no-reply` | #8 | Integrado |
+| PR-06 Fixar mensagens | #10 | Integrado |
+| PR-07 Adiar mensagens | #11 | Integrado |
+| PR-08 Envio agendado | #12 | Integrado |
+| PR-09 Desfazer envio | #13 | Integrado |
+| PR-11 Central Copiloto | #14 | Integrado |
+| PR-12 a PR-16 Atalhos e perguntas do Copiloto | #16 (substitui #15) | Ver o PR |
+
+Desde o PR #7 o usuário autorizou integrar sem esperar o teste dele. Por isso, do PR-05 em diante nada foi testado no
+aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md); as correções vêm depois desse teste.
 
 ### Pendências do usuário
 
