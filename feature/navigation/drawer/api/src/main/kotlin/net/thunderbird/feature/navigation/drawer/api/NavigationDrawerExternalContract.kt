@@ -8,6 +8,8 @@ interface NavigationDrawerExternalContract {
         val showUnifiedFolders: Boolean,
         val showStarredCount: Boolean,
         val expandAllFolder: Boolean,
+        /** Fork MandAI: localized names, icons and a fixed order for special folders (flag `drawer_polish`). */
+        val polishFolders: Boolean = false,
     )
 
     fun interface DrawerConfigLoader {

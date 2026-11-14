@@ -174,6 +174,7 @@ private fun FolderContent(
                     onEvent(Event.OnFolderClick(folder))
                 },
                 showStarredCount = state.config.showStarredCount,
+                polishFolders = state.config.polishFolders,
                 modifier = Modifier.weight(1f),
             )
             DividerHorizontal()

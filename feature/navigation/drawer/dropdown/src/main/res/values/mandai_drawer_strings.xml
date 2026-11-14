@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fork MandAI: names for special folders when the flag drawer_polish is on. -->
+<resources>
+    <string name="navigation_drawer_dropdown_folder_starred">Starred</string>
+    <string name="navigation_drawer_dropdown_folder_important">Important</string>
+    <string name="navigation_drawer_dropdown_folder_sent">Sent</string>
+    <string name="navigation_drawer_dropdown_folder_drafts">Drafts</string>
+    <string name="navigation_drawer_dropdown_folder_all_mail">All mail</string>
+    <string name="navigation_drawer_dropdown_folder_archive">Archive</string>
+    <string name="navigation_drawer_dropdown_folder_spam">Spam</string>
+    <string name="navigation_drawer_dropdown_folder_trash">Trash</string>
+</resources>

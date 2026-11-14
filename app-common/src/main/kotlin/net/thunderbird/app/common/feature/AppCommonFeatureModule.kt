@@ -36,7 +36,7 @@ internal val appCommonFeatureModule = module {
     }
 
     single<NavigationDrawerExternalContract.DrawerConfigLoader> {
-        NavigationDrawerConfigLoader(get())
+        NavigationDrawerConfigLoader(drawerConfigManager = get(), featureFlagProvider = get())
     }
 
     single<NavigationDrawerExternalContract.DrawerConfigWriter> {
