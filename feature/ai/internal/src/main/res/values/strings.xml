@@ -17,7 +17,7 @@
     <string name="ai_internal_settings_error_network">Could not reach the provider</string>
     <string name="ai_internal_settings_error_server">The provider answered with an error. Check the address and the model name</string>
     <string name="ai_internal_settings_error_invalid_response">The provider answered in an unexpected format</string>
-    <string name="ai_internal_summary_action">Summarize with AI</string>
+    <string name="ai_internal_summary_action">Summarize this conversation</string>
     <string name="ai_internal_summary_title">Summary</string>
     <string name="ai_internal_summary_close">Close summary</string>
     <string name="ai_internal_summary_retry">Try again</string>

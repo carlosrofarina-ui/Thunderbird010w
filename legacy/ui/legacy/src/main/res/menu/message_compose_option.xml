@@ -6,7 +6,7 @@
     <item
         android:id="@+id/ai_compose"
         android:title="@string/ai_compose_action"
-        android:icon="@drawable/ic_bolt"
+        android:icon="@drawable/ic_ai_sparkle"
         app:showAsAction="always"
         />
     <item
