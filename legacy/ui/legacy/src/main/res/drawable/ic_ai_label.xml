@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "AI" lettering with a sparkle, used for the AI actions in the composer toolbar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="?attr/colorControlNormal">
+    <path
+        android:strokeColor="@android:color/white"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M1.8,20L6.6,4.5L11.4,20M3.7,14.6L9.5,14.6M14.6,4.5L14.6,20" />
+    <path
+        android:fillColor="@android:color/white"
+        android:pathData="M20,2.2Q20.55,5.45 23.8,6Q20.55,6.55 20,9.8Q19.45,6.55 16.2,6Q19.45,5.45 20,2.2Z" />
+</vector>
