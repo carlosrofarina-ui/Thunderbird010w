@@ -128,6 +128,18 @@ de enviar. "Ler novos e-mails" abre o resumo dos não lidos (`CopilotDigestViewM
 baixado), um resumo curto por e-mail, gerado um de cada vez, e botão "Abrir e-mail". Usa o mesmo consentimento por
 conta do resumo de mensagem.
 
+### Sem referências ao Thunderbird (PR-35)
+
+- Flag `thundermail_onboarding_enabled` com padrão `false`: some o painel "Entrar com Thundermail" / "Escaneie o QR
+  code" da configuração de conta e das boas-vindas.
+- Nova flag `thunderbird_desktop_import` (padrão `false`): esconde o cartão "Já usa o Thunderbird no computador?"
+  em `TbOnboardingMigrationScreen`.
+- Link "artigo de suporte" do login Google (`GoogleSignInSupportText`) e botão "Saiba mais" da tela de push
+  (`PushInfoFragment`) ocultos, porque apontam para páginas do Thunderbird/Mozilla.
+- Textos restantes sobrescritos em `app-thunderbird/src/main/res/values{,-pt,-pt-rBR}/mandai_branding.xml`.
+- Ficam de propósito: a atribuição Apache 2.0 no "Sobre" e nas boas-vindas, o servidor de autoconfiguração
+  `autoconfig.thunderbird.net` e o nome `ehlo.thunderbird.net` no SMTP (técnicos, não aparecem na tela).
+
 ### Menu lateral (PR-36)
 
 Flag `drawer_polish` (ligada no debug). `DrawerConfig.polishFolders` é preenchido pelo

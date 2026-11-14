@@ -16,8 +16,13 @@ import net.thunderbird.components.ui.bolt.theme.BoltTheme
 
 private const val GOOGLE_OAUTH_SUPPORT_PAGE = "https://support.thunderbird.net/kb/gmail-thunderbird-android"
 
+// Fork MandAI: the support article belongs to Thunderbird. Hidden until MandAI has its own help page.
+private const val SHOW_SUPPORT_TEXT = false
+
 @Composable
 internal fun GoogleSignInSupportText() {
+    if (!SHOW_SUPPORT_TEXT) return
+
     val extraText = annotatedStringResource(
         id = R.string.account_oauth_google_sign_in_support_text,
         argument = buildAnnotatedString {

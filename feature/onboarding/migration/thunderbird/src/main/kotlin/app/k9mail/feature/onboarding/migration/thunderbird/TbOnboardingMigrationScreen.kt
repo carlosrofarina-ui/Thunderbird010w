@@ -46,6 +46,8 @@ import net.thunderbird.components.ui.bolt.template.ResponsiveWidthContainer
 import net.thunderbird.components.ui.bolt.template.Scaffold
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.common.provider.BrandNameProvider
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.thundermail.ui.component.ThundermailButtonPanel
 import net.thunderbird.legacy.logging.Log
 import org.koin.compose.koinInject
@@ -60,8 +62,11 @@ internal fun TbOnboardingMigrationScreen(
     onImport: () -> Unit,
     modifier: Modifier = Modifier,
     brandNameProvider: BrandNameProvider = koinInject(),
+    featureFlagProvider: FeatureFlagProvider = koinInject(),
 ) {
     val scrollState = rememberScrollState()
+    val isDesktopImportEnabled =
+        featureFlagProvider.provide(GeneratedFeatureFlagKey.THUNDERBIRD_DESKTOP_IMPORT).isEnabled()
 
     Scaffold(
         modifier = modifier,
@@ -93,9 +98,11 @@ internal fun TbOnboardingMigrationScreen(
                     modifier = Modifier.padding(bottom = BoltTheme.spacings.quadruple),
                 )
 
-                AlreadyUsingThunderbirdCard(onQrCodeScan)
+                if (isDesktopImportEnabled) {
+                    AlreadyUsingThunderbirdCard(onQrCodeScan)
 
-                Spacer(modifier = Modifier.height(BoltTheme.spacings.triple))
+                    Spacer(modifier = Modifier.height(BoltTheme.spacings.triple))
+                }
 
                 TextGroup(title = stringResource(R.string.onboarding_migration_thunderbird_new_account_title)) {
                     ButtonOutlined(
