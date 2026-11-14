@@ -36,6 +36,8 @@ class DefaultSpecialFolderUpdater(
     private val coroutineScope: CoroutineScope,
     private val logger: Logger,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** Fork MandAI: also turn on push for the Inbox, so new mail is notified right away (flag `inbox_push_default`). */
+    private val isInboxPushDefault: () -> Boolean = { false },
 ) : SpecialFolderUpdater {
 
     override fun updateSpecialFolders() {
@@ -92,6 +94,7 @@ class DefaultSpecialFolderUpdater(
                 visible = true,
                 syncEnabled = true,
                 notificationsEnabled = true,
+                isPushEnabled = if (isInboxPushDefault()) true else null,
             )
             folderDetailsRepository.update(accountId, partialUpdate)
         }
@@ -258,6 +261,7 @@ class DefaultSpecialFolderUpdater(
         private val coroutineScope: CoroutineScope,
         private val logger: Logger,
         private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        private val isInboxPushDefault: () -> Boolean = { false },
     ) : SpecialFolderUpdater.Factory {
         override fun create(accountId: AccountId): SpecialFolderUpdater = DefaultSpecialFolderUpdater(
             accountManager = accountManager,
@@ -268,6 +272,7 @@ class DefaultSpecialFolderUpdater(
             coroutineScope = coroutineScope,
             logger = logger,
             ioDispatcher = ioDispatcher,
+            isInboxPushDefault = isInboxPushDefault,
         )
     }
 }

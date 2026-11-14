@@ -10,6 +10,7 @@ import net.thunderbird.core.preference.notification.NotificationPreferenceManage
 import androidx.core.app.NotificationCompat.Builder as NotificationBuilder
 
 private const val TAG = "SingleMessageNotificationCreator"
+private const val MAX_VISIBLE_ACTIONS = 3
 
 internal class SingleMessageNotificationCreator(
     private val notificationHelper: NotificationHelper,
@@ -18,6 +19,7 @@ internal class SingleMessageNotificationCreator(
     private val lockScreenNotificationCreator: LockScreenNotificationCreator,
     private val notificationPreferenceManager: NotificationPreferenceManager,
     private val application: Application,
+    private val extraActionProvider: NotificationExtraActionProvider = NotificationExtraActionProvider.None,
 ) {
     fun createSingleNotification(
         baseNotificationData: BaseNotificationData,
@@ -78,7 +80,13 @@ internal class SingleMessageNotificationCreator(
     }
 
     private fun NotificationBuilder.setDeviceActions(notificationData: SingleNotificationData) = apply {
-        val actions = notificationData.actions
+        val extraActions = extraActionProvider.createActions(
+            notificationData.notificationId,
+            notificationData.content.messageReference,
+        )
+        extraActions.forEach { addAction(it) }
+
+        val actions = notificationData.actions.take((MAX_VISIBLE_ACTIONS - extraActions.size).coerceAtLeast(0))
         for (action in actions) {
             when (action) {
                 NotificationAction.Reply -> addReplyAction(notificationData)
