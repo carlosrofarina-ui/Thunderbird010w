@@ -23,6 +23,7 @@ dependencies {
     implementation(projects.core.ui.navigation)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.kotlinx.collections.immutable)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
 

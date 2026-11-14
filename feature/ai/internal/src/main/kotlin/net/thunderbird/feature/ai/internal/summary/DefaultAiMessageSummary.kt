@@ -1,7 +1,5 @@
 package net.thunderbird.feature.ai.internal.summary
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,21 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -31,7 +19,6 @@ import net.thunderbird.components.ui.bolt.PreviewWithThemes
 import net.thunderbird.components.ui.bolt.atom.CircularProgressIndicator
 import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
-import net.thunderbird.components.ui.bolt.atom.icon.Icon
 import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
@@ -44,7 +31,9 @@ import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Event
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Phase
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.State
+import net.thunderbird.feature.ai.internal.ui.AiSparkleIcon
 import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
+import net.thunderbird.feature.ai.internal.ui.aiSurface
 import org.koin.compose.viewmodel.koinViewModel
 
 internal class DefaultAiMessageSummary : AiMessageSummary {
@@ -153,35 +142,6 @@ private fun AiSummaryCard(
             )
         }
     }
-}
-
-private val AiGradientColors = listOf(
-    Color(0xFFE7358F),
-    Color(0xFF7A3CF0),
-    Color(0xFF2CC9C9),
-)
-
-private val AiShape = RoundedCornerShape(16.dp)
-
-/** Rounded surface with the MandAI gradient border, shared by the summarize button and the summary card. */
-@Composable
-private fun Modifier.aiSurface(): Modifier = this
-    .clip(AiShape)
-    .background(BoltTheme.colors.surfaceContainerHigh)
-    .border(width = 1.dp, brush = Brush.linearGradient(AiGradientColors), shape = AiShape)
-
-@Composable
-private fun AiSparkleIcon(modifier: Modifier = Modifier) {
-    Icon(
-        imageVector = ImageVector.vectorResource(R.drawable.ai_internal_ic_sparkle),
-        tint = Color.White,
-        modifier = modifier
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                drawContent()
-                drawRect(brush = Brush.linearGradient(AiGradientColors), blendMode = BlendMode.SrcAtop)
-            },
-    )
 }
 
 @Composable

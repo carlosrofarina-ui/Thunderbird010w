@@ -5,6 +5,14 @@
     >
 
     <item
+        android:id="@+id/copilot"
+        android:icon="@drawable/ic_ai_label"
+        android:title="@string/ai_copilot_action"
+        android:visible="false"
+        app:showAsAction="always"
+        />
+
+    <item
         android:id="@+id/search"
         android:icon="@drawable/ic_search"
         android:title="@string/search_action"
@@ -95,12 +103,6 @@
     <item
         android:id="@+id/debug_force_auth_failure"
         android:title="@string/debug_force_auth_failure"
-        android:visible="false"
-        app:showAsAction="never" />
-
-    <item
-        android:id="@+id/copilot"
-        android:title="@string/ai_copilot_action"
         android:visible="false"
         app:showAsAction="never" />
 

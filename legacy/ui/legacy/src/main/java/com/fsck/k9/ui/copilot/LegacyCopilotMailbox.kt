@@ -13,6 +13,7 @@ import com.fsck.k9.helper.ListUnsubscribeHelper
 import com.fsck.k9.helper.MailtoUnsubscribeUri
 import com.fsck.k9.helper.UnsubscribeUri
 import com.fsck.k9.mailstore.MessageColumns
+import com.fsck.k9.message.extractors.MessageFulltextCreator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.thunderbird.core.android.account.LegacyAccount
@@ -35,6 +36,25 @@ class LegacyCopilotMailbox(
 
     override suspend fun findImportantUnread(limit: Int): List<CopilotMessage> = withContext(Dispatchers.IO) {
         CopilotRanking.importantUnread(loadCandidates(), limit)
+    }
+
+    override suspend fun findLatestUnread(limit: Int): List<CopilotMessage> = withContext(Dispatchers.IO) {
+        loadCandidates()
+            .filter { !it.isRead && !it.isFromMe }
+            .map { it.message }
+            .sortedByDescending { it.dateMillis }
+            .take(limit)
+    }
+
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    override suspend fun loadMessageText(key: String): String? = withContext(Dispatchers.IO) {
+        val reference = MessageReference.parse(key) ?: return@withContext null
+        try {
+            val message = messagingController.loadMessage(reference.accountId, reference.folderId, reference.uid)
+            MessageFulltextCreator.newInstance().createFulltext(message)?.trim()?.takeIf { it.isNotEmpty() }
+        } catch (e: Exception) {
+            null
+        }
     }
 
     override suspend fun findPendingReplies(limit: Int): List<CopilotMessage> = withContext(Dispatchers.IO) {

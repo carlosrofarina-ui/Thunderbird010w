@@ -37,6 +37,16 @@ data class CopilotNewsletterSender(
 interface CopilotMailbox {
     suspend fun findImportantUnread(limit: Int): List<CopilotMessage>
 
+    /**
+     * The newest unread messages received in the Inbox of every account, newest first.
+     */
+    suspend fun findLatestUnread(limit: Int): List<CopilotMessage>
+
+    /**
+     * The plain text of a message body, or `null` if the body isn't available on the device.
+     */
+    suspend fun loadMessageText(key: String): String?
+
     suspend fun findPendingReplies(limit: Int): List<CopilotMessage>
 
     suspend fun findNewsletterSenders(limit: Int): List<CopilotNewsletterSender>
