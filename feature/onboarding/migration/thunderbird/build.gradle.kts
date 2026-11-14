@@ -16,6 +16,7 @@ android {
 dependencies {
     api(projects.feature.onboarding.migration.api)
     implementation(projects.core.common)
+    implementation(projects.core.featureflag)
     implementation(projects.feature.account.common)
     implementation(projects.feature.thundermail.api)
     implementation(projects.legacy.logging)

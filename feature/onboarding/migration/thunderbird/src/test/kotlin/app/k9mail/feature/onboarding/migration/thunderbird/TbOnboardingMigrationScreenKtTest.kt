@@ -11,6 +11,7 @@ import assertk.assertions.isEqualTo
 import net.thunderbird.core.common.provider.BrandNameProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.FeatureFlagResult
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import org.junit.Test
 
 class TbOnboardingMigrationScreenKtTest : ComposeTest() {
@@ -77,7 +78,13 @@ class TbOnboardingMigrationScreenKtTest : ComposeTest() {
     private fun setContentWithFeatureFlag(content: @Composable () -> Unit) = setContentWithKoinAndTheme(
         modules = {
             single<FeatureFlagProvider> {
-                FeatureFlagProvider { FeatureFlagResult.Unavailable }
+                FeatureFlagProvider { key ->
+                    if (key == GeneratedFeatureFlagKey.THUNDERBIRD_DESKTOP_IMPORT) {
+                        FeatureFlagResult.Enabled
+                    } else {
+                        FeatureFlagResult.Unavailable
+                    }
+                }
             }
         },
         content = content,

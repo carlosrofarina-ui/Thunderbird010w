@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-14.1",
+  "version": "2026-11-14.2",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -60,9 +60,14 @@
     },
     {
       "key": "thundermail_onboarding_enabled",
-      "default": true,
-      "description": "Enables Thundermail onboarding flow.",
+      "default": false,
+      "description": "Enables Thundermail onboarding flow. Off in the MandAI fork: Thundermail is a Thunderbird service.",
       "time_to_promote": "2026-12-31"
+    },
+    {
+      "key": "thunderbird_desktop_import",
+      "default": false,
+      "description": "Shows the card that imports accounts from Thunderbird Desktop via QR code during onboarding. Off in the MandAI fork."
     },
     {
       "key": "push_enabled_on_inbox_by_default",
