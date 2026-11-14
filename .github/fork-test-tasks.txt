@@ -9,3 +9,4 @@
 :feature:mail:message:sendlater:internal:testDebugUnitTest
 :feature:ai:api:testDebugUnitTest
 :feature:mail:message:senderlogo:internal:testDebugUnitTest
+:feature:navigation:drawer:dropdown:testDebugUnitTest --tests *DrawerFolderPolishTest

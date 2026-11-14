@@ -13,6 +13,7 @@ import app.k9mail.legacy.ui.folder.FolderNameFormatter
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.DisplayTreeFolder
+import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisplayFolder
 
 @Composable
 internal fun FolderList(
@@ -22,6 +23,7 @@ internal fun FolderList(
     showStarredCount: Boolean,
     modifier: Modifier = Modifier,
     isExpandedInitial: Boolean = false,
+    polishFolders: Boolean = false,
 ) {
     val resources = LocalResources.current
     val folderNameFormatter = remember { FolderNameFormatter(resources) }
@@ -33,7 +35,7 @@ internal fun FolderList(
         contentPadding = PaddingValues(vertical = BoltTheme.spacings.default),
     ) {
         items(
-            items = rootFolder.children,
+            items = if (polishFolders) rootFolder.children.sortedForDrawer() else rootFolder.children,
             key = { it.displayFolder?.folderId ?: '0' },
         ) { folder ->
             val currentDisplayFolder = folder.displayFolder
@@ -47,7 +49,20 @@ internal fun FolderList(
                 folderNameFormatter = folderNameFormatter,
                 selectedFolderId = selectedFolder?.folderId,
                 isExpandInitial = isExpandedInitial,
+                polishFolders = polishFolders,
             )
+        }
+    }
+}
+
+/** Special account folders first, in [PolishedFolderKind] order; unified folders and the rest keep their order. */
+private fun List<DisplayTreeFolder>.sortedForDrawer(): List<DisplayTreeFolder> {
+    return sortedBy { treeFolder ->
+        when (val folder = treeFolder.displayFolder) {
+            is MailDisplayFolder -> DrawerFolderPolish.rank(
+                DrawerFolderPolish.kindOf(folder.folder.type, folder.folder.name, folder.pathDelimiter),
+            )
+            else -> -1
         }
     }
 }
