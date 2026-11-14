@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-14.1",
+  "version": "2026-11-14.2",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -118,6 +118,11 @@
       "key": "sender_logos",
       "default": false,
       "description": "Shows the logo from the sender's company website as the avatar in the message list."
+    },
+    {
+      "key": "drawer_polish",
+      "default": false,
+      "description": "Shows localized names, icons and a fixed order for special folders in the navigation drawer."
     }
   ],
   "overrides": {
@@ -135,7 +140,8 @@
         "send_later": true,
         "undo_send": true,
         "copilot_hub": true,
-        "sender_logos": true
+        "sender_logos": true,
+        "drawer_polish": true
       },
       "daily": {
         "display_in_app_notifications": true,

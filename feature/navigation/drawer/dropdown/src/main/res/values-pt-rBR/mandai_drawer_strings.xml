@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navigation_drawer_dropdown_folder_starred">Com estrela</string>
+    <string name="navigation_drawer_dropdown_folder_important">Importantes</string>
+    <string name="navigation_drawer_dropdown_folder_sent">Enviados</string>
+    <string name="navigation_drawer_dropdown_folder_drafts">Rascunhos</string>
+    <string name="navigation_drawer_dropdown_folder_all_mail">Todos os e-mails</string>
+    <string name="navigation_drawer_dropdown_folder_archive">Arquivo</string>
+    <string name="navigation_drawer_dropdown_folder_spam">Spam</string>
+    <string name="navigation_drawer_dropdown_folder_trash">Lixeira</string>
+</resources>

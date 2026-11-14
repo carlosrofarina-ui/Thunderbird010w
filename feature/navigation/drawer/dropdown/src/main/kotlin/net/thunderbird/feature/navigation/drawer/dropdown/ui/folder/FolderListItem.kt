@@ -46,6 +46,7 @@ internal fun FolderListItem(
     treeFolder: DisplayTreeFolder? = null,
     parentPrefix: String? = "",
     indentationLevel: Int = 1,
+    polishFolders: Boolean = false,
 ) {
     val isExpanded = rememberSaveable(isExpandInitial) { mutableStateOf(isExpandInitial) }
 
@@ -65,7 +66,8 @@ internal fun FolderListItem(
         NavigationDrawerItem(
             label = {
                 NavigationDrawerLabel(
-                    label = mapFolderName(displayFolder, folderNameFormatter, parentPrefix),
+                    label = polishedFolderName(displayFolder, polishFolders)
+                        ?: mapFolderName(displayFolder, folderNameFormatter, parentPrefix),
                     expandableState = if (treeFolder !== null && treeFolder.children.isNotEmpty()) isExpanded else null,
                     badge = {
                         FolderListItemBadge(
@@ -84,7 +86,7 @@ internal fun FolderListItem(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            icon = { Icon(imageVector = mapFolderIcon(displayFolder)) },
+            icon = { Icon(imageVector = polishedFolderIcon(displayFolder, polishFolders) ?: mapFolderIcon(displayFolder)) },
         )
 
         // Managing children
@@ -106,6 +108,7 @@ internal fun FolderListItem(
                 treeFolder = child,
                 parentPrefix = if (displayParent is MailDisplayFolder) displayParent.folder.name else null,
                 indentationLevel = indentationLevel + 1,
+                polishFolders = polishFolders,
             )
         }
     }
@@ -215,5 +218,40 @@ private fun mapDisplayUnifiedFolderIcon(folder: UnifiedDisplayFolder): ImageVect
         FolderRole.ARCHIVE -> Icons.Outlined.Archive
         FolderRole.SPAM -> Icons.Outlined.Report
         FolderRole.TRASH -> Icons.Outlined.Delete
+    }
+}
+
+private fun polishedKind(displayFolder: DisplayFolder, polishFolders: Boolean): PolishedFolderKind? {
+    if (!polishFolders || displayFolder !is MailDisplayFolder || displayFolder.isPlaceholder) return null
+    return DrawerFolderPolish.kindOf(
+        type = displayFolder.folder.type,
+        name = displayFolder.folder.name,
+        pathDelimiter = displayFolder.pathDelimiter,
+    )
+}
+
+/** Localized name for special folders, or `null` to keep the regular name. Inbox and Outbox are already localized. */
+@Composable
+private fun polishedFolderName(displayFolder: DisplayFolder, polishFolders: Boolean): String? {
+    val resId = when (polishedKind(displayFolder, polishFolders)) {
+        PolishedFolderKind.STARRED -> R.string.navigation_drawer_dropdown_folder_starred
+        PolishedFolderKind.IMPORTANT -> R.string.navigation_drawer_dropdown_folder_important
+        PolishedFolderKind.SENT -> R.string.navigation_drawer_dropdown_folder_sent
+        PolishedFolderKind.DRAFTS -> R.string.navigation_drawer_dropdown_folder_drafts
+        PolishedFolderKind.ALL_MAIL -> R.string.navigation_drawer_dropdown_folder_all_mail
+        PolishedFolderKind.ARCHIVE -> R.string.navigation_drawer_dropdown_folder_archive
+        PolishedFolderKind.SPAM -> R.string.navigation_drawer_dropdown_folder_spam
+        PolishedFolderKind.TRASH -> R.string.navigation_drawer_dropdown_folder_trash
+        PolishedFolderKind.INBOX, PolishedFolderKind.OUTBOX, null -> return null
+    }
+    return stringResource(resId)
+}
+
+private fun polishedFolderIcon(displayFolder: DisplayFolder, polishFolders: Boolean): ImageVector? {
+    return when (polishedKind(displayFolder, polishFolders)) {
+        PolishedFolderKind.STARRED -> Icons.Outlined.Star
+        PolishedFolderKind.IMPORTANT -> Icons.Outlined.ErrorOutline
+        PolishedFolderKind.ALL_MAIL -> Icons.Outlined.AllInbox
+        else -> null
     }
 }
