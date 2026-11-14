@@ -26,7 +26,9 @@ ainda não aprovadas pelo usuário.
 | PR-09 Desfazer envio | #13 | Integrado |
 | PR-11 Central Copiloto | #14 | Integrado |
 | PR-12 a PR-16 Atalhos e perguntas do Copiloto | #16 (substitui #15) | Integrado |
-| PR-17 Marca MandAI | Ver o PR `feat/17-rebrand-mandai` | Ver o PR |
+| PR-17 Marca MandAI | #18, #19 | Integrado |
+| PR-31 Botão "Resumir esta conversa" e ícone de IA | #21 | Ver o PR |
+| PR-32 Logo da empresa do remetente na lista | Ver o PR `feat/32-sender-logos` | Ver o PR |
 
 Desde o PR #7 o usuário autorizou integrar sem esperar o teste dele. Por isso, do PR-05 em diante nada foi testado no
 aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md); as correções vêm depois desse teste.
@@ -115,6 +117,15 @@ rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o n
 | `.github/workflows/*.yml`, `.github/fork-test-tasks.txt` | workflow do fork e workflows originais desligados |
 
 Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
+
+### Logo do remetente (PR-32)
+
+`feature/mail/message/senderlogo/{api,internal}`, flag `sender_logos`. O `ContactImageBitmapDecoder` (lista legada)
+tenta, nesta ordem: foto do contato → logo do site do domínio do remetente → letra. O domínio é reduzido ao
+registrável (sem subdomínios) e provedores gratuitos (Gmail, Outlook.com, UOL…) ficam de fora. Os ícones vêm do
+HTML da página inicial (`<link rel="apple-touch-icon"|"icon">`), depois `/apple-touch-icon.png` e `/favicon.ico`.
+Cache em `cacheDir/sender_logos` (logos 30 dias, ausência 7 dias). Privacidade: o app faz um acesso ao site da
+empresa remetente uma vez por domínio, o que um remetente poderia notar; por isso só o domínio registrável é usado.
 
 ### Contas Gmail e Outlook (PR-19 a PR-23)
 

@@ -148,6 +148,8 @@ include(
     ":feature:mail:message:composer:internal",
     ":feature:mail:message:pin:api",
     ":feature:mail:message:pin:internal",
+    ":feature:mail:message:senderlogo:api",
+    ":feature:mail:message:senderlogo:internal",
     ":feature:mail:message:snooze:api",
     ":feature:mail:message:snooze:internal",
     ":feature:mail:message:sendlater:api",
