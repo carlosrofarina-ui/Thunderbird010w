@@ -17,7 +17,7 @@
     <string name="ai_internal_settings_error_network">Não foi possível acessar o provedor</string>
     <string name="ai_internal_settings_error_server">O provedor respondeu com erro. Confira o endereço e o nome do modelo</string>
     <string name="ai_internal_settings_error_invalid_response">O provedor respondeu em um formato inesperado</string>
-    <string name="ai_internal_summary_action">Resumir com IA</string>
+    <string name="ai_internal_summary_action">Resumir esta conversa</string>
     <string name="ai_internal_summary_title">Resumo</string>
     <string name="ai_internal_summary_close">Fechar resumo</string>
     <string name="ai_internal_summary_retry">Tentar de novo</string>

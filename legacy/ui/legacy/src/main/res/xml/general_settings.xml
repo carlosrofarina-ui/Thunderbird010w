@@ -612,7 +612,7 @@
         android:title="@string/remote_feature_flag_preferences"/>
 
     <Preference
-        android:icon="@drawable/ic_bolt"
+        android:icon="@drawable/ic_ai_sparkle"
         android:key="ai_assistant"
         android:title="@string/ai_settings_title"/>
 
