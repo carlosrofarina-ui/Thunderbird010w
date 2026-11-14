@@ -116,6 +116,11 @@ rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o n
 
 Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
 
+### Contas Gmail e Outlook (PR-19 a PR-23)
+
+Planejado em [`plano-gmail-outlook.md`](plano-gmail-outlook.md). Aguarda as decisões do dono do projeto listadas
+lá (applicationId, domínio, contas de desenvolvedor, público inicial).
+
 ### Marca MandAI (PR-17)
 
 O app se chama **MandAI**. A troca foi feita sem editar textos das bibliotecas, sempre que possível:

@@ -8,7 +8,8 @@ Antes de qualquer trabalho, leia nesta ordem:
 1. `docs/fork/guia-de-continuacao.md` — estado atual, como trabalhar aqui, armadilhas já encontradas e a
    especificação dos próximos PRs.
 2. `docs/fork/plano-implementacao.md` — o plano completo, com as decisões do dono do projeto.
-3. `AGENTS.md` — regras de arquitetura herdadas do projeto original.
+3. `docs/fork/plano-gmail-outlook.md` — plano das contas Gmail e Outlook com login próprio.
+4. `AGENTS.md` — regras de arquitetura herdadas do projeto original.
 
 Regras que não podem ser esquecidas:
 
