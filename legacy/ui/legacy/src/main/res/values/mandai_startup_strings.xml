@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_battery_title">Get new emails right away</string>
+    <string name="startup_battery_message">Android may pause MandAI in the background to save battery, which delays new-mail notifications. Allow MandAI to run without battery restrictions so emails arrive on time.</string>
+    <string name="startup_battery_allow">Allow</string>
+    <string name="startup_battery_later">Not now</string>
+</resources>

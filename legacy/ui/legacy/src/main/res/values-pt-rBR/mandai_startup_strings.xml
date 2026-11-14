@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="startup_battery_title">Receba e-mails na hora</string>
+    <string name="startup_battery_message">O Android pode pausar o MandAI em segundo plano para economizar bateria, o que atrasa as notificações de e-mail novo. Permita que o MandAI rode sem restrições de bateria para os e-mails chegarem na hora.</string>
+    <string name="startup_battery_allow">Permitir</string>
+    <string name="startup_battery_later">Agora não</string>
+</resources>

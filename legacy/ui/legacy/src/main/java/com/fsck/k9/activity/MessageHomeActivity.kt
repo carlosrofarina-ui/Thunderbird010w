@@ -43,6 +43,7 @@ import com.fsck.k9.search.isUnified
 import com.fsck.k9.search.unifiedFolderRole
 import com.fsck.k9.ui.BuildConfig
 import com.fsck.k9.ui.R
+import com.fsck.k9.ui.permissions.StartupPermissionsHelper
 import com.fsck.k9.ui.base.BaseActivity
 import com.fsck.k9.ui.messagelist.DefaultFolderProvider
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract
@@ -192,6 +193,11 @@ open class MessageHomeActivity :
         initializeActionBar()
         initializeDrawer()
 
+        // Fork MandAI: ask once for notifications and for running without battery restrictions.
+        val startupPermissionsHelper = StartupPermissionsHelper(this)
+        val askStartupPermissions = savedInstanceState == null &&
+            featureFlagProvider.provide(GeneratedFeatureFlagKey.STARTUP_PERMISSIONS).isEnabled()
+
         if (!decodeExtras(intent)) {
             return
         }
@@ -206,6 +212,7 @@ open class MessageHomeActivity :
         initializeFragments()
         displayViews()
         initializeFoldableObserver()
+        if (askStartupPermissions) startupPermissionsHelper.start()
 
         val backPressedCallback = object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {

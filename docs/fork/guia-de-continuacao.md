@@ -129,6 +129,17 @@ Ao sincronizar com o projeto original (PR `main → develop`), esses são os arq
 - Flag `inbox_push_default`: `DefaultSpecialFolderUpdater` liga o push da Caixa de entrada quando a conta é
   configurada. Contas antigas não mudam; o push delas se liga em Configurações da pasta.
 
+### Permissões ao abrir o app (PR-38)
+
+Flag `startup_permissions`. `StartupPermissionsHelper` (legacy/ui, chamado no `onCreate` do `MessageHomeActivity`)
+pede uma única vez a permissão de notificações (Android 13+) e, em seguida, explica e abre o pedido do sistema para
+rodar sem restrição de bateria (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). O que já foi perguntado fica em
+SharedPreferences `mandai_startup_permissions`. Atenção para a Play Store: essa permissão só é aceita para apps
+cuja função principal precisa dela; e-mail com push costuma ser aceito, mas precisa de justificativa no envio.
+
+Observação: o push da Caixa de entrada já é ligado por padrão na criação da conta (flag original
+`push_enabled_on_inbox_by_default`); o atraso de notificação visto pelo usuário vem da otimização de bateria.
+
 ### AssistAI (PR-34)
 
 A central "Copiloto" passou a se chamar **AssistAI** (strings `ai_copilot_action` e `ai_internal_copilot_title`). O
