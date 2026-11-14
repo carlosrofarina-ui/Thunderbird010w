@@ -1,47 +1,78 @@
 package net.thunderbird.feature.ai.internal.copilot
 
+import android.text.format.DateUtils
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.activity.compose.BackHandler
-import net.thunderbird.components.ui.bolt.atom.CircularProgressIndicator
-import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
-import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
-import net.thunderbird.components.ui.bolt.organism.AlertDialog
-import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
-import net.thunderbird.core.ui.contract.mvi.observe
-import net.thunderbird.feature.ai.copilot.CopilotMailbox
-import net.thunderbird.feature.ai.copilot.CopilotMessage
-import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
-import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
+import net.thunderbird.components.ui.bolt.atom.CircularProgressIndicator
+import net.thunderbird.components.ui.bolt.atom.button.ButtonFilledTonal
+import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
+import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
+import net.thunderbird.components.ui.bolt.atom.button.ButtonSegmentedSingleChoice
 import net.thunderbird.components.ui.bolt.atom.card.CardOutlined
+import net.thunderbird.components.ui.bolt.atom.icon.Icon
+import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
-import net.thunderbird.components.ui.bolt.atom.text.TextTitleLarge
+import net.thunderbird.components.ui.bolt.atom.text.TextBodySmall
+import net.thunderbird.components.ui.bolt.atom.text.TextLabelLarge
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
+import net.thunderbird.components.ui.bolt.atom.text.TextTitleSmall
 import net.thunderbird.components.ui.bolt.molecule.input.TextInput
+import net.thunderbird.components.ui.bolt.organism.AlertDialog
 import net.thunderbird.components.ui.bolt.organism.TopAppBarWithBackButton
 import net.thunderbird.components.ui.bolt.template.Scaffold
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import net.thunderbird.core.ui.contract.mvi.observe
+import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
+import net.thunderbird.feature.ai.copilot.CopilotMailbox
+import net.thunderbird.feature.ai.copilot.CopilotMessage
+import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
 import net.thunderbird.feature.ai.internal.R
+import net.thunderbird.feature.ai.internal.copilot.CopilotDigestContract.ItemPhase
+import net.thunderbird.feature.ai.internal.ui.AiSparkleIcon
+import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
+import net.thunderbird.feature.ai.internal.ui.aiSurface
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+
+private val BubbleShape = RoundedCornerShape(24.dp)
 
 @Composable
 internal fun CopilotScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: CopilotContract.ViewModel = koinViewModel<CopilotViewModel>(),
+    askViewModel: CopilotAskContract.ViewModel = koinViewModel<CopilotAskViewModel>(),
     mailbox: CopilotMailbox = koinInject(),
 ) {
     val context = LocalContext.current
@@ -60,6 +91,7 @@ internal fun CopilotScreen(
         }
     }
     dispatchEvent = dispatch
+    val (askState, askDispatch) = askViewModel.observe { }
     val openShortcut = state.value.openShortcut
 
     BackHandler(enabled = openShortcut != null) { dispatch(CopilotContract.Event.OnBack) }
@@ -71,20 +103,340 @@ internal fun CopilotScreen(
                 onBackClick = { dispatch(CopilotContract.Event.OnBack) },
             )
         },
+        bottomBar = {
+            if (openShortcut == null) {
+                CopilotAskBar(
+                    state = askState.value,
+                    onEvent = { askDispatch(it) },
+                )
+            }
+        },
         modifier = modifier,
     ) { innerPadding ->
-        if (openShortcut == null) {
-            CopilotContent(
+        when (openShortcut) {
+            null -> CopilotContent(
+                askState = askState.value,
                 onShortcutClick = { dispatch(CopilotContract.Event.OnShortcutClick(it)) },
+                onOpenMessage = { mailbox.openMessage(context, it) },
                 modifier = Modifier.padding(innerPadding),
             )
-        } else {
-            CopilotMessageList(
+
+            CopilotShortcut.ImportantMail -> CopilotDigest(
+                onOpenMessage = { mailbox.openMessage(context, it) },
+                modifier = Modifier.padding(innerPadding),
+            )
+
+            else -> CopilotMessageList(
                 state = state.value,
                 onEvent = { dispatch(it) },
                 modifier = Modifier.padding(innerPadding),
             )
         }
+    }
+
+    if (askState.value.isConsentDialogVisible) {
+        AlertDialog(
+            title = stringResource(R.string.ai_internal_consent_title),
+            text = stringResource(R.string.ai_internal_copilot_ask_consent_text),
+            confirmText = stringResource(R.string.ai_internal_copilot_ask_consent_accept),
+            onConfirmClick = { askDispatch(CopilotAskContract.Event.OnConsentAccept) },
+            onDismissRequest = { askDispatch(CopilotAskContract.Event.OnConsentDecline) },
+            dismissText = stringResource(R.string.ai_internal_consent_decline),
+            onDismissClick = { askDispatch(CopilotAskContract.Event.OnConsentDecline) },
+        )
+    }
+}
+
+/** The hub: a greeting, the shortcuts as chips and the answer to the last question, in a chat-like layout. */
+@Composable
+internal fun CopilotContent(
+    askState: CopilotAskContract.State,
+    onShortcutClick: (CopilotShortcut) -> Unit,
+    onOpenMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        modifier = modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(BoltTheme.spacings.double),
+    ) {
+        AssistantBubble {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+            ) {
+                AiSparkleIcon(modifier = Modifier.size(22.dp))
+                TextTitleMedium(text = stringResource(R.string.ai_internal_copilot_greeting))
+            }
+        }
+
+        CopilotShortcut.entries.forEach { shortcut ->
+            CopilotShortcutChip(shortcut = shortcut, onClick = { onShortcutClick(shortcut) })
+        }
+
+        if (askState.question.isNotBlank() && (askState.isAnswering || askState.answer.isNotEmpty())) {
+            UserBubble(text = askState.question)
+        }
+        if (askState.isAnswering && askState.answer.isEmpty()) {
+            AssistantBubble { CircularProgressIndicator(modifier = Modifier.size(24.dp)) }
+        }
+        if (askState.answer.isNotEmpty()) {
+            AssistantBubble { TextBodyMedium(text = askState.answer) }
+        }
+        askState.error?.let { error ->
+            AssistantBubble { TextBodyMedium(text = aiErrorMessage(error), color = BoltTheme.colors.error) }
+        }
+        askState.references.forEach { message ->
+            CopilotMessageCard(
+                message = message,
+                showReply = false,
+                onEvent = { event ->
+                    if (event is CopilotContract.Event.OnMessageClick) onOpenMessage(event.key)
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun AssistantBubble(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Row(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 520.dp)
+                .clip(BubbleShape)
+                .background(BoltTheme.colors.surfaceContainerHigh)
+                .padding(horizontal = BoltTheme.spacings.double, vertical = BoltTheme.spacings.oneHalf),
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun UserBubble(
+    text: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(horizontalArrangement = Arrangement.End, modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .widthIn(max = 420.dp)
+                .clip(BubbleShape)
+                .background(BoltTheme.colors.secondaryContainer)
+                .padding(horizontal = BoltTheme.spacings.double, vertical = BoltTheme.spacings.oneHalf),
+        ) {
+            TextBodyMedium(text = text, color = BoltTheme.colors.onSecondaryContainer)
+        }
+    }
+}
+
+@Composable
+private fun CopilotShortcutChip(
+    shortcut: CopilotShortcut,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.oneHalf),
+        modifier = modifier
+            .clip(BubbleShape)
+            .background(BoltTheme.colors.surfaceContainer)
+            .clickable(enabled = shortcut.isAvailable, role = Role.Button, onClick = onClick)
+            .padding(horizontal = BoltTheme.spacings.double, vertical = BoltTheme.spacings.oneHalf)
+            .testTag(CopilotTestTags.shortcut(shortcut)),
+    ) {
+        Icon(imageVector = shortcut.icon, tint = BoltTheme.colors.primary, modifier = Modifier.size(22.dp))
+        Column {
+            TextLabelLarge(text = stringResource(shortcut.titleRes))
+            TextBodySmall(
+                text = if (shortcut.isAvailable) {
+                    stringResource(shortcut.descriptionRes)
+                } else {
+                    stringResource(R.string.ai_internal_copilot_coming_soon)
+                },
+                color = BoltTheme.colors.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** The question field pinned to the bottom of the hub, like a chat. */
+@Composable
+private fun CopilotAskBar(
+    state: CopilotAskContract.State,
+    onEvent: (CopilotAskContract.Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(BoltTheme.colors.surface)
+            .navigationBarsPadding()
+            .imePadding()
+            .padding(horizontal = BoltTheme.spacings.double, vertical = BoltTheme.spacings.default),
+    ) {
+        if (!state.isAvailable) {
+            TextBodySmall(
+                text = stringResource(R.string.ai_internal_compose_not_configured),
+                color = BoltTheme.colors.onSurfaceVariant,
+            )
+        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        ) {
+            TextInput(
+                onTextChange = { onEvent(CopilotAskContract.Event.OnQuestionChange(it)) },
+                text = state.question,
+                label = stringResource(R.string.ai_internal_copilot_ask),
+                isEnabled = state.isAvailable,
+                isSingleLine = false,
+                contentPadding = PaddingValues(),
+                modifier = Modifier
+                    .weight(1f)
+                    .testTag(CopilotTestTags.ASK),
+            )
+            ButtonIcon(
+                onClick = { onEvent(CopilotAskContract.Event.OnAskClick) },
+                imageVector = Icons.Outlined.Send,
+                enabled = state.isAvailable && state.question.isNotBlank() && !state.isAnswering,
+                contentDescription = stringResource(R.string.ai_internal_copilot_ask_action),
+            )
+        }
+    }
+}
+
+/** The newest unread messages, each with a short AI summary and a button that opens it. */
+@Composable
+private fun CopilotDigest(
+    onOpenMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: CopilotDigestContract.ViewModel = koinViewModel<CopilotDigestViewModel>(),
+) {
+    val (stateHolder, dispatch) = viewModel.observeWithoutEffect()
+    val state = stateHolder.value
+    LaunchedEffect(Unit) { dispatch(CopilotDigestContract.Event.OnStart) }
+
+    LazyColumn(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        contentPadding = PaddingValues(BoltTheme.spacings.double),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half)) {
+                TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_digest_count_label))
+                ButtonSegmentedSingleChoice(
+                    onClick = { count -> dispatch(CopilotDigestContract.Event.OnCountChange(count)) },
+                    options = CopilotDigestContract.COUNT_OPTIONS.toImmutableList(),
+                    optionTitle = { it.toString() },
+                    selectedOption = state.count,
+                )
+                if (!state.isAiAvailable) {
+                    TextBodySmall(
+                        text = stringResource(R.string.ai_internal_copilot_digest_not_configured),
+                        color = BoltTheme.colors.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+
+        when {
+            state.isLoading -> item { CircularProgressIndicator() }
+            state.items.isEmpty() -> item {
+                AssistantBubble { TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_digest_empty)) }
+            }
+            else -> items(state.items, key = { it.message.key }) { item ->
+                CopilotDigestCard(item = item, onOpenMessage = onOpenMessage)
+            }
+        }
+    }
+
+    if (state.isConsentDialogVisible) {
+        AlertDialog(
+            title = stringResource(R.string.ai_internal_consent_title),
+            text = stringResource(R.string.ai_internal_copilot_digest_consent_text),
+            confirmText = stringResource(R.string.ai_internal_copilot_ask_consent_accept),
+            onConfirmClick = { dispatch(CopilotDigestContract.Event.OnConsentAccept) },
+            onDismissRequest = { dispatch(CopilotDigestContract.Event.OnConsentDecline) },
+            dismissText = stringResource(R.string.ai_internal_consent_decline),
+            onDismissClick = { dispatch(CopilotDigestContract.Event.OnConsentDecline) },
+        )
+    }
+}
+
+@Composable
+private fun CopilotDigestCard(
+    item: CopilotDigestContract.Item,
+    onOpenMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val message = item.message
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+        modifier = modifier
+            .fillMaxWidth()
+            .aiSurface()
+            .clickable(role = Role.Button) { onOpenMessage(message.key) }
+            .padding(BoltTheme.spacings.double),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextTitleMedium(
+                text = message.sender,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            TextBodySmall(
+                text = DateUtils.getRelativeTimeSpanString(message.dateMillis).toString(),
+                color = BoltTheme.colors.onSurfaceVariant,
+            )
+        }
+        TextTitleSmall(text = message.subject, maxLines = 2, overflow = TextOverflow.Ellipsis)
+
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        ) {
+            when (val phase = item.phase) {
+                ItemPhase.Done, ItemPhase.Running -> {
+                    AiSparkleIcon(modifier = Modifier.size(18.dp))
+                    if (item.summary.isEmpty()) {
+                        TextBodyMedium(
+                            text = stringResource(R.string.ai_internal_copilot_digest_summarizing),
+                            color = BoltTheme.colors.onSurfaceVariant,
+                        )
+                    } else {
+                        TextBodyMedium(text = item.summary.trim())
+                    }
+                }
+
+                ItemPhase.Waiting -> TextBodyMedium(
+                    text = stringResource(R.string.ai_internal_copilot_digest_waiting),
+                    color = BoltTheme.colors.onSurfaceVariant,
+                )
+
+                ItemPhase.NotSummarized -> if (message.preview.isNotBlank()) {
+                    TextBodyMedium(text = message.preview, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+
+                is ItemPhase.Failed -> TextBodyMedium(
+                    text = aiErrorMessage(phase.error),
+                    color = BoltTheme.colors.error,
+                )
+            }
+        }
+
+        ButtonFilledTonal(
+            text = stringResource(R.string.ai_internal_copilot_digest_open),
+            onClick = { onOpenMessage(message.key) },
+        )
     }
 }
 
@@ -187,119 +539,6 @@ private fun CopilotMessageCard(
     }
 }
 
-@Composable
-internal fun CopilotContent(
-    onShortcutClick: (CopilotShortcut) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(BoltTheme.spacings.double),
-    ) {
-        TextTitleLarge(text = stringResource(R.string.ai_internal_copilot_greeting))
-        CopilotShortcut.entries.forEach { shortcut ->
-            CopilotShortcutCard(shortcut = shortcut, onClick = { onShortcutClick(shortcut) })
-        }
-        CopilotAskSection()
-    }
-}
-
-@Composable
-private fun CopilotAskSection(
-    modifier: Modifier = Modifier,
-    viewModel: CopilotAskContract.ViewModel = koinViewModel<CopilotAskViewModel>(),
-    mailbox: CopilotMailbox = koinInject(),
-) {
-    val context = LocalContext.current
-    val (stateHolder, dispatch) = viewModel.observe { }
-    val state = stateHolder.value
-
-    Column(
-        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        TextInput(
-            onTextChange = { dispatch(CopilotAskContract.Event.OnQuestionChange(it)) },
-            text = state.question,
-            label = stringResource(R.string.ai_internal_copilot_ask),
-            isEnabled = state.isAvailable,
-            isSingleLine = false,
-            contentPadding = PaddingValues(),
-            modifier = Modifier.testTag(CopilotTestTags.ASK),
-        )
-        if (state.isAvailable) {
-            ButtonFilled(
-                text = stringResource(R.string.ai_internal_copilot_ask_action),
-                onClick = { dispatch(CopilotAskContract.Event.OnAskClick) },
-                enabled = state.question.isNotBlank() && !state.isAnswering,
-            )
-        } else {
-            TextBodyMedium(text = stringResource(R.string.ai_internal_compose_not_configured))
-        }
-        if (state.isAnswering && state.answer.isEmpty()) {
-            CircularProgressIndicator()
-        }
-        if (state.answer.isNotEmpty()) {
-            TextBodyMedium(text = state.answer)
-        }
-        state.error?.let { error ->
-            TextBodyMedium(text = aiErrorMessage(error), color = BoltTheme.colors.error)
-        }
-        state.references.forEach { message ->
-            CopilotMessageCard(
-                message = message,
-                showReply = false,
-                onEvent = { event ->
-                    if (event is CopilotContract.Event.OnMessageClick) mailbox.openMessage(context, event.key)
-                },
-            )
-        }
-    }
-
-    if (state.isConsentDialogVisible) {
-        AlertDialog(
-            title = stringResource(R.string.ai_internal_consent_title),
-            text = stringResource(R.string.ai_internal_copilot_ask_consent_text),
-            confirmText = stringResource(R.string.ai_internal_copilot_ask_consent_accept),
-            onConfirmClick = { dispatch(CopilotAskContract.Event.OnConsentAccept) },
-            onDismissRequest = { dispatch(CopilotAskContract.Event.OnConsentDecline) },
-            dismissText = stringResource(R.string.ai_internal_consent_decline),
-            onDismissClick = { dispatch(CopilotAskContract.Event.OnConsentDecline) },
-        )
-    }
-}
-
-@Composable
-private fun CopilotShortcutCard(
-    shortcut: CopilotShortcut,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    CardOutlined(
-        onClick = if (shortcut.isAvailable) onClick else null,
-        modifier = modifier
-            .fillMaxWidth()
-            .testTag(CopilotTestTags.shortcut(shortcut)),
-    ) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
-            modifier = Modifier.padding(BoltTheme.spacings.double),
-        ) {
-            TextTitleMedium(text = stringResource(shortcut.titleRes))
-            TextBodyMedium(
-                text = if (shortcut.isAvailable) {
-                    stringResource(shortcut.descriptionRes)
-                } else {
-                    stringResource(R.string.ai_internal_copilot_coming_soon)
-                },
-            )
-        }
-    }
-}
-
 internal val CopilotShortcut.titleRes: Int
     get() = when (this) {
         CopilotShortcut.ImportantMail -> R.string.ai_internal_copilot_important
@@ -316,9 +555,16 @@ private val CopilotShortcut.descriptionRes: Int
         CopilotShortcut.ReadReceipts -> R.string.ai_internal_copilot_read_receipts_description
     }
 
+private val CopilotShortcut.icon: ImageVector
+    get() = when (this) {
+        CopilotShortcut.ImportantMail -> Icons.Outlined.MarkEmailUnread
+        CopilotShortcut.PendingReplies -> Icons.Outlined.Reply
+        CopilotShortcut.Unsubscribe -> Icons.Outlined.Close
+        CopilotShortcut.ReadReceipts -> Icons.Outlined.MarkEmailRead
+    }
+
 internal object CopilotTestTags {
     const val ASK = "CopilotAsk"
 
     fun shortcut(shortcut: CopilotShortcut) = "CopilotShortcut${shortcut.name}"
 }
-

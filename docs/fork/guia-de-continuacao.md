@@ -118,6 +118,16 @@ rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o n
 
 Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
 
+### AssistAI (PR-34)
+
+A central "Copiloto" passou a se chamar **AssistAI** (strings `ai_copilot_action` e `ai_internal_copilot_title`). O
+atalho fica visível na barra da lista de mensagens com o ícone "AI ✨" (`ic_ai_label`), atrás da flag `copilot_hub`.
+A tela tem visual de conversa: saudação em balão, atalhos como chips com ícone e a pergunta fixa embaixo com botão
+de enviar. "Ler novos e-mails" abre o resumo dos não lidos (`CopilotDigestViewModel`): últimos 5/10/20 não lidos
+(`CopilotMailbox.findLatestUnread`), texto completo via `loadMessageText` (cai na prévia se o corpo não estiver
+baixado), um resumo curto por e-mail, gerado um de cada vez, e botão "Abrir e-mail". Usa o mesmo consentimento por
+conta do resumo de mensagem.
+
 ### Logo do remetente (PR-32)
 
 `feature/mail/message/senderlogo/{api,internal}`, flag `sender_logos`. O `ContactImageBitmapDecoder` (lista legada)

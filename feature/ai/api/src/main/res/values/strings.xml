@@ -2,5 +2,5 @@
 <resources>
     <string name="ai_settings_title">AI assistant</string>
     <string name="ai_compose_action">Write with AI</string>
-    <string name="ai_copilot_action">Copilot</string>
+    <string name="ai_copilot_action">AssistAI</string>
 </resources>

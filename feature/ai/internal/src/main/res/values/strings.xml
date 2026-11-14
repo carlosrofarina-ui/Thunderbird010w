@@ -48,10 +48,10 @@
     <string name="ai_internal_compose_language_portuguese">Portuguese</string>
     <string name="ai_internal_compose_language_english">English</string>
     <string name="ai_internal_compose_language_spanish">Spanish</string>
-    <string name="ai_internal_copilot_title">Copilot</string>
+    <string name="ai_internal_copilot_title">AssistAI</string>
     <string name="ai_internal_copilot_greeting">Hi! What would you like to do today?</string>
-    <string name="ai_internal_copilot_important">Read important new emails</string>
-    <string name="ai_internal_copilot_important_description">Unread messages that most likely need you</string>
+    <string name="ai_internal_copilot_important">Read new emails</string>
+    <string name="ai_internal_copilot_important_description">AI summary of your latest unread emails</string>
     <string name="ai_internal_copilot_pending">Send pending replies</string>
     <string name="ai_internal_copilot_pending_description">Messages that seem to be waiting for your answer</string>
     <string name="ai_internal_copilot_unsubscribe">Unsubscribe from newsletters</string>
@@ -70,4 +70,11 @@
     <string name="ai_internal_copilot_ask_action">Ask</string>
     <string name="ai_internal_copilot_ask_consent_text">To answer, the sender, subject, date and a short preview of your recent messages are sent to the AI provider you configured. Full messages are not sent. This will apply to every account in the list.</string>
     <string name="ai_internal_copilot_ask_consent_accept">Allow</string>
+    <string name="ai_internal_copilot_digest_count_label">Show the latest unread emails</string>
+    <string name="ai_internal_copilot_digest_open">Open email</string>
+    <string name="ai_internal_copilot_digest_summarizing">Summarizing…</string>
+    <string name="ai_internal_copilot_digest_waiting">Waiting to be summarized</string>
+    <string name="ai_internal_copilot_digest_not_configured">Set up the AI assistant in Settings to see summaries.</string>
+    <string name="ai_internal_copilot_digest_empty">No unread emails. You\'re all caught up!</string>
+    <string name="ai_internal_copilot_digest_consent_text">To summarize, the text of these emails is sent to the AI provider you configured. This applies to the accounts of these emails.</string>
 </resources>
