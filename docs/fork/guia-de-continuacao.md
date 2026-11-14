@@ -118,6 +118,15 @@ rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o n
 
 Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
 
+### Menu lateral (PR-36)
+
+Flag `drawer_polish` (ligada no debug). `DrawerConfig.polishFolders` é preenchido pelo
+`NavigationDrawerConfigLoader` (app-common) a partir da flag. No drawer, `DrawerFolderPolish` reconhece as pastas
+especiais pelo papel (Enviados, Rascunhos, Lixeira, Spam, Arquivo) e as do Gmail pelo nome ("All Mail", "Starred",
+"Important"), mostra nome em português e ícone próprio e as coloca no topo nesta ordem: Caixa de entrada, Com
+estrela, Importantes, Enviados, Rascunhos, Caixa de saída, Todos os e-mails, Arquivo, Spam, Lixeira. Só a lista de
+primeiro nível é reordenada. Com a flag desligada nada muda.
+
 ### Logo do remetente (PR-32)
 
 `feature/mail/message/senderlogo/{api,internal}`, flag `sender_logos`. O `ContactImageBitmapDecoder` (lista legada)
