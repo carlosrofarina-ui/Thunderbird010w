@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-14.3",
+  "version": "2026-11-14.4",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -128,6 +128,16 @@
       "key": "drawer_polish",
       "default": false,
       "description": "Shows localized names, icons and a fixed order for special folders in the navigation drawer."
+    },
+    {
+      "key": "notification_ai_summary",
+      "default": false,
+      "description": "Adds a \"Summarize\" action to new-message notifications that shows an AI summary in the notification."
+    },
+    {
+      "key": "inbox_push_default",
+      "default": false,
+      "description": "Turns on push for the Inbox of newly set up accounts, so new mail is notified right away."
     }
   ],
   "overrides": {
@@ -146,7 +156,9 @@
         "undo_send": true,
         "copilot_hub": true,
         "sender_logos": true,
-        "drawer_polish": true
+        "drawer_polish": true,
+        "notification_ai_summary": true,
+        "inbox_push_default": true
       },
       "daily": {
         "display_in_app_notifications": true,

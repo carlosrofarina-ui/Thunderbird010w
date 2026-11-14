@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
+import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.compose.AiComposeViewModel
@@ -29,6 +30,7 @@ import net.thunderbird.feature.ai.internal.summary.AiSummaryViewModel
 import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentConfigStore
 import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentRepository
 import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageSummary
+import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageTextSummarizer
 import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
@@ -89,6 +91,14 @@ val featureAiModule = module {
     single<AiConsentConfigStore> { DefaultAiConsentConfigStore(provider = get()) }
     single<AiConsentRepository> { DefaultAiConsentRepository(configStore = get()) }
     single<AiMessageSummary> { DefaultAiMessageSummary() }
+    single<AiMessageTextSummarizer> {
+        DefaultAiMessageTextSummarizer(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+        )
+    }
     viewModel {
         AiSummaryViewModel(
             availability = get(),

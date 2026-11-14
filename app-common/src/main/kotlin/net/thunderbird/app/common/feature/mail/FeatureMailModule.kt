@@ -6,6 +6,8 @@ import net.thunderbird.app.common.feature.mail.message.mailMessageModule
 import net.thunderbird.backend.api.folder.RemoteFolderCreator
 import net.thunderbird.backend.imap.DefaultImapRemoteFolderCreatorFactory
 import net.thunderbird.backend.imap.ImapRemoteFolderCreatorFactory
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.mail.folder.api.SpecialFolderUpdater
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -22,6 +24,9 @@ internal val appCommonFeatureMailModule = module {
             specialFolderSelectionStrategy = get(),
             coroutineScope = get(named("AppCoroutineScope")),
             logger = get(),
+            isInboxPushDefault = {
+                get<FeatureFlagProvider>().provide(GeneratedFeatureFlagKey.INBOX_PUSH_DEFAULT).isEnabled()
+            },
         )
     }
 

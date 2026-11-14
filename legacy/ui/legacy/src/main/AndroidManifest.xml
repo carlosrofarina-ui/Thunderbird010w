@@ -7,6 +7,12 @@
         android:supportsRtl="true"
         >
 
+        <receiver
+            android:name="com.fsck.k9.ui.notification.AiSummaryNotificationReceiver"
+            android:exported="false"
+            />
+
+
     </application>
 
     <queries>

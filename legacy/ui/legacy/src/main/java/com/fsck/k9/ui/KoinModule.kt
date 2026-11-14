@@ -6,7 +6,9 @@ import androidx.work.WorkerParameters
 import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import com.fsck.k9.controller.MessagingController
+import com.fsck.k9.notification.NotificationExtraActionProvider
 import com.fsck.k9.ui.copilot.LegacyCopilotMailbox
+import com.fsck.k9.ui.notification.AiSummaryNotificationActionProvider
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
 import com.fsck.k9.ui.helper.SizeFormatter
 import com.fsck.k9.ui.messagelist.LegacyMessageListFragment
@@ -30,6 +32,9 @@ import org.koin.dsl.module
 val uiModule = module {
     single<CopilotMailbox> {
         LegacyCopilotMailbox(accountManager = get(), messageListRepository = get(), messagingController = get())
+    }
+    single<NotificationExtraActionProvider> {
+        AiSummaryNotificationActionProvider(context = get(), featureFlagProvider = get(), summarizer = get())
     }
     single { SendLaterScheduler(scheduledSendStore = get(), workManager = get()) }
     factory { (parameters: WorkerParameters) ->

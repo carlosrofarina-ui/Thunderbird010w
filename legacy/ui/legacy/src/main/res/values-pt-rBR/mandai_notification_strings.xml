@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="notification_ai_summarize_action">✨ Resumir</string>
+    <string name="notification_ai_summarizing">✨ Resumindo com IA…</string>
+    <string name="notification_ai_summary">✨ Resumo da IA\n%s</string>
+    <string name="notification_ai_no_consent">Abra o e-mail e toque em \"Resumir esta conversa\" uma vez para autorizar o envio dos e-mails desta conta à IA.</string>
+    <string name="notification_ai_not_configured">Configure o assistente de IA em Configurações para receber resumos.</string>
+    <string name="notification_ai_failed">Não foi possível resumir agora. Tente de novo.</string>
+    <string name="notification_ai_no_text">Este e-mail ainda não foi baixado por completo. Abra-o para resumir.</string>
+</resources>

@@ -118,6 +118,17 @@ rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o n
 
 Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
 
+### Notificações: "✨ Resumir" e push na Caixa de entrada (PR-37)
+
+- Flag `notification_ai_summary`: `AiSummaryNotificationActionProvider` (legacy/ui) entra no
+  `SingleMessageNotificationCreator` pelo gancho `NotificationExtraActionProvider` (legacy/core, opcional no Koin).
+  A ação vai primeiro e corta uma das ações padrão, porque o Android mostra só três. O toque chega em
+  `AiSummaryNotificationReceiver` (`goAsync`, limite de 45 s), que lê o texto pelo `CopilotMailbox`, chama
+  `AiMessageTextSummarizer` (feature/ai) e reconstrói a mesma notificação com `Notification.Builder.recoverBuilder`,
+  trocando o texto expandido, sem tocar som de novo. Sem consentimento da conta, a notificação explica como liberar.
+- Flag `inbox_push_default`: `DefaultSpecialFolderUpdater` liga o push da Caixa de entrada quando a conta é
+  configurada. Contas antigas não mudam; o push delas se liga em Configurações da pasta.
+
 ### AssistAI (PR-34)
 
 A central "Copiloto" passou a se chamar **AssistAI** (strings `ai_copilot_action` e `ai_internal_copilot_title`). O

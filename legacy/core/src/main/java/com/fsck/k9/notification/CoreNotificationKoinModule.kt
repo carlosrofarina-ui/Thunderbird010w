@@ -136,6 +136,7 @@ val coreNotificationModule = module {
             lockScreenNotificationCreator = get(),
             notificationPreferenceManager = get(),
             application = androidApplication(),
+            extraActionProvider = getOrNull() ?: NotificationExtraActionProvider.None,
         )
     }
     factory {
