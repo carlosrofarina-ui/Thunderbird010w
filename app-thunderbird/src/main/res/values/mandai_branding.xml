@@ -10,4 +10,9 @@
     <string name="onboarding_welcome_text">Your email with an AI copilot: summaries, smart writing and an organized inbox.</string>
     <string name="onboarding_welcome_developed_by">MandAI is based on the open source Thunderbird for Android project.</string>
     <string name="onboarding_migration_thunderbird_new_account_title">New to MandAI?</string>
+    <string name="onboarding_welcome_import_button">Import settings</string>
+    <string name="onboarding_migration_thunderbird_qr_code_import_title">Moving from a desktop email app?</string>
+    <string name="onboarding_migration_thunderbird_qr_code_import_instructions_intro">In your desktop email app, go to:</string>
+    <string name="onboarding_migration_thunderbird_qr_code_import_instructions_learn_update">Learn more.</string>
+    <string name="migration_qrcode_scanning_instructions">Align the QR code inside the frame</string>
 </resources>

@@ -61,8 +61,10 @@ class PushInfoFragment : Fragment() {
             )
         }
 
-        view.findViewById<MaterialButton>(R.id.learnMoreButton).setOnClickListener {
-            launchLearnMoreAction()
+        view.findViewById<MaterialButton>(R.id.learnMoreButton).apply {
+            // Fork MandAI: the help page is Thunderbird's. Hidden until MandAI has its own.
+            isVisible = false
+            setOnClickListener { launchLearnMoreAction() }
         }
     }
 

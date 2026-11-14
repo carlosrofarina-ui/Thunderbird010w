@@ -6,4 +6,9 @@
     <string name="onboarding_welcome_text">Seu e-mail com copiloto de IA: resumos, escrita inteligente e caixa de entrada organizada.</string>
     <string name="onboarding_welcome_developed_by">O MandAI é baseado no projeto de código aberto Thunderbird para Android.</string>
     <string name="onboarding_migration_thunderbird_new_account_title">Novo no MandAI?</string>
+    <string name="onboarding_welcome_import_button">Importar configurações</string>
+    <string name="onboarding_migration_thunderbird_qr_code_import_title">Vindo de um app de e-mail do computador?</string>
+    <string name="onboarding_migration_thunderbird_qr_code_import_instructions_intro">No app de e-mail do computador, vá até:</string>
+    <string name="onboarding_migration_thunderbird_qr_code_import_instructions_learn_update">Saiba mais.</string>
+    <string name="migration_qrcode_scanning_instructions">Alinhe o código QR dentro da moldura</string>
 </resources>
