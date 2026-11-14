@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-14.4",
+  "version": "2026-11-14.5",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -138,6 +138,11 @@
       "key": "inbox_push_default",
       "default": false,
       "description": "Turns on push for the Inbox of newly set up accounts, so new mail is notified right away."
+    },
+    {
+      "key": "startup_permissions",
+      "default": false,
+      "description": "Asks once for the notification permission and for running without battery restrictions, so new mail is notified on time."
     }
   ],
   "overrides": {
@@ -158,7 +163,8 @@
         "sender_logos": true,
         "drawer_polish": true,
         "notification_ai_summary": true,
-        "inbox_push_default": true
+        "inbox_push_default": true,
+        "startup_permissions": true
       },
       "daily": {
         "display_in_app_notifications": true,
