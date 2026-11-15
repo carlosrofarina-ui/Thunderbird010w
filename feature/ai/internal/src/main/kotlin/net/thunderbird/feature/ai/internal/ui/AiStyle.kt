@@ -28,11 +28,21 @@ internal val AiGradientColors = listOf(
 
 internal val AiShape = RoundedCornerShape(16.dp)
 
-/** Rounded surface with the MandAI gradient border used by the AI features. */
+/**
+ * The AI cards keep a white background and dark text in both themes, so they read as a distinct "AI" surface and
+ * match the MandAI brand. Use [AiOnCard] / [AiOnCardVariant] / [AiCardError] for text on this surface, never the
+ * theme's onSurface colors, which are light in dark mode and would vanish on white.
+ */
+internal val AiCardBackground = Color.White
+internal val AiOnCard = Color(0xFF14161A)
+internal val AiOnCardVariant = Color(0xFF5A6066)
+internal val AiCardError = Color(0xFFB3261E)
+
+/** Rounded white surface with the MandAI gradient border used by the AI features, in both light and dark mode. */
 @Composable
 internal fun Modifier.aiSurface(): Modifier = this
     .clip(AiShape)
-    .background(BoltTheme.colors.surfaceContainerHigh)
+    .background(AiCardBackground)
     .border(width = 1.dp, brush = Brush.linearGradient(AiGradientColors), shape = AiShape)
 
 /** The sparkle icon, painted with the MandAI gradient. */

@@ -59,6 +59,9 @@ import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestContract.ItemPhase
+import net.thunderbird.feature.ai.internal.ui.AiCardError
+import net.thunderbird.feature.ai.internal.ui.AiOnCard
+import net.thunderbird.feature.ai.internal.ui.AiOnCardVariant
 import net.thunderbird.feature.ai.internal.ui.AiSparkleIcon
 import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
 import net.thunderbird.feature.ai.internal.ui.aiSurface
@@ -389,16 +392,17 @@ private fun CopilotDigestCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextTitleMedium(
                 text = message.sender,
+                color = AiOnCard,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
             TextBodySmall(
                 text = DateUtils.getRelativeTimeSpanString(message.dateMillis).toString(),
-                color = BoltTheme.colors.onSurfaceVariant,
+                color = AiOnCardVariant,
             )
         }
-        TextTitleSmall(text = message.subject, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        TextTitleSmall(text = message.subject, color = AiOnCard, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
         Row(
             verticalAlignment = Alignment.Top,
@@ -410,25 +414,30 @@ private fun CopilotDigestCard(
                     if (item.summary.isEmpty()) {
                         TextBodyMedium(
                             text = stringResource(R.string.ai_internal_copilot_digest_summarizing),
-                            color = BoltTheme.colors.onSurfaceVariant,
+                            color = AiOnCardVariant,
                         )
                     } else {
-                        TextBodyMedium(text = item.summary.trim())
+                        TextBodyMedium(text = item.summary.trim(), color = AiOnCard)
                     }
                 }
 
                 ItemPhase.Waiting -> TextBodyMedium(
                     text = stringResource(R.string.ai_internal_copilot_digest_waiting),
-                    color = BoltTheme.colors.onSurfaceVariant,
+                    color = AiOnCardVariant,
                 )
 
                 ItemPhase.NotSummarized -> if (message.preview.isNotBlank()) {
-                    TextBodyMedium(text = message.preview, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    TextBodyMedium(
+                        text = message.preview,
+                        color = AiOnCard,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
 
                 is ItemPhase.Failed -> TextBodyMedium(
                     text = aiErrorMessage(phase.error),
-                    color = BoltTheme.colors.error,
+                    color = AiCardError,
                 )
             }
         }
