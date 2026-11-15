@@ -18,6 +18,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import net.thunderbird.components.ui.bolt.PreviewWithThemes
 import net.thunderbird.components.ui.bolt.atom.CircularProgressIndicator
 import net.thunderbird.components.ui.bolt.atom.button.ButtonIcon
+import net.thunderbird.components.ui.bolt.atom.button.ButtonIconDefaults
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
@@ -31,6 +32,9 @@ import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Event
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Phase
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.State
+import net.thunderbird.feature.ai.internal.ui.AiCardError
+import net.thunderbird.feature.ai.internal.ui.AiOnCard
+import net.thunderbird.feature.ai.internal.ui.AiOnCardVariant
 import net.thunderbird.feature.ai.internal.ui.AiSparkleIcon
 import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
 import net.thunderbird.feature.ai.internal.ui.aiSurface
@@ -113,6 +117,7 @@ private fun AiSummaryCard(
             AiSparkleIcon(modifier = Modifier.size(20.dp))
             TextTitleSmall(
                 text = stringResource(R.string.ai_internal_summary_title),
+                color = AiOnCard,
                 modifier = Modifier.weight(1f),
             )
             if (state.phase == Phase.Running) {
@@ -122,18 +127,20 @@ private fun AiSummaryCard(
                 onClick = { onEvent(Event.OnCloseClick) },
                 imageVector = Icons.Outlined.Close,
                 contentDescription = stringResource(R.string.ai_internal_summary_close),
+                colors = ButtonIconDefaults.buttonIconColors(contentColor = AiOnCardVariant),
             )
         }
         if (state.summary.isNotEmpty()) {
             TextBodyMedium(
                 text = state.summary,
+                color = AiOnCard,
                 modifier = Modifier.testTag(AiSummaryTestTags.SUMMARY),
             )
         }
         if (state.phase is Phase.Failed) {
             TextBodyMedium(
                 text = aiErrorMessage(state.phase.error) + state.errorDetail?.let { " ($it)" }.orEmpty(),
-                color = BoltTheme.colors.error,
+                color = AiCardError,
                 modifier = Modifier.testTag(AiSummaryTestTags.ERROR),
             )
             ButtonOutlined(
@@ -161,7 +168,7 @@ private fun AiSummarizeButton(
         AiSparkleIcon(modifier = Modifier.size(24.dp))
         TextTitleMedium(
             text = stringResource(R.string.ai_internal_summary_action),
-            color = BoltTheme.colors.onSurface,
+            color = AiOnCard,
         )
     }
 }
