@@ -29,6 +29,7 @@ import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.internal.R
+import net.thunderbird.feature.ai.internal.calendar.AiCalendarAction
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Event
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Phase
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.State
@@ -52,12 +53,21 @@ internal class DefaultAiMessageSummary : AiMessageSummary {
         val viewModel: AiSummaryContract.ViewModel = koinViewModel<AiSummaryViewModel>(key = messageKey)
         val (state, dispatch) = viewModel.observeWithoutEffect()
 
-        AiSummaryContent(
-            state = state.value,
-            onSummarizeClick = { dispatch(Event.OnSummarizeClick(accountId, subject, textProvider)) },
-            onEvent = { dispatch(it) },
-            modifier = modifier,
-        )
+        Column(modifier = modifier) {
+            AiSummaryContent(
+                state = state.value,
+                onSummarizeClick = { dispatch(Event.OnSummarizeClick(accountId, subject, textProvider)) },
+                onEvent = { dispatch(it) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            AiCalendarAction(
+                accountId = accountId,
+                messageKey = messageKey,
+                subject = subject,
+                textProvider = textProvider,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 

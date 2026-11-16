@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-14.5",
+  "version": "2026-11-16.1",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -143,6 +143,11 @@
       "key": "startup_permissions",
       "default": false,
       "description": "Asks once for the notification permission and for running without battery restrictions, so new mail is notified on time."
+    },
+    {
+      "key": "ai_calendar_event",
+      "default": false,
+      "description": "Lets the AI find a date in a message and open the calendar app pre-filled to add it."
     }
   ],
   "overrides": {
@@ -164,7 +169,8 @@
         "drawer_polish": true,
         "notification_ai_summary": true,
         "inbox_push_default": true,
-        "startup_permissions": true
+        "startup_permissions": true,
+        "ai_calendar_event": true
       },
       "daily": {
         "display_in_app_notifications": true,

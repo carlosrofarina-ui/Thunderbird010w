@@ -77,4 +77,8 @@
     <string name="ai_internal_copilot_digest_not_configured">Configure o assistente de IA nas configurações para ver os resumos.</string>
     <string name="ai_internal_copilot_digest_empty">Nenhum e-mail não lido. Tudo em dia!</string>
     <string name="ai_internal_copilot_digest_consent_text">Para resumir, o texto destes e-mails é enviado ao provedor de IA que você configurou. Isso valerá para as contas desses e-mails.</string>
+    <string name="ai_internal_calendar_action">Adicionar à agenda</string>
+    <string name="ai_internal_calendar_working">Procurando a data…</string>
+    <string name="ai_internal_calendar_not_found">Não encontrei neste e-mail uma data de reunião, prazo ou entrega.</string>
+    <string name="ai_internal_calendar_no_app">Nenhum app de agenda foi encontrado neste aparelho.</string>
 </resources>
