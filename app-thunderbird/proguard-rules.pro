@@ -1,9 +1,15 @@
 # Add project specific ProGuard rules here.
 
--dontobfuscate
+# Fork MandAI: a ofuscação do R8 fica LIGADA no build de release para dificultar
+# engenharia reversa (renomeia classes, métodos e campos). O projeto original usava
+# -dontobfuscate; aqui ele foi removido. Isso só vale para builds de release/beta/daily
+# (minify=true); o APK de teste (fullDebug) não é afetado.
+-allowaccessmodification
 
-# Preserve the line number information for debugging stack traces.
+# Preserve the line number information for debugging stack traces, and keep a reference
+# to the original source file so crash stacks remain mappable via mapping.txt.
 -keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
 # Library specific rules
 -dontnote android.net.http.*
@@ -56,8 +62,46 @@
 # OkHttp platform used only on JVM and when Conscrypt dependency is available.
 -dontwarn okhttp3.internal.platform.ConscryptPlatform
 
--dontwarn kotlinx.serialization.KSerializer
--dontwarn kotlinx.serialization.Serializable
+# ---- Fork MandAI: kotlinx.serialization ----
+# O arquivo original só tinha -dontwarn, insuficiente quando a ofuscação está ligada.
+# Regras oficiais da kotlinx.serialization para manter os serializers gerados.
+-keepattributes RuntimeVisibleAnnotations,AnnotationDefault
+
+# Mantém o campo Companion das classes @Serializable.
+-if @kotlinx.serialization.Serializable class **
+-keepclassmembers class <1> {
+    static <1>$Companion Companion;
+}
+
+# Mantém serializer() nos Companion das classes @Serializable.
+-if @kotlinx.serialization.Serializable class ** {
+    static **$* *;
+}
+-keepclassmembers class <2>$<3> {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+# Mantém INSTANCE.serializer() de objects @Serializable.
+-if @kotlinx.serialization.Serializable class ** {
+    public static ** INSTANCE;
+}
+-keepclassmembers class <1> {
+    public static <1> INSTANCE;
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+-dontwarn kotlinx.serialization.**
+
+# DTOs serializados do cliente de IA do fork (aninhados em OpenAiCompatibleChatClient).
+-keepclassmembers class net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient$* {
+    *;
+}
+# Rotas de navegação serializadas do fork.
+-keep,includedescriptorclasses class net.thunderbird.feature.ai.navigation.** { *; }
+
+# ---- Fork MandAI: componentes instanciados pelo Android por nome ----
+# O AndroidManifest já preserva os componentes, mas mantemos o nome por segurança.
+-keep class com.fsck.k9.ui.notification.AiSummaryNotificationReceiver { <init>(); }
 -dontwarn org.apache.http.client.methods.CloseableHttpResponse
 -dontwarn org.slf4j.impl.StaticLoggerBinder
 
