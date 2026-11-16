@@ -8,7 +8,11 @@ import org.apache.commons.io.IOUtils;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
 import java.nio.charset.IllegalCharsetNameException;
 import java.util.Locale;
 
@@ -100,13 +104,44 @@ public class CharsetSupport {
         }
 
         /*
-         * Convert and return as new String
+         * Convert and return as new String.
+         *
+         * MandAI fork: when the part declared no usable charset we end up with US-ASCII, which turns every accented
+         * byte into the replacement character. Many mail systems (notably Brazilian corporate senders) ship 8-bit
+         * bodies without declaring a charset, so instead of US-ASCII we read the raw bytes and pick UTF-8 when they
+         * are valid UTF-8, falling back to Windows-1252 otherwise. Pure-ASCII content decodes identically, so this
+         * only changes the previously-broken path.
          */
-        String str = IOUtils.toString(in, charset);
+        String str;
+        if (DEFAULT_CHARSET.equalsIgnoreCase(charset)) {
+            str = readWithAsciiFallback(in);
+        } else {
+            str = IOUtils.toString(in, charset);
+        }
 
         if (isIphoneString)
             str = importStringFromIphone(str);
         return str;
+    }
+
+    private static String readWithAsciiFallback(InputStream in) throws IOException {
+        byte[] bytes = IOUtils.toByteArray(in);
+        if (isValidUtf8(bytes)) {
+            return new String(bytes, StandardCharsets.UTF_8);
+        }
+        return new String(bytes, Charset.forName("windows-1252"));
+    }
+
+    private static boolean isValidUtf8(byte[] bytes) {
+        CharsetDecoder decoder = StandardCharsets.UTF_8.newDecoder()
+                .onMalformedInput(CodingErrorAction.REPORT)
+                .onUnmappableCharacter(CodingErrorAction.REPORT);
+        try {
+            decoder.decode(java.nio.ByteBuffer.wrap(bytes));
+            return true;
+        } catch (CharacterCodingException e) {
+            return false;
+        }
     }
 
     private static String importStringFromIphone(String str) {

@@ -140,6 +140,14 @@ cuja função principal precisa dela; e-mail com push costuma ser aceito, mas pr
 Observação: o push da Caixa de entrada já é ligado por padrão na criação da conta (flag original
 `push_enabled_on_inbox_by_default`); o atraso de notificação visto pelo usuário vem da otimização de bateria.
 
+### Acentos em e-mails sem charset (PR-41)
+
+`CharsetSupport.readToString` (mail/common) caía em US-ASCII quando a parte não declarava charset, virando todo acento
+em `�` (visto em e-mails de sistemas, ex.: ESC Construtora). Agora, só nesse caminho de fallback, lê os bytes e usa
+UTF-8 quando são UTF-8 válido, senão Windows-1252 (cobre o português). Conteúdo ASCII puro e partes com charset
+declarado não mudam. Sem feature flag: é correção localizada numa biblioteca pura (mail/common), confinada ao caminho
+que já estava quebrado; para reverter, basta reverter o PR.
+
 ### AssistAI (PR-34)
 
 A central "Copiloto" passou a se chamar **AssistAI** (strings `ai_copilot_action` e `ai_internal_copilot_title`). O
