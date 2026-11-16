@@ -160,6 +160,15 @@ porque quebraria o carregamento por caminho relativo do `PublicSuffixDatabase` d
 de ofuscação só aparecem em tempo de execução, num build de release real (quando existir a assinatura de produção).
 Validar no aparelho antes de distribuir: adicionar conta por OAuth, resumir com IA e abrir a notificação com "Resumir".
 
+### Adicionar à agenda (PR-42)
+
+Flag `ai_calendar_event` (`AiFeature.CalendarEvent`). Na leitura da mensagem, abaixo do resumo, o botão "Adicionar à
+agenda" (`calendar/AiCalendarAction`) pede à IA um evento em JSON (`CalendarEventPrompt`, com a data e hora de hoje
+para resolver "amanhã", "dia 17" etc.), lê a resposta com `CalendarEventParser` (aceita bloco de código, sem hora vira
+dia inteiro, sem fim vira 1 h) e abre o app de agenda com `Intent.ACTION_INSERT` pré-preenchido. Quem salva é o app de
+agenda: o MandAI não pede permissão de calendário e o usuário escolhe a agenda lá. Usa o mesmo consentimento por conta
+do resumo. Próximo passo planejado: convites `.ics` anexados (aceitar/recusar).
+
 ### AssistAI (PR-34)
 
 A central "Copiloto" passou a se chamar **AssistAI** (strings `ai_copilot_action` e `ai_internal_copilot_title`). O

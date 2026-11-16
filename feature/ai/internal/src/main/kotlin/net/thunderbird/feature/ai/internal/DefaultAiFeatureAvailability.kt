@@ -22,5 +22,6 @@ internal class DefaultAiFeatureAvailability(
         get() = when (this) {
             AiFeature.Summarize -> GeneratedFeatureFlagKey.AI_SUMMARIZE
             AiFeature.Compose -> GeneratedFeatureFlagKey.AI_COMPOSE
+            AiFeature.CalendarEvent -> GeneratedFeatureFlagKey.AI_CALENDAR_EVENT
         }
 }

@@ -13,4 +13,9 @@ enum class AiFeature {
      * Draft and refine message text.
      */
     Compose,
+
+    /**
+     * Find a date in a message and offer to add it to the calendar.
+     */
+    CalendarEvent,
 }

@@ -77,4 +77,8 @@
     <string name="ai_internal_copilot_digest_not_configured">Set up the AI assistant in Settings to see summaries.</string>
     <string name="ai_internal_copilot_digest_empty">No unread emails. You\'re all caught up!</string>
     <string name="ai_internal_copilot_digest_consent_text">To summarize, the text of these emails is sent to the AI provider you configured. This applies to the accounts of these emails.</string>
+    <string name="ai_internal_calendar_action">Add to calendar</string>
+    <string name="ai_internal_calendar_working">Looking for a date…</string>
+    <string name="ai_internal_calendar_not_found">No date for a meeting, deadline or delivery was found in this email.</string>
+    <string name="ai_internal_calendar_no_app">No calendar app was found on this device.</string>
 </resources>

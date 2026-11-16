@@ -8,6 +8,7 @@ import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiTextGenerator
+import net.thunderbird.feature.ai.internal.calendar.AiCalendarViewModel
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.compose.AiComposeViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotAskViewModel
@@ -105,6 +106,17 @@ val featureAiModule = module {
             settingsRepository = get(),
             consentRepository = get(),
             textGenerator = get(),
+            backgroundDispatcher = Dispatchers.Default,
+        )
+    }
+
+    viewModel {
+        AiCalendarViewModel(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+            localDateTimeProvider = get(),
             backgroundDispatcher = Dispatchers.Default,
         )
     }
