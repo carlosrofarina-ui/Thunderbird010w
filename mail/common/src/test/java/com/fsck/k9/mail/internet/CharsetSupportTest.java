@@ -119,4 +119,43 @@ public class CharsetSupportTest {
 
         assertEquals("input", result);
     }
+
+    @Test
+    public void readToString_withoutDeclaredCharset_readsUtf8BodyWithAccents() throws Exception {
+        byte[] utf8 = "Confirma\u00e7\u00e3o do pedido".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        InputStream in = new ByteArrayInputStream(utf8);
+
+        String result = CharsetSupport.readToString(in, "US-ASCII");
+
+        assertEquals("Confirma\u00e7\u00e3o do pedido", result);
+    }
+
+    @Test
+    public void readToString_withoutDeclaredCharset_readsWindows1252BodyWithAccents() throws Exception {
+        byte[] latin = "Confirma\u00e7\u00e3o do pedido".getBytes(java.nio.charset.Charset.forName("windows-1252"));
+        InputStream in = new ByteArrayInputStream(latin);
+
+        String result = CharsetSupport.readToString(in, "US-ASCII");
+
+        assertEquals("Confirma\u00e7\u00e3o do pedido", result);
+    }
+
+    @Test
+    public void readToString_withoutDeclaredCharset_keepsPlainAscii() throws Exception {
+        InputStream in = new ByteArrayInputStream("Order 12619 confirmed".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+
+        String result = CharsetSupport.readToString(in, "US-ASCII");
+
+        assertEquals("Order 12619 confirmed", result);
+    }
+
+    @Test
+    public void readToString_withDeclaredCharset_isUnchanged() throws Exception {
+        byte[] latin = "Confirma\u00e7\u00e3o".getBytes(java.nio.charset.Charset.forName("ISO-8859-1"));
+        InputStream in = new ByteArrayInputStream(latin);
+
+        String result = CharsetSupport.readToString(in, "iso-8859-1");
+
+        assertEquals("Confirma\u00e7\u00e3o", result);
+    }
 }
