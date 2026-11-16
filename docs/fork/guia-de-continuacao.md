@@ -148,6 +148,26 @@ UTF-8 quando são UTF-8 válido, senão Windows-1252 (cobre o português). Conte
 declarado não mudam. Sem feature flag: é correção localizada numa biblioteca pura (mail/common), confinada ao caminho
 que já estava quebrado; para reverter, basta reverter o PR.
 
+### Ofuscação no build de release (PR-40)
+
+Para dificultar engenharia reversa, o `-dontobfuscate` foi removido de
+`app-thunderbird/proguard-rules.pro`. A ofuscação do R8 (renomear classes, métodos e campos) agora fica ligada nos
+builds de release/beta/daily (`minify=true`); o APK de teste `fullDebug` continua sem ofuscação e sem minify.
+
+Regras keep adicionadas para não quebrar em tempo de execução:
+- regras oficiais da `kotlinx.serialization` (o arquivo só tinha `-dontwarn`, insuficiente) e `-keepattributes
+  RuntimeVisibleAnnotations,AnnotationDefault`;
+- os DTOs serializados do cliente de IA (`OpenAiCompatibleChatClient$*`) e as rotas de navegação
+  (`feature.ai.navigation.**`);
+- o `AiSummaryNotificationReceiver`, instanciado pelo Android por nome.
+Mantidos `SourceFile,LineNumberTable` + `-renamesourcefileattribute SourceFile`, para as pilhas de erro
+continuarem mapeáveis pelo `mapping.txt` gerado em cada build de release. Não foi usado `-repackageclasses ''`
+porque quebraria o carregamento por caminho relativo do `PublicSuffixDatabase` do OkHttp.
+
+**Risco:** o CI do fork só compila o `fullDebug` sem minify, então ele **não exercita** esta configuração. Problemas
+de ofuscação só aparecem em tempo de execução, num build de release real (quando existir a assinatura de produção).
+Validar no aparelho antes de distribuir: adicionar conta por OAuth, resumir com IA e abrir a notificação com "Resumir".
+
 ### AssistAI (PR-34)
 
 A central "Copiloto" passou a se chamar **AssistAI** (strings `ai_copilot_action` e `ai_internal_copilot_title`). O
