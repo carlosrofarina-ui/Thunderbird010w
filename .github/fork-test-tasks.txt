@@ -11,4 +11,4 @@
 :feature:mail:message:senderlogo:internal:testDebugUnitTest
 :feature:navigation:drawer:dropdown:testDebugUnitTest --tests *DrawerFolderPolishTest
 :legacy:core:testDebugUnitTest --tests *SingleMessageNotificationCreatorTest
-:mail:common:testDebugUnitTest --tests *CharsetSupportTest
+:mail:common:test --tests *CharsetSupportTest
