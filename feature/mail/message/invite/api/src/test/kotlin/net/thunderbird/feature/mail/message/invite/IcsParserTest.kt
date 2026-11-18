@@ -92,7 +92,8 @@ class IcsParserTest {
 
     @Test
     fun `should unfold long lines and unescape text`() {
-        val ics = "BEGIN:VEVENT\nSUMMARY:Reunião de\n  obra\nDESCRIPTION:Linha 1\\nLinha 2\\; fim\nDTSTART:20261117T090000\nEND:VEVENT"
+        val ics = "BEGIN:VEVENT\nSUMMARY:Reunião de\n  obra\n" +
+            "DESCRIPTION:Linha 1\\nLinha 2\\; fim\nDTSTART:20261117T090000\nEND:VEVENT"
 
         val invite = IcsParser.parse(ics, saoPaulo)!!
 

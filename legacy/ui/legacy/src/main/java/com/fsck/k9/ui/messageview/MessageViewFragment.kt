@@ -605,6 +605,7 @@ class MessageViewFragment :
      * Shows a card for a calendar invitation (`.ics`) found in the message, with a button that opens the calendar
      * app pre-filled. Encrypted messages are left out.
      */
+    @Suppress("ReturnCount")
     private fun showCalendarInvite(messageViewInfo: MessageViewInfo) {
         val composeView = messageTopView.findViewById<ComposeView>(R.id.calendar_invite_compose_view) ?: return
         composeView.isVisible = false

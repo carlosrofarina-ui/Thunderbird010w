@@ -14,6 +14,7 @@ internal object CalendarInviteFinder {
     private const val MAX_ICS_BYTES = 256 * 1024
 
     @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    @Suppress("ReturnCount")
     fun find(rootPart: Part): CalendarInvite? {
         val part = findCalendarPart(rootPart, depth = 0) ?: return null
         return try {
@@ -27,6 +28,7 @@ internal object CalendarInviteFinder {
         }
     }
 
+    @Suppress("ReturnCount")
     private fun findCalendarPart(part: Part, depth: Int): Part? {
         if (depth > MAX_DEPTH) return null
         val body = part.body
