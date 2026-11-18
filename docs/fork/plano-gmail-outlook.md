@@ -7,14 +7,14 @@ próprio ("Entrar com Google" / "Entrar com Microsoft"), sem depender das creden
 
 O suporte técnico já existe no código herdado; o que falta é **identidade própria** junto ao Google e à Microsoft.
 
-| Item | Situação hoje |
-|------|---------------|
-| Protocolo | IMAP + SMTP com OAuth 2.0 (biblioteca AppAuth). Funciona para Gmail, Outlook.com, Hotmail e Microsoft 365. |
-| Detecção | Ao digitar o e-mail, o autodiscovery acha o servidor; se o host está em `TbOAuthConfigurationFactory`, o app abre o login OAuth no navegador. |
-| Credenciais | `app-thunderbird/src/{debug,daily,beta,release}/kotlin/.../auth/TbOAuthConfigurationFactory.kt` usam os **client IDs do Thunderbird** (Google `560629489500-...`, Microsoft `e6f8716e-...`). |
-| Redirecionamento | Google: `<applicationId>:/oauth2redirect`. Microsoft: `msauth://<applicationId>/<hash da assinatura>`. O filtro de intent está em `legacy/common/src/main/AndroidManifest.xml`. |
-| applicationId | `net.thunderbird.android(.debug)`, mantido no PR-17 de propósito. |
-| Assinatura | APK de teste assinado com a chave do fork (segredo `FORK_DEBUG_KEYSTORE_BASE64`), **diferente** da chave do Thunderbird. |
+|       Item       |                                                                                        Situação hoje                                                                                         |
+|------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Protocolo        | IMAP + SMTP com OAuth 2.0 (biblioteca AppAuth). Funciona para Gmail, Outlook.com, Hotmail e Microsoft 365.                                                                                   |
+| Detecção         | Ao digitar o e-mail, o autodiscovery acha o servidor; se o host está em `TbOAuthConfigurationFactory`, o app abre o login OAuth no navegador.                                                |
+| Credenciais      | `app-thunderbird/src/{debug,daily,beta,release}/kotlin/.../auth/TbOAuthConfigurationFactory.kt` usam os **client IDs do Thunderbird** (Google `560629489500-...`, Microsoft `e6f8716e-...`). |
+| Redirecionamento | Google: `<applicationId>:/oauth2redirect`. Microsoft: `msauth://<applicationId>/<hash da assinatura>`. O filtro de intent está em `legacy/common/src/main/AndroidManifest.xml`.              |
+| applicationId    | `net.thunderbird.android(.debug)`, mantido no PR-17 de propósito.                                                                                                                            |
+| Assinatura       | APK de teste assinado com a chave do fork (segredo `FORK_DEBUG_KEYSTORE_BASE64`), **diferente** da chave do Thunderbird.                                                                     |
 
 Consequências:
 
@@ -36,11 +36,11 @@ Consequências:
   personalizado" nas configurações avançadas do cliente Android (confirmar o nome exato do campo na hora).
 - O escopo `https://mail.google.com/` (acesso IMAP completo) é **restrito**. Isso define três estágios:
 
-| Estágio | Quem consegue entrar | Limitações |
-|---------|----------------------|------------|
-| Teste | Até 100 contas cadastradas manualmente como "usuários de teste" | O login **expira a cada 7 dias** (refresh token), o usuário precisa entrar de novo. Aviso "app não verificado". |
-| Produção sem verificação | Até 100 usuários no total | Aviso "o Google não verificou este app". |
-| Produção verificada | Qualquer pessoa | Exige domínio próprio verificado, site e política de privacidade nele, vídeo demonstrando o uso dos dados e **avaliação de segurança anual (CASA)** feita por laboratório credenciado, paga. Leva semanas. |
+|         Estágio          |                      Quem consegue entrar                       |                                                                                                 Limitações                                                                                                 |
+|--------------------------|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Teste                    | Até 100 contas cadastradas manualmente como "usuários de teste" | O login **expira a cada 7 dias** (refresh token), o usuário precisa entrar de novo. Aviso "app não verificado".                                                                                            |
+| Produção sem verificação | Até 100 usuários no total                                       | Aviso "o Google não verificou este app".                                                                                                                                                                   |
+| Produção verificada      | Qualquer pessoa                                                 | Exige domínio próprio verificado, site e política de privacidade nele, vídeo demonstrando o uso dos dados e **avaliação de segurança anual (CASA)** feita por laboratório credenciado, paga. Leva semanas. |
 
 - Alternativa imediata sem OAuth: **senha de app** do Google (conta com verificação em duas etapas → "Senhas de app"),
   configurada como IMAP comum. Já funciona hoje, sem código novo.

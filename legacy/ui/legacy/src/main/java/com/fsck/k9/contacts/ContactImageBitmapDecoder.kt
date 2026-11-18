@@ -8,6 +8,9 @@ import com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool
 import com.bumptech.glide.load.resource.bitmap.BitmapResource
 import kotlin.math.max
 import net.thunderbird.feature.mail.message.senderlogo.SenderLogoProvider
+import net.thunderbird.legacy.logging.Log
+
+private const val TAG = "ContactImageBitmapDecoder"
 
 /**
  * [ResourceDecoder] implementation that takes a [ContactImage] and fetches the corresponding contact photo using
@@ -36,12 +39,15 @@ internal class ContactImageBitmapDecoder(
         return contactPhotoLoader.loadContactPhoto(contactImage.address.address)
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private fun loadSenderLogo(contactImage: ContactImage, size: Int): Bitmap? {
         if (contactImage.contactLetterOnly) return null
 
+        // A failing logo lookup must never break the avatar; the letter is drawn instead.
         return try {
             senderLogoProvider.loadLogo(contactImage.address.address, size)
         } catch (e: RuntimeException) {
+            Log.w(TAG, e, "Couldn't load sender logo")
             null
         }
     }

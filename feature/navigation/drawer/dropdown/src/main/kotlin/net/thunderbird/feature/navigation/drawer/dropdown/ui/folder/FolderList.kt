@@ -62,6 +62,7 @@ private fun List<DisplayTreeFolder>.sortedForDrawer(): List<DisplayTreeFolder> {
             is MailDisplayFolder -> DrawerFolderPolish.rank(
                 DrawerFolderPolish.kindOf(folder.folder.type, folder.folder.name, folder.pathDelimiter),
             )
+
             else -> -1
         }
     }

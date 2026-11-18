@@ -13,20 +13,20 @@ especificação detalhada dos próximos PRs estão em [`guia-de-continuacao.md`]
 
 O que foi verificado no código antes de planejar:
 
-|                 Item                 |                                                               Situação hoje                                                               |
-|--------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------|
-| Branch padrão do fork                | `2.8-MAINT` (código do K-9 Mail de 2010). **Precisa ser trocada**, ver PR-00.                                                             |
-| Feature flags                        | Existem. Catálogo em `config/featureflag/thunderbird_mobile_featureflag.catalog.json`; em builds debug dá para ligar/desligar pelo app.   |
-| Tela de redação                      | Legada (`legacy/ui/legacy/.../activity/MessageCompose.java`), com módulo novo em `feature/mail/message/composer`.                         |
-| Leitura de mensagem                  | Legada (`MessageViewFragment.kt`, `MessageTopView.kt`), com módulo novo em `feature/mail/message/reader`.                                 |
-| Lista de mensagens                   | Legada (`MessageListFragment.kt`), com módulo novo em `feature/mail/message/list`.                                                        |
-| Cancelar inscrição (List-Unsubscribe) | Já existe para uma mensagem (`ListUnsubscribeHelper.kt`). Falta a versão em lote.                                                         |
-| Confirmação de leitura               | Já existe o pedido de confirmação (MDN) nas configurações de envio da conta. Falta o painel "quem leu".                                   |
-| Adiar, fixar, envio agendado         | Não existem. Nenhuma ocorrência no código.                                                                                                |
-| IA / LLM                             | Não existe. Nenhuma dependência de IA no projeto.                                                                                         |
-| WorkManager                          | Já usado (`legacy/core/.../job/`). Serve de base para adiar e envio agendado.                                                             |
-| Cliente HTTP                         | OkHttp já é dependência (autodiscovery). Serve para chamar a API de IA sem biblioteca nova.                                               |
-| CI                                   | `build-android.yml` compila em todo PR, mas **não publica o APK**. Falta um workflow que gere o APK para teste.                           |
+|                 Item                  |                                                              Situação hoje                                                              |
+|---------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| Branch padrão do fork                 | `2.8-MAINT` (código do K-9 Mail de 2010). **Precisa ser trocada**, ver PR-00.                                                           |
+| Feature flags                         | Existem. Catálogo em `config/featureflag/thunderbird_mobile_featureflag.catalog.json`; em builds debug dá para ligar/desligar pelo app. |
+| Tela de redação                       | Legada (`legacy/ui/legacy/.../activity/MessageCompose.java`), com módulo novo em `feature/mail/message/composer`.                       |
+| Leitura de mensagem                   | Legada (`MessageViewFragment.kt`, `MessageTopView.kt`), com módulo novo em `feature/mail/message/reader`.                               |
+| Lista de mensagens                    | Legada (`MessageListFragment.kt`), com módulo novo em `feature/mail/message/list`.                                                      |
+| Cancelar inscrição (List-Unsubscribe) | Já existe para uma mensagem (`ListUnsubscribeHelper.kt`). Falta a versão em lote.                                                       |
+| Confirmação de leitura                | Já existe o pedido de confirmação (MDN) nas configurações de envio da conta. Falta o painel "quem leu".                                 |
+| Adiar, fixar, envio agendado          | Não existem. Nenhuma ocorrência no código.                                                                                              |
+| IA / LLM                              | Não existe. Nenhuma dependência de IA no projeto.                                                                                       |
+| WorkManager                           | Já usado (`legacy/core/.../job/`). Serve de base para adiar e envio agendado.                                                           |
+| Cliente HTTP                          | OkHttp já é dependência (autodiscovery). Serve para chamar a API de IA sem biblioteca nova.                                             |
+| CI                                    | `build-android.yml` compila em todo PR, mas **não publica o APK**. Falta um workflow que gere o APK para teste.                         |
 
 ## 2. Regras do projeto que o plano respeita
 
@@ -298,22 +298,22 @@ Passos manuais no GitHub, que só o dono do repositório consegue fazer:
 Cada uma seria um PR próprio, na mesma disciplina de flag e revert. Ordenadas pelo que parece mais útil para o uso
 visto nas capturas (notificações de aprovação de um sistema corporativo).
 
-| PR |          Funcionalidade           |                                              O que faz                                              | Usa IA |
-|----|-----------------------------------|-----------------------------------------------------------------------------------------------------|--------|
-| 17 | Ações rápidas em e-mails de sistema | Detecta o botão principal do e-mail ("VER DETALHES") e o oferece na lista e na notificação.         | Não    |
-| 18 | Agrupar notificações automáticas  | Junta e-mails repetidos do mesmo sistema (ex.: "Novo movimento aguardando aprovação") num só item.  | Não    |
-| 19 | Lembrete de acompanhamento        | "Lembrar se ninguém responder em N dias" ao enviar.                                                 | Não    |
-| 20 | Modelos de resposta               | Respostas prontas reutilizáveis, com campos variáveis.                                              | Não    |
-| 21 | Traduzir mensagem recebida        | Botão de tradução na leitura.                                                                       | Sim    |
-| 22 | Extrair tarefas e datas           | Encontra prazos e compromissos e oferece criar evento na agenda.                                    | Sim    |
-| 23 | Resumo de anexos                  | Resume PDF e documentos anexados.                                                                   | Sim    |
-| 24 | Revisão antes de enviar           | Aponta anexo esquecido, destinatário faltando, tom inadequado.                                      | Parcial |
-| 25 | Alerta de phishing                | Avisa sobre remetente falsificado e links que não batem com o texto.                                | Parcial |
-| 26 | Busca em linguagem natural        | "e-mails do Carlos sobre materiais na semana passada".                                              | Sim    |
-| 27 | Resumo diário                     | Notificação matinal com o que chegou de importante.                                                 | Sim    |
-| 28 | Ditado por voz na redação         | Dita a instrução ou o corpo do e-mail.                                                              | Não    |
-| 29 | IA no aparelho                    | Provedor alternativo que roda localmente, sem enviar conteúdo para fora, em aparelhos compatíveis.  | Sim    |
-| 30 | Sincronizar fixados e adiados     | Leva alfinete e adiamento para outros aparelhos via IMAP, quando o servidor permitir.               | Não    |
+| PR |           Funcionalidade            |                                             O que faz                                              | Usa IA  |
+|----|-------------------------------------|----------------------------------------------------------------------------------------------------|---------|
+| 17 | Ações rápidas em e-mails de sistema | Detecta o botão principal do e-mail ("VER DETALHES") e o oferece na lista e na notificação.        | Não     |
+| 18 | Agrupar notificações automáticas    | Junta e-mails repetidos do mesmo sistema (ex.: "Novo movimento aguardando aprovação") num só item. | Não     |
+| 19 | Lembrete de acompanhamento          | "Lembrar se ninguém responder em N dias" ao enviar.                                                | Não     |
+| 20 | Modelos de resposta                 | Respostas prontas reutilizáveis, com campos variáveis.                                             | Não     |
+| 21 | Traduzir mensagem recebida          | Botão de tradução na leitura.                                                                      | Sim     |
+| 22 | Extrair tarefas e datas             | Encontra prazos e compromissos e oferece criar evento na agenda.                                   | Sim     |
+| 23 | Resumo de anexos                    | Resume PDF e documentos anexados.                                                                  | Sim     |
+| 24 | Revisão antes de enviar             | Aponta anexo esquecido, destinatário faltando, tom inadequado.                                     | Parcial |
+| 25 | Alerta de phishing                  | Avisa sobre remetente falsificado e links que não batem com o texto.                               | Parcial |
+| 26 | Busca em linguagem natural          | "e-mails do Carlos sobre materiais na semana passada".                                             | Sim     |
+| 27 | Resumo diário                       | Notificação matinal com o que chegou de importante.                                                | Sim     |
+| 28 | Ditado por voz na redação           | Dita a instrução ou o corpo do e-mail.                                                             | Não     |
+| 29 | IA no aparelho                      | Provedor alternativo que roda localmente, sem enviar conteúdo para fora, em aparelhos compatíveis. | Sim     |
+| 30 | Sincronizar fixados e adiados       | Leva alfinete e adiamento para outros aparelhos via IMAP, quando o servidor permitir.              | Não     |
 
 O **SecureSend** da captura não entra como PR novo: o app já cifra mensagens com OpenPGP. Se a ideia for outra
 (mensagem com senha e prazo de validade, aberta por link), isso exige um servidor próprio e fica fora deste plano.
@@ -354,3 +354,4 @@ Mantida como recomendação do plano:
 
 5. **Aplicativo alvo.** Só `app-thunderbird` é compilado e testado. O `app-k9mail` continua no repositório, sem uso,
    para manter a sincronização com o upstream simples.
+

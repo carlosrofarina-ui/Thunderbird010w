@@ -25,6 +25,7 @@ internal class DefaultSenderLogoProvider(
     private val memoryCache = LruCache<String, Bitmap>(MEMORY_CACHE_ENTRIES)
     private val domainsWithoutLogo: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
+    @Suppress("ReturnCount")
     override fun loadLogo(emailAddress: String, sizeInPx: Int): Bitmap? {
         if (sizeInPx <= 0) return null
         if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.SENDER_LOGOS).isEnabled()) return null
@@ -35,6 +36,7 @@ internal class DefaultSenderLogoProvider(
         return renderAvatar(logo, sizeInPx)
     }
 
+    @Suppress("ReturnCount")
     private fun loadDomainLogo(domain: String): Bitmap? {
         memoryCache.get(domain)?.let { return it }
         if (domain in domainsWithoutLogo) return null
@@ -94,7 +96,12 @@ internal class DefaultSenderLogoProvider(
         val top = (sizeInPx - height) / 2f
 
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        canvas.drawBitmap(logo, Rect(0, 0, logo.width, logo.height), RectF(left, top, left + width, top + height), paint)
+        canvas.drawBitmap(
+            logo,
+            Rect(0, 0, logo.width, logo.height),
+            RectF(left, top, left + width, top + height),
+            paint,
+        )
         return avatar
     }
 

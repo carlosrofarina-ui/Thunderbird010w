@@ -25,9 +25,11 @@ internal data class AiSettings(
             val url = baseUrl.trim()
             return when {
                 url.startsWith(HTTPS_PREFIX) -> url.length > HTTPS_PREFIX.length
+
                 url.startsWith(HTTP_PREFIX) -> {
                     url.removePrefix(HTTP_PREFIX).substringBefore('/').substringBefore(':') in LOCAL_HOSTS
                 }
+
                 else -> false
             }
         }

@@ -23,13 +23,13 @@ import net.thunderbird.components.ui.bolt.organism.TopAppBarWithBackButton
 import net.thunderbird.components.ui.bolt.template.Scaffold
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observe
-import net.thunderbird.feature.ai.R as ApiR
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.State
 import org.koin.compose.viewmodel.koinViewModel
+import net.thunderbird.feature.ai.R as ApiR
 
 @Composable
 internal fun AiSettingsScreen(

@@ -8,6 +8,7 @@ package net.thunderbird.feature.mail.message.senderlogo.internal
  */
 internal object LogoDomainResolver {
 
+    @Suppress("ReturnCount")
     fun resolve(emailAddress: String): String? {
         val host = emailAddress.substringAfterLast('@', missingDelimiterValue = "")
             .trim()
@@ -19,6 +20,7 @@ internal object LogoDomainResolver {
         return domain.takeUnless { it in FreeMailDomains.ALL }
     }
 
+    @Suppress("ReturnCount")
     private fun registrableDomain(host: String): String? {
         val labels = host.split('.')
         if (labels.size < 2) return null

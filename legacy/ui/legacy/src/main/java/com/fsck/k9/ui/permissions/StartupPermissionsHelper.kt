@@ -41,17 +41,23 @@ class StartupPermissionsHelper(private val activity: AppCompatActivity) {
     }
 
     private fun shouldAskNotificationPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
-        if (preferences.getBoolean(KEY_ASKED_NOTIFICATIONS, false)) return false
-        return ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) !=
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !preferences.getBoolean(KEY_ASKED_NOTIFICATIONS, false) &&
+            ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
     }
 
+    private fun shouldAskBatteryOptimization(): Boolean {
+        val powerManager = activity.getSystemService(PowerManager::class.java)
+        return !activity.isFinishing &&
+            !activity.isDestroyed &&
+            !preferences.getBoolean(KEY_ASKED_BATTERY, false) &&
+            powerManager != null &&
+            !powerManager.isIgnoringBatteryOptimizations(activity.packageName)
+    }
+
     private fun askBatteryOptimization() {
-        if (activity.isFinishing || activity.isDestroyed) return
-        if (preferences.getBoolean(KEY_ASKED_BATTERY, false)) return
-        val powerManager = activity.getSystemService(PowerManager::class.java) ?: return
-        if (powerManager.isIgnoringBatteryOptimizations(activity.packageName)) return
+        if (!shouldAskBatteryOptimization()) return
 
         preferences.edit { putBoolean(KEY_ASKED_BATTERY, true) }
         MaterialAlertDialogBuilder(activity)
@@ -69,7 +75,8 @@ class StartupPermissionsHelper(private val activity: AppCompatActivity) {
             .setData(Uri.parse("package:${activity.packageName}"))
         try {
             activity.startActivity(request)
-        } catch (e: ActivityNotFoundException) {
+        } catch (expected: ActivityNotFoundException) {
+            // Some devices don't offer the direct request; fall back to the battery settings list.
             try {
                 activity.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
             } catch (ignored: ActivityNotFoundException) {

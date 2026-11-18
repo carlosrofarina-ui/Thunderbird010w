@@ -26,12 +26,22 @@ internal object DrawerFolderPolish {
         val lastSegment = name.split(pathDelimiter).last().trim().lowercase()
         return when (type) {
             FolderType.INBOX -> PolishedFolderKind.INBOX
+
             FolderType.OUTBOX -> PolishedFolderKind.OUTBOX
+
             FolderType.SENT -> PolishedFolderKind.SENT
+
             FolderType.DRAFTS -> PolishedFolderKind.DRAFTS
+
             FolderType.SPAM -> PolishedFolderKind.SPAM
+
             FolderType.TRASH -> PolishedFolderKind.TRASH
-            FolderType.ARCHIVE -> if (lastSegment in ALL_MAIL_NAMES) PolishedFolderKind.ALL_MAIL else PolishedFolderKind.ARCHIVE
+
+            FolderType.ARCHIVE -> {
+                val isAllMail = lastSegment in ALL_MAIL_NAMES
+                if (isAllMail) PolishedFolderKind.ALL_MAIL else PolishedFolderKind.ARCHIVE
+            }
+
             FolderType.REGULAR -> when (lastSegment) {
                 in STARRED_NAMES -> PolishedFolderKind.STARRED
                 in IMPORTANT_NAMES -> PolishedFolderKind.IMPORTANT

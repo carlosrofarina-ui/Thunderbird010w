@@ -25,8 +25,9 @@ class AiSummaryNotificationActionProvider(
         notificationId: Int,
         messageReference: MessageReference,
     ): List<NotificationCompat.Action> {
-        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.NOTIFICATION_AI_SUMMARY).isEnabled()) return emptyList()
-        if (!summarizer.isAvailable()) return emptyList()
+        val isEnabled = featureFlagProvider.provide(GeneratedFeatureFlagKey.NOTIFICATION_AI_SUMMARY).isEnabled() &&
+            summarizer.isAvailable()
+        if (!isEnabled) return emptyList()
 
         val intent = Intent(context, AiSummaryNotificationReceiver::class.java).apply {
             action = AiSummaryNotificationReceiver.ACTION_SUMMARIZE

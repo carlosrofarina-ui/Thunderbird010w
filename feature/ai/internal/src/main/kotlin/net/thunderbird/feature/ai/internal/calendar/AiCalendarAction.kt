@@ -109,7 +109,8 @@ private fun openCalendar(context: Context, event: ExtractedEvent, description: S
     return try {
         context.startActivity(intent)
         true
-    } catch (e: ActivityNotFoundException) {
+    } catch (expected: ActivityNotFoundException) {
+        // No calendar app on the device; the caller shows a notice instead.
         false
     }
 }

@@ -89,11 +89,14 @@ internal class AiCalendarViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnAddToCalendarClick -> onAddToCalendarClick(event)
+
             Event.OnConsentAccept -> onConsentAccept()
+
             Event.OnConsentDecline -> {
                 pendingRequest = null
                 updateState { it.copy(isConsentDialogVisible = false) }
             }
+
             Event.OnCalendarAppMissing -> updateState { it.copy(notice = Notice.NoCalendarApp) }
         }
     }

@@ -62,6 +62,7 @@ class MessageListLoader(
      * Hides messages the user snoozed until a later time. Once that time passes they show up again, even if the
      * scheduled return did not run.
      */
+    @Suppress("ReturnCount")
     private fun List<MessageListItem>.withoutSnoozed(): List<MessageListItem> {
         if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_SNOOZE).isEnabled()) return this
 
@@ -74,6 +75,7 @@ class MessageListLoader(
     /**
      * Marks the pinned messages and moves them to the top, keeping the chosen sort order within each group.
      */
+    @Suppress("ReturnCount")
     private fun List<MessageListItem>.withPinnedFirst(): List<MessageListItem> {
         if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_PIN).isEnabled()) return this
 
