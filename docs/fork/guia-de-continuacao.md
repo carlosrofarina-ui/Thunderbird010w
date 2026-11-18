@@ -67,6 +67,10 @@ aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md)
   originais estão desligados no fork por uma condição `github.repository == 'thunderbird/thunderbird-android'`.
 - Os testes unitários usam substitutos em memória. Tela, navegação, armazenamento real e Android Keystore só são
   exercitados no aparelho do usuário. Um build verde não prova que a tela funciona.
+- Exceção (PR-43): o módulo de IA tem testes de tela em Compose com Robolectric, sem emulador, que rodam dentro de
+  `:feature:ai:internal:testDebugUnitTest` (`AiSummaryContentTest`, `CopilotContentTest`). Eles seguem a base
+  `ComposeTest` de `core/ui/compose/testing` e desenham os componentes com estado falso (sem Koin nem rede). Cobrem o
+  que aparece e os cliques; navegação real e o app inteiro continuam sendo testados só no aparelho.
 - Um build leva de 7 a 23 minutos e consome a cota do usuário. Evite builds desnecessários: junte correções em um
   push, e lembre que PRs que só mudam `.md` não disparam o workflow.
 - Os APKs ficam guardados por 2 dias.
