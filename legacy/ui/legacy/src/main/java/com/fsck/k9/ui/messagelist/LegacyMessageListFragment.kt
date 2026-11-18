@@ -2702,6 +2702,7 @@ class LegacyMessageListFragment :
             }
         }
 
+        @Suppress("LongMethod")
         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
             // In the following we assume that we can't move or copy mails to the same folder. Also that spam isn't
             // available if we are in the spam folder, same for archive.

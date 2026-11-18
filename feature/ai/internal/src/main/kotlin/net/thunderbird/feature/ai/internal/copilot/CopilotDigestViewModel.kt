@@ -97,8 +97,11 @@ internal class CopilotDigestViewModel(
                 hasStarted = true
                 load(state.value.count)
             }
+
             is Event.OnCountChange -> if (event.count != state.value.count) load(event.count)
+
             Event.OnConsentAccept -> onConsentAccept()
+
             Event.OnConsentDecline -> updateState { state ->
                 state.copy(
                     isConsentDialogVisible = false,
@@ -178,10 +181,12 @@ internal class CopilotDigestViewModel(
         textGenerator.generate(AiTextRequest(instruction = INSTRUCTION, content = content)).collect { result ->
             when (result) {
                 is AiTextResult.Delta -> updateItem(message.key) { it.copy(summary = it.summary + result.text) }
+
                 AiTextResult.Completed -> updateItem(message.key) { item ->
                     summaries[message.key] = item.summary
                     item.copy(phase = ItemPhase.Done)
                 }
+
                 is AiTextResult.Failed -> updateItem(message.key) { it.copy(phase = ItemPhase.Failed(result.error)) }
             }
         }

@@ -30,16 +30,17 @@ class AiSummaryNotificationReceiver : BroadcastReceiver(), KoinComponent {
     private val mailbox: CopilotMailbox by inject()
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_SUMMARIZE) return
-        val key = intent.getStringExtra(EXTRA_MESSAGE) ?: return
+        val key = intent.getStringExtra(EXTRA_MESSAGE)
+        val reference = key?.let { MessageReference.parse(it) }
+        if (intent.action != ACTION_SUMMARIZE || key == null || reference == null) return
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
-        val reference = MessageReference.parse(key) ?: return
 
         val pendingResult = goAsync()
         scope.launch {
             try {
                 summarize(context.applicationContext, key, reference, notificationId)
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            } catch (@Suppress("TooGenericExceptionCaught") ignored: Exception) {
+                // Any failure is shown in the notification instead of crashing the receiver.
                 updateNotification(context, notificationId, context.getString(R.string.notification_ai_failed))
             } finally {
                 pendingResult.finish()
@@ -87,7 +88,7 @@ class AiSummaryNotificationReceiver : BroadcastReceiver(), KoinComponent {
             .build()
         try {
             notificationManager.notify(current.tag, current.id, notification)
-        } catch (e: SecurityException) {
+        } catch (ignored: SecurityException) {
             // Notifications were disabled meanwhile; nothing to show.
         }
     }

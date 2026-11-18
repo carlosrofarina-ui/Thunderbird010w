@@ -2,8 +2,8 @@
 name: Fork - Quality checks
 
 # Runs the upstream quality gates (Spotless formatting and Detekt static analysis) on the fork, in parallel with the
-# APK build. Phase 1: report only (the steps don't fail the check) so existing findings in the fork's code can be
-# fixed first; phase 2 removes `continue-on-error` and makes them blocking.
+# APK build. Both checks are blocking: a formatting or Detekt finding fails the check. Fix formatting with
+# `./gradlew spotlessApply`; fix Detekt findings or add a targeted `@Suppress("Rule")` (no baseline for fork code).
 
 on:
   pull_request:
@@ -50,19 +50,19 @@ jobs:
 
       - name: Spotless (formatting)
         id: spotless
-        continue-on-error: true
         run: ./gradlew spotlessCheck --continue
 
       - name: Detekt (static analysis)
         id: detekt
-        continue-on-error: true
+        # Also runs when Spotless failed, so one push shows both reports.
+        if: success() || failure()
         run: ./gradlew detekt --continue
 
       - name: Summary
         if: always()
         run: |
           {
-            echo "## Quality checks (report only)"
+            echo "## Quality checks"
             echo "- Spotless: ${{ steps.spotless.outcome }}"
             echo "- Detekt: ${{ steps.detekt.outcome }}"
           } >> "$GITHUB_STEP_SUMMARY"

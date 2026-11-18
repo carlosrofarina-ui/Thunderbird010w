@@ -71,8 +71,11 @@ internal class CopilotAskViewModel(
     override fun event(event: CopilotAskContract.Event) {
         when (event) {
             is CopilotAskContract.Event.OnQuestionChange -> updateState { it.copy(question = event.question) }
+
             CopilotAskContract.Event.OnAskClick -> ask()
+
             CopilotAskContract.Event.OnConsentAccept -> onConsentAccept()
+
             CopilotAskContract.Event.OnConsentDecline -> {
                 pendingMessages = emptyList()
                 updateState { it.copy(isConsentDialogVisible = false, isAnswering = false) }
@@ -118,9 +121,11 @@ internal class CopilotAskViewModel(
         textGenerator.generate(request).collect { result ->
             when (result) {
                 is AiTextResult.Delta -> updateState { it.copy(answer = it.answer + result.text) }
+
                 AiTextResult.Completed -> updateState {
                     it.copy(isAnswering = false, references = CopilotAskPrompt.referencedMessages(it.answer, messages))
                 }
+
                 is AiTextResult.Failed -> updateState { it.copy(isAnswering = false, error = result.error) }
             }
         }

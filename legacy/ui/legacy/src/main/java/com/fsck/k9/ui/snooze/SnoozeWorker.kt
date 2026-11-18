@@ -33,6 +33,7 @@ class SnoozeWorker(
     private val notificationManager: NotificationManagerCompat,
 ) : CoroutineWorker(context, parameters) {
 
+    @Suppress("ReturnCount")
     override suspend fun doWork(): Result {
         val key = inputData.getString(KEY_MESSAGE) ?: return Result.success()
         snoozedMessageStore.unsnooze(key)

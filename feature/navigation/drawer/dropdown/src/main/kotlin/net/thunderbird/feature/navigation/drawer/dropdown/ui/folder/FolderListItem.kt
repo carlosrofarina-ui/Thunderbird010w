@@ -34,6 +34,7 @@ import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.MailDisp
 import net.thunderbird.feature.navigation.drawer.dropdown.domain.entity.UnifiedDisplayFolder
 import net.thunderbird.feature.navigation.drawer.dropdown.ui.common.AnimatedExpandIcon
 
+@Suppress("LongMethod")
 @Composable
 internal fun FolderListItem(
     displayFolder: DisplayFolder,
@@ -57,6 +58,7 @@ internal fun FolderListItem(
         unreadCount = treeFolder.totalUnreadCount
         starredCount = treeFolder.totalStarredCount
     }
+    val folderIcon = polishedFolderIcon(displayFolder, polishFolders) ?: mapFolderIcon(displayFolder)
 
     Column(
         modifier = modifier
@@ -86,7 +88,7 @@ internal fun FolderListItem(
                 }
             },
             modifier = Modifier.fillMaxWidth(),
-            icon = { Icon(imageVector = polishedFolderIcon(displayFolder, polishFolders) ?: mapFolderIcon(displayFolder)) },
+            icon = { Icon(imageVector = folderIcon) },
         )
 
         // Managing children

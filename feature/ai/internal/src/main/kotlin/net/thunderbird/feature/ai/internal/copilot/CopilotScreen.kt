@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package net.thunderbird.feature.ai.internal.copilot
 
 import android.text.format.DateUtils
@@ -84,12 +86,15 @@ internal fun CopilotScreen(
     val (state, dispatch) = viewModel.observe { effect ->
         when (effect) {
             is CopilotContract.Effect.OpenMessage -> mailbox.openMessage(context, effect.key)
+
             is CopilotContract.Effect.Reply -> mailbox.reply(context, effect.key)
+
             is CopilotContract.Effect.Unsubscribe -> coroutineScope.launch {
                 if (!mailbox.unsubscribe(context, effect.key)) {
                     dispatchEvent(CopilotContract.Event.OnUnsubscribeFailed)
                 }
             }
+
             CopilotContract.Effect.Close -> onBack()
         }
     }
@@ -138,16 +143,21 @@ internal fun CopilotScreen(
     }
 
     if (askState.value.isConsentDialogVisible) {
-        AlertDialog(
-            title = stringResource(R.string.ai_internal_consent_title),
-            text = stringResource(R.string.ai_internal_copilot_ask_consent_text),
-            confirmText = stringResource(R.string.ai_internal_copilot_ask_consent_accept),
-            onConfirmClick = { askDispatch(CopilotAskContract.Event.OnConsentAccept) },
-            onDismissRequest = { askDispatch(CopilotAskContract.Event.OnConsentDecline) },
-            dismissText = stringResource(R.string.ai_internal_consent_decline),
-            onDismissClick = { askDispatch(CopilotAskContract.Event.OnConsentDecline) },
-        )
+        CopilotAskConsentDialog(onEvent = { askDispatch(it) })
     }
+}
+
+@Composable
+private fun CopilotAskConsentDialog(onEvent: (CopilotAskContract.Event) -> Unit) {
+    AlertDialog(
+        title = stringResource(R.string.ai_internal_consent_title),
+        text = stringResource(R.string.ai_internal_copilot_ask_consent_text),
+        confirmText = stringResource(R.string.ai_internal_copilot_ask_consent_accept),
+        onConfirmClick = { onEvent(CopilotAskContract.Event.OnConsentAccept) },
+        onDismissRequest = { onEvent(CopilotAskContract.Event.OnConsentDecline) },
+        dismissText = stringResource(R.string.ai_internal_consent_decline),
+        onDismissClick = { onEvent(CopilotAskContract.Event.OnConsentDecline) },
+    )
 }
 
 /** The hub: a greeting, the shortcuts as chips and the answer to the last question, in a chat-like layout. */
@@ -352,9 +362,11 @@ private fun CopilotDigest(
 
         when {
             state.isLoading -> item { CircularProgressIndicator() }
+
             state.items.isEmpty() -> item {
                 AssistantBubble { TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_digest_empty)) }
             }
+
             else -> items(state.items, key = { it.message.key }) { item ->
                 CopilotDigestCard(item = item, onOpenMessage = onOpenMessage)
             }
@@ -404,48 +416,59 @@ private fun CopilotDigestCard(
         }
         TextTitleSmall(text = message.subject, color = AiOnCard, maxLines = 2, overflow = TextOverflow.Ellipsis)
 
-        Row(
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
-        ) {
-            when (val phase = item.phase) {
-                ItemPhase.Done, ItemPhase.Running -> {
-                    AiSparkleIcon(modifier = Modifier.size(18.dp))
-                    if (item.summary.isEmpty()) {
-                        TextBodyMedium(
-                            text = stringResource(R.string.ai_internal_copilot_digest_summarizing),
-                            color = AiOnCardVariant,
-                        )
-                    } else {
-                        TextBodyMedium(text = item.summary.trim(), color = AiOnCard)
-                    }
-                }
-
-                ItemPhase.Waiting -> TextBodyMedium(
-                    text = stringResource(R.string.ai_internal_copilot_digest_waiting),
-                    color = AiOnCardVariant,
-                )
-
-                ItemPhase.NotSummarized -> if (message.preview.isNotBlank()) {
-                    TextBodyMedium(
-                        text = message.preview,
-                        color = AiOnCard,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-
-                is ItemPhase.Failed -> TextBodyMedium(
-                    text = aiErrorMessage(phase.error),
-                    color = AiCardError,
-                )
-            }
-        }
+        CopilotDigestSummary(item = item)
 
         ButtonFilledTonal(
             text = stringResource(R.string.ai_internal_copilot_digest_open),
             onClick = { onOpenMessage(message.key) },
         )
+    }
+}
+
+/** The AI summary of one unread message, or its state while it isn't ready. */
+@Composable
+private fun CopilotDigestSummary(
+    item: CopilotDigestContract.Item,
+    modifier: Modifier = Modifier,
+) {
+    val message = item.message
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+    ) {
+        when (val phase = item.phase) {
+            ItemPhase.Done, ItemPhase.Running -> {
+                AiSparkleIcon(modifier = Modifier.size(18.dp))
+                if (item.summary.isEmpty()) {
+                    TextBodyMedium(
+                        text = stringResource(R.string.ai_internal_copilot_digest_summarizing),
+                        color = AiOnCardVariant,
+                    )
+                } else {
+                    TextBodyMedium(text = item.summary.trim(), color = AiOnCard)
+                }
+            }
+
+            ItemPhase.Waiting -> TextBodyMedium(
+                text = stringResource(R.string.ai_internal_copilot_digest_waiting),
+                color = AiOnCardVariant,
+            )
+
+            ItemPhase.NotSummarized -> if (message.preview.isNotBlank()) {
+                TextBodyMedium(
+                    text = message.preview,
+                    color = AiOnCard,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            is ItemPhase.Failed -> TextBodyMedium(
+                text = aiErrorMessage(phase.error),
+                color = AiCardError,
+            )
+        }
     }
 }
 
@@ -476,10 +499,13 @@ private fun CopilotMessageList(
         }
         when {
             state.isLoading -> CircularProgressIndicator()
+
             state.senders.isNotEmpty() -> state.senders.forEach { sender ->
                 CopilotSenderCard(sender = sender, onEvent = onEvent)
             }
+
             state.messages.isEmpty() -> TextBodyMedium(text = stringResource(R.string.ai_internal_copilot_empty))
+
             else -> state.messages.forEach { message ->
                 CopilotMessageCard(
                     message = message,

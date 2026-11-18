@@ -20,6 +20,7 @@ class SendLaterWorker(
     private val messagingController: MessagingController,
 ) : CoroutineWorker(context, parameters) {
 
+    @Suppress("ReturnCount")
     override suspend fun doWork(): Result {
         val key = inputData.getString(KEY_SCHEDULED_SEND) ?: return Result.success()
         val accountId = inputData.getString(KEY_ACCOUNT_ID) ?: return Result.success()

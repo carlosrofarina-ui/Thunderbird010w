@@ -1,9 +1,9 @@
 package net.thunderbird.feature.ai.internal
 
 import kotlinx.coroutines.CoroutineDispatcher
-import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import okhttp3.OkHttpClient
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI

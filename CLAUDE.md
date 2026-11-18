@@ -20,3 +20,4 @@ Regras que não podem ser esquecidas:
 - Nada compila neste ambiente: o Gradle não baixa as dependências. A única verificação é o workflow
   `Fork - Build test APK` do GitHub Actions, disparado pelo PR. Diga isso com clareza ao relatar o que foi verificado.
 - Toda funcionalidade nasce atrás de uma feature flag e não altera tabelas existentes do banco.
+

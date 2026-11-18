@@ -16,14 +16,20 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import net.thunderbird.components.ui.bolt.atom.icon.Icon
-import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.feature.ai.internal.R
+
+private const val BRAND_PINK = 0xFFE7358F
+private const val BRAND_PURPLE = 0xFF7A3CF0
+private const val BRAND_TEAL = 0xFF2CC9C9
+private const val ON_CARD = 0xFF14161A
+private const val ON_CARD_VARIANT = 0xFF5A6066
+private const val CARD_ERROR = 0xFFB3261E
 
 /** The MandAI logo colors: pink, purple and teal. */
 internal val AiGradientColors = listOf(
-    Color(0xFFE7358F),
-    Color(0xFF7A3CF0),
-    Color(0xFF2CC9C9),
+    Color(BRAND_PINK),
+    Color(BRAND_PURPLE),
+    Color(BRAND_TEAL),
 )
 
 internal val AiShape = RoundedCornerShape(16.dp)
@@ -34,9 +40,9 @@ internal val AiShape = RoundedCornerShape(16.dp)
  * theme's onSurface colors, which are light in dark mode and would vanish on white.
  */
 internal val AiCardBackground = Color.White
-internal val AiOnCard = Color(0xFF14161A)
-internal val AiOnCardVariant = Color(0xFF5A6066)
-internal val AiCardError = Color(0xFFB3261E)
+internal val AiOnCard = Color(ON_CARD)
+internal val AiOnCardVariant = Color(ON_CARD_VARIANT)
+internal val AiCardError = Color(CARD_ERROR)
 
 /** Rounded white surface with the MandAI gradient border used by the AI features, in both light and dark mode. */
 @Composable
