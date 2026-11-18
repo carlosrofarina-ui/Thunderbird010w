@@ -178,6 +178,16 @@ porque quebraria o carregamento por caminho relativo do `PublicSuffixDatabase` d
 de ofuscação só aparecem em tempo de execução, num build de release real (quando existir a assinatura de produção).
 Validar no aparelho antes de distribuir: adicionar conta por OAuth, resumir com IA e abrir a notificação com "Resumir".
 
+### Convites de reunião .ics (PR-44)
+
+Flag `calendar_invites`. Módulo `feature/mail/message/invite/api`: `IcsParser` (leitor mínimo de RFC 5545 para o
+primeiro VEVENT: linhas dobradas, `TZID` IANA ou do Windows/Outlook, horário UTC `Z`, dia inteiro, `DURATION`,
+texto escapado), `InviteCard` (Compose) e `CalendarIntents.insertEvent` (abre o app de agenda pré-preenchido, sem
+permissão de calendário). Na leitura, `MessageViewFragment.showCalendarInvite` procura com `CalendarInviteFinder`
+uma parte `text/calendar`/`application/ics` ou anexo `.ics` já baixado e mostra o cartão no `ComposeView`
+`calendar_invite_compose_view` (acima do resumo). Mensagens criptografadas ficam de fora. Responder
+Aceitar/Recusar ao organizador (iMIP REPLY) ainda não foi feito.
+
 ### Adicionar à agenda (PR-42)
 
 Flag `ai_calendar_event` (`AiFeature.CalendarEvent`). Na leitura da mensagem, abaixo do resumo, o botão "Adicionar à

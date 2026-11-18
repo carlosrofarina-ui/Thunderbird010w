@@ -22,10 +22,12 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -80,7 +82,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import net.thunderbird.core.android.account.LegacyAccount
@@ -89,6 +93,7 @@ import net.thunderbird.core.common.mail.Flag
 import net.thunderbird.core.common.provider.AppNameProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
+import net.thunderbird.feature.mail.message.invite.InviteCard
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.interaction.InteractionSettings
@@ -592,6 +597,34 @@ class MessageViewFragment :
                     textProvider = { HtmlConverter.htmlToText(html) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+        }
+    }
+
+    /**
+     * Shows a card for a calendar invitation (`.ics`) found in the message, with a button that opens the calendar
+     * app pre-filled. Encrypted messages are left out.
+     */
+    private fun showCalendarInvite(messageViewInfo: MessageViewInfo) {
+        val composeView = messageTopView.findViewById<ComposeView>(R.id.calendar_invite_compose_view) ?: return
+        composeView.isVisible = false
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.CALENDAR_INVITES).isEnabled()) return
+        if (messageViewInfo.cryptoResultAnnotation != null) return
+        val rootPart = messageViewInfo.rootPart ?: return
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val invite = withContext(Dispatchers.IO) { CalendarInviteFinder.find(rootPart) } ?: return@launch
+            composeView.isVisible = true
+            composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            composeView.setContent {
+                themeProvider.WithTheme {
+                    InviteCard(
+                        invite = invite,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
     }
@@ -1248,6 +1281,7 @@ class MessageViewFragment :
             mMessageViewInfo = messageViewInfo
             showMessage(messageViewInfo)
             loadPinnedState()
+            showCalendarInvite(messageViewInfo)
             showAiSummary(messageViewInfo)
             preferredUnsubscribeUri = messageViewInfo.preferredUnsubscribeUri
             showProgressThreshold = null

@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-16.1",
+  "version": "2026-11-18.1",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -148,6 +148,11 @@
       "key": "ai_calendar_event",
       "default": false,
       "description": "Lets the AI find a date in a message and open the calendar app pre-filled to add it."
+    },
+    {
+      "key": "calendar_invites",
+      "default": false,
+      "description": "Shows a card for calendar invitations (.ics) in a message, with a button that adds the event to the calendar app."
     }
   ],
   "overrides": {
@@ -170,7 +175,8 @@
         "notification_ai_summary": true,
         "inbox_push_default": true,
         "startup_permissions": true,
-        "ai_calendar_event": true
+        "ai_calendar_event": true,
+        "calendar_invites": true
       },
       "daily": {
         "display_in_app_notifications": true,
