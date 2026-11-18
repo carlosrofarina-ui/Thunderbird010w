@@ -13,8 +13,7 @@ import net.thunderbird.feature.mail.message.invite.IcsParser
 internal object CalendarInviteFinder {
     private const val MAX_ICS_BYTES = 256 * 1024
 
-    @Suppress("TooGenericExceptionCaught", "SwallowedException")
-    @Suppress("ReturnCount")
+    @Suppress("TooGenericExceptionCaught", "SwallowedException", "ReturnCount")
     fun find(rootPart: Part): CalendarInvite? {
         val part = findCalendarPart(rootPart, depth = 0) ?: return null
         return try {
