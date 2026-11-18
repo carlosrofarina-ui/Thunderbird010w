@@ -67,6 +67,10 @@ aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md)
   originais estão desligados no fork por uma condição `github.repository == 'thunderbird/thunderbird-android'`.
 - Os testes unitários usam substitutos em memória. Tela, navegação, armazenamento real e Android Keystore só são
   exercitados no aparelho do usuário. Um build verde não prova que a tela funciona.
+- Exceção (PR-43): o módulo de IA tem testes de tela em Compose com Robolectric, sem emulador, que rodam dentro de
+  `:feature:ai:internal:testDebugUnitTest` (`AiSummaryContentTest`, `CopilotContentTest`). Eles seguem a base
+  `ComposeTest` de `core/ui/compose/testing` e desenham os componentes com estado falso (sem Koin nem rede). Cobrem o
+  que aparece e os cliques; navegação real e o app inteiro continuam sendo testados só no aparelho.
 - Um build leva de 7 a 23 minutos e consome a cota do usuário. Evite builds desnecessários: junte correções em um
   push, e lembre que PRs que só mudam `.md` não disparam o workflow.
 - Os APKs ficam guardados por 2 dias.
@@ -181,6 +185,16 @@ porque quebraria o carregamento por caminho relativo do `PublicSuffixDatabase` d
 **Risco:** o CI do fork só compila o `fullDebug` sem minify, então ele **não exercita** esta configuração. Problemas
 de ofuscação só aparecem em tempo de execução, num build de release real (quando existir a assinatura de produção).
 Validar no aparelho antes de distribuir: adicionar conta por OAuth, resumir com IA e abrir a notificação com "Resumir".
+
+### Convites de reunião .ics (PR-44)
+
+Flag `calendar_invites`. Módulo `feature/mail/message/invite/api`: `IcsParser` (leitor mínimo de RFC 5545 para o
+primeiro VEVENT: linhas dobradas, `TZID` IANA ou do Windows/Outlook, horário UTC `Z`, dia inteiro, `DURATION`,
+texto escapado), `InviteCard` (Compose) e `CalendarIntents.insertEvent` (abre o app de agenda pré-preenchido, sem
+permissão de calendário). Na leitura, `MessageViewFragment.showCalendarInvite` procura com `CalendarInviteFinder`
+uma parte `text/calendar`/`application/ics` ou anexo `.ics` já baixado e mostra o cartão no `ComposeView`
+`calendar_invite_compose_view` (acima do resumo). Mensagens criptografadas ficam de fora. Responder
+Aceitar/Recusar ao organizador (iMIP REPLY) ainda não foi feito.
 
 ### Adicionar à agenda (PR-42)
 

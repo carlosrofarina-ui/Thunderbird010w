@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="message_invite_title">Invitation: <xliff:g id="summary">%s</xliff:g></string>
+    <string name="message_invite_location">Location: <xliff:g id="location">%s</xliff:g></string>
+    <string name="message_invite_organizer">Organizer: <xliff:g id="organizer">%s</xliff:g></string>
+    <string name="message_invite_add">Add to calendar</string>
+    <string name="message_invite_no_calendar_app">No calendar app was found on this device.</string>
+</resources>
