@@ -14,6 +14,8 @@ import java.time.format.DateTimeFormatter
  */
 object IcsParser {
 
+    // Each guard rejects one missing or unreadable required field; early returns keep that readable.
+    @Suppress("ReturnCount")
     fun parse(ics: String, deviceZone: ZoneId = ZoneId.systemDefault()): CalendarInvite? {
         val event = firstEvent(unfold(ics)) ?: return null
 
@@ -98,6 +100,7 @@ object IcsParser {
         return -1
     }
 
+    @Suppress("ReturnCount")
     private fun parseTime(prop: Property, deviceZone: ZoneId): Time? {
         val value = prop.value.trim()
         if (prop.params["VALUE"].equals("DATE", ignoreCase = true) || value.length == DATE_LENGTH) {

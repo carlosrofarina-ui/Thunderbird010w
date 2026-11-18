@@ -21,8 +21,12 @@ internal class DefaultAiMessageTextSummarizer(
 
     override suspend fun summarize(accountId: String, subject: String?, text: String): AiSummaryResult {
         val settings = settingsRepository.settings.first()
-        if (!isAvailable() || !settings.isEnabled || !settings.isComplete) return AiSummaryResult.NotConfigured
-        if (!consentRepository.hasConsent(accountId)) return AiSummaryResult.NoConsent
+        val notReady = when {
+            !isAvailable() || !settings.isEnabled || !settings.isComplete -> AiSummaryResult.NotConfigured
+            !consentRepository.hasConsent(accountId) -> AiSummaryResult.NoConsent
+            else -> null
+        }
+        if (notReady != null) return notReady
 
         val content = buildString {
             if (!subject.isNullOrBlank()) append("Subject: ").append(subject).append("\n\n")

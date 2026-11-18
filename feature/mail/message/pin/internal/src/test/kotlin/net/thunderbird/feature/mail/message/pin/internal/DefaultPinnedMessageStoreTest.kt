@@ -6,9 +6,9 @@ import assertk.assertions.isEmpty
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
 import kotlinx.coroutines.test.runTest
+import net.thunderbird.core.configstore.ConfigId
 import net.thunderbird.core.configstore.backend.ConfigBackend
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
-import net.thunderbird.core.configstore.ConfigId
 import net.thunderbird.core.configstore.testing.TestConfigBackend
 import org.junit.Test
 

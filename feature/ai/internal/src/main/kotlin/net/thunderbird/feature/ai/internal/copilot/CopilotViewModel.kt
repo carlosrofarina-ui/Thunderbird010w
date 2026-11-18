@@ -24,13 +24,18 @@ internal class CopilotViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnShortcutClick -> open(event.shortcut)
+
             is Event.OnMessageClick -> emitEffect(Effect.OpenMessage(event.key))
+
             is Event.OnReplyClick -> emitEffect(Effect.Reply(event.key))
+
             is Event.OnUnsubscribeClick -> {
                 updateState { it.copy(unsubscribeFailed = false) }
                 emitEffect(Effect.Unsubscribe(event.key))
             }
+
             Event.OnUnsubscribeFailed -> updateState { it.copy(unsubscribeFailed = true) }
+
             Event.OnBack -> {
                 if (state.value.openShortcut != null) {
                     loadJob?.cancel()
@@ -50,8 +55,11 @@ internal class CopilotViewModel(
         loadJob = viewModelScope.launch(failureHandler) {
             when (shortcut) {
                 CopilotShortcut.ImportantMail -> showMessages(mailbox.findImportantUnread(LIMIT))
+
                 CopilotShortcut.PendingReplies -> showMessages(mailbox.findPendingReplies(LIMIT))
+
                 CopilotShortcut.ReadReceipts -> showMessages(mailbox.findReadReceipts(LIMIT))
+
                 CopilotShortcut.Unsubscribe -> {
                     val senders = mailbox.findNewsletterSenders(LIMIT)
                     updateState { it.copy(isLoading = false, senders = senders) }

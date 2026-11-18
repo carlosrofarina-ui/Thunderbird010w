@@ -17,7 +17,10 @@ class CalendarEventParserTest {
     @Test
     fun `should read a timed event`() {
         val event = CalendarEventParser.parse(
-            """{"found": true, "title": "Retirada das escoras", "start": "2026-11-17T09:00", "end": "2026-11-17T11:30", "location": "Obra Jardins"}""",
+            """
+                {"found": true, "title": "Retirada das escoras", "start": "2026-11-17T09:00",
+                "end": "2026-11-17T11:30", "location": "Obra Jardins"}
+            """.trimIndent(),
             zone,
         )
 
@@ -31,7 +34,10 @@ class CalendarEventParserTest {
 
     @Test
     fun `should default to one hour when the end is missing`() {
-        val event = CalendarEventParser.parse("""{"found": true, "title": "Reunião", "start": "2026-11-17T14:00", "end": null}""", zone)
+        val event = CalendarEventParser.parse(
+            """{"found": true, "title": "Reunião", "start": "2026-11-17T14:00", "end": null}""",
+            zone,
+        )
 
         assertThat(event!!.end).isEqualTo(LocalDateTime.of(2026, 11, 17, 15, 0))
     }
@@ -57,7 +63,10 @@ class CalendarEventParserTest {
 
     @Test
     fun `should convert a time with offset to local time`() {
-        val event = CalendarEventParser.parse("""{"found": true, "title": "Call", "start": "2026-11-17T12:00:00Z"}""", zone)
+        val event = CalendarEventParser.parse(
+            """{"found": true, "title": "Call", "start": "2026-11-17T12:00:00Z"}""",
+            zone,
+        )
 
         assertThat(event!!.start).isEqualTo(LocalDateTime.of(2026, 11, 17, 9, 0))
     }

@@ -25,8 +25,11 @@ enum class SnoozeOption {
             val later = now.plusHours(LATER_TODAY_HOURS).truncatedTo(ChronoUnit.MINUTES)
             later.takeIf { now.hour < LATER_TODAY_LAST_HOUR && it.toLocalDate() == now.toLocalDate() }
         }
+
         Tomorrow -> now.toLocalDate().plusDays(1).atTime(MORNING)
+
         Weekend -> now.toLocalDate().with(TemporalAdjusters.next(DayOfWeek.SATURDAY)).atTime(MORNING)
+
         NextWeek -> now.toLocalDate().with(TemporalAdjusters.next(DayOfWeek.MONDAY)).atTime(MORNING)
     }
 

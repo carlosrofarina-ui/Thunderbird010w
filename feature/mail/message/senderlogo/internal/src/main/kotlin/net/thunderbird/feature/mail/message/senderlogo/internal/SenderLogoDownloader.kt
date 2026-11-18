@@ -16,6 +16,7 @@ internal class SenderLogoDownloader(
     private val okHttpClient: OkHttpClient,
 ) {
 
+    @Suppress("ReturnCount")
     fun download(domain: String): Bitmap? {
         for (homePage in listOf("https://$domain/", "https://www.$domain/")) {
             val baseUrl = homePage.toHttpUrlOrNull() ?: continue
@@ -49,11 +50,13 @@ internal class SenderLogoDownloader(
                 }
                 response.request.url to body
             }
-        } catch (e: IOException) {
+        } catch (ignored: IOException) {
+            // Unreachable page: treated like a page without icons.
             null
         }
     }
 
+    @Suppress("ReturnCount")
     private fun fetchBitmap(url: HttpUrl): Bitmap? {
         return try {
             okHttpClient.newCall(request(url)).execute().use { response ->
@@ -67,13 +70,16 @@ internal class SenderLogoDownloader(
                 }
                 decode(bytes)
             }
-        } catch (e: IOException) {
+        } catch (ignored: IOException) {
+            // Download failures fall back to the letter avatar.
             null
-        } catch (e: IllegalArgumentException) {
+        } catch (ignored: IllegalArgumentException) {
+            // Invalid image data falls back to the letter avatar.
             null
         }
     }
 
+    @Suppress("ReturnCount")
     private fun decode(bytes: ByteArray): Bitmap? {
         val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
         if (bitmap.width < MIN_ICON_SIZE || bitmap.height < MIN_ICON_SIZE) {

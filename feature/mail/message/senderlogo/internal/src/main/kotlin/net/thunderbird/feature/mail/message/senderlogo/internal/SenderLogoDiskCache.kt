@@ -19,6 +19,7 @@ internal class SenderLogoDiskCache(
         data object NoLogo : Entry
     }
 
+    @Suppress("ReturnCount")
     fun get(domain: String): Entry? {
         val logoFile = logoFile(domain)
         if (logoFile.exists() && isFresh(logoFile, LOGO_MAX_AGE_MILLIS)) {
@@ -38,7 +39,7 @@ internal class SenderLogoDiskCache(
             temp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
             temp.renameTo(logoFile(domain))
             missFile(domain).delete()
-        } catch (e: IOException) {
+        } catch (ignored: IOException) {
             // Caching is best effort.
         }
     }
@@ -48,7 +49,7 @@ internal class SenderLogoDiskCache(
             directory.mkdirs()
             missFile(domain).writeText("")
             missFile(domain).setLastModified(clock())
-        } catch (e: IOException) {
+        } catch (ignored: IOException) {
             // Caching is best effort.
         }
     }

@@ -28,6 +28,7 @@ import net.thunderbird.feature.mail.message.composer.recipient.NoReplyAddress
 /**
  * Reads recent Inbox messages of every account for the Copilot hub. Only local data is read.
  */
+@Suppress("TooManyFunctions")
 class LegacyCopilotMailbox(
     private val accountManager: LegacyAccountManager,
     private val messageListRepository: MessageListRepository,
@@ -91,6 +92,7 @@ class LegacyCopilotMailbox(
             .take(limit)
     }
 
+    @Suppress("ReturnCount")
     override suspend fun unsubscribe(context: Context, key: String): Boolean {
         val reference = MessageReference.parse(key) ?: return false
         val unsubscribeUri = withContext(Dispatchers.IO) { loadUnsubscribeUri(key) } ?: return false

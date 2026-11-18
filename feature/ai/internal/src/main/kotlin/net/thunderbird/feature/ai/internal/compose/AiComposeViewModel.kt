@@ -21,6 +21,7 @@ import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Target
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
 import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
 
+@Suppress("TooManyFunctions")
 internal class AiComposeViewModel(
     private val availability: AiFeatureAvailability,
     private val settingsRepository: AiSettingsRepository,
@@ -59,47 +60,83 @@ internal class AiComposeViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnInstructionChange -> updateState { it.copy(instruction = event.instruction) }
-            is Event.OnGenerateClick -> {
-                val instruction = state.value.instruction.trim()
-                if (instruction.isNotEmpty()) request(PendingRequest(instruction, event.target))
-            }
+
+            is Event.OnGenerateClick -> onGenerateClick(event)
+
             is Event.OnQuickReplyClick -> request(PendingRequest(event.quickReply.instruction, event.target))
-            Event.OnEditRequestClick -> {
-                draftJob?.cancel()
-                updateState {
-                    it.copy(
-                        phase = Phase.Input,
-                        draft = "",
-                        errorDetail = null,
-                        previousDrafts = emptyList(),
-                        isLanguagePickerVisible = false,
-                    )
-                }
-            }
+
+            Event.OnEditRequestClick -> onEditRequestClick()
+
+            is Event.OnRefineClick,
+            Event.OnTranslateClick,
+            is Event.OnTranslateLanguageClick,
+            Event.OnTranslateCancel,
+            Event.OnUndoClick,
+            -> onRefineEvent(event)
+
+            Event.OnInsertClick -> onInsertClick()
+
+            Event.OnConsentAccept -> onConsentAccept()
+
+            Event.OnConsentDecline -> onConsentDecline()
+
+            Event.OnDismiss -> onDismiss()
+        }
+    }
+
+    private fun onGenerateClick(event: Event.OnGenerateClick) {
+        val instruction = state.value.instruction.trim()
+        if (instruction.isNotEmpty()) request(PendingRequest(instruction, event.target))
+    }
+
+    private fun onEditRequestClick() {
+        draftJob?.cancel()
+        updateState {
+            it.copy(
+                phase = Phase.Input,
+                draft = "",
+                errorDetail = null,
+                previousDrafts = emptyList(),
+                isLanguagePickerVisible = false,
+            )
+        }
+    }
+
+    /** Changes to a draft that already exists: refine, translate and undo. */
+    private fun onRefineEvent(event: Event) {
+        when (event) {
             is Event.OnRefineClick -> refine(event.refinement.change)
+
             Event.OnTranslateClick -> {
                 if (state.value.canRefine) updateState { it.copy(isLanguagePickerVisible = true) }
             }
+
             is Event.OnTranslateLanguageClick -> {
                 updateState { it.copy(isLanguagePickerVisible = false) }
                 refine("Translate the email into ${event.language.englishName}, keeping its meaning and tone.")
             }
+
             Event.OnTranslateCancel -> updateState { it.copy(isLanguagePickerVisible = false) }
+
             Event.OnUndoClick -> undo()
-            Event.OnInsertClick -> {
-                val draft = state.value.draft.trim()
-                if (state.value.phase == Phase.Done && draft.isNotEmpty()) emitEffect(Effect.Insert(draft))
-            }
-            Event.OnConsentAccept -> onConsentAccept()
-            Event.OnConsentDecline -> {
-                pendingRequest = null
-                updateState { it.copy(isConsentDialogVisible = false) }
-            }
-            Event.OnDismiss -> {
-                draftJob?.cancel()
-                emitEffect(Effect.Dismiss)
-            }
+
+            else -> Unit
         }
+    }
+
+    private fun onInsertClick() {
+        val draft = state.value.draft.trim()
+        if (state.value.phase == Phase.Done && draft.isNotEmpty()) emitEffect(Effect.Insert(draft))
+    }
+
+    private fun onConsentDecline() {
+        pendingRequest = null
+        updateState { it.copy(isConsentDialogVisible = false) }
+    }
+
+    private fun onDismiss() {
+        draftJob?.cancel()
+        emitEffect(Effect.Dismiss)
     }
 
     private fun request(request: PendingRequest) {
@@ -174,7 +211,9 @@ internal class AiComposeViewModel(
             textGenerator.generate(request).collect { result ->
                 when (result) {
                     is AiTextResult.Delta -> updateState { it.copy(draft = it.draft + result.text) }
+
                     AiTextResult.Completed -> updateState { it.copy(phase = Phase.Done) }
+
                     is AiTextResult.Failed -> updateState { state ->
                         if (restoreOnFailure != null) {
                             state.copy(

@@ -84,7 +84,8 @@ object CalendarIntents {
         return try {
             context.startActivity(intent)
             true
-        } catch (e: ActivityNotFoundException) {
+        } catch (expected: ActivityNotFoundException) {
+            // No calendar app installed: the caller shows a message instead.
             false
         }
     }

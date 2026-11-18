@@ -80,14 +80,14 @@ internal class OpenAiCompatibleChatClient(
         }
 
         val source = response.body.source()
+        // Server-sent events: only "data:" lines carry chunks, and the stream ends at "[DONE]" or EOF.
+        val events = generateSequence { source.readUtf8Line() }
+            .filter { it.startsWith(DATA_PREFIX) }
+            .map { it.removePrefix(DATA_PREFIX).trim() }
+            .takeWhile { it != DONE_MARKER }
+
         var receivedText = false
-        while (true) {
-            val line = source.readUtf8Line() ?: break
-            if (!line.startsWith(DATA_PREFIX)) continue
-
-            val data = line.removePrefix(DATA_PREFIX).trim()
-            if (data == DONE_MARKER) break
-
+        for (data in events) {
             val text = try {
                 json.decodeFromString(ChatChunk.serializer(), data).choices.firstOrNull()?.delta?.content
             } catch (_: SerializationException) {

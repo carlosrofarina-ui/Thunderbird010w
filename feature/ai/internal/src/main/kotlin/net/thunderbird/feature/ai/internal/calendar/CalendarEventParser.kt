@@ -6,7 +6,6 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -26,7 +25,10 @@ internal data class ExtractedEvent(
  * the answer can't be understood.
  */
 internal object CalendarEventParser {
-    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+    private val json = Json {
+        ignoreUnknownKeys = true
+        isLenient = true
+    }
 
     fun parse(raw: String, zone: ZoneId = ZoneId.systemDefault()): ExtractedEvent? {
         val obj = jsonObjectIn(raw) ?: return null
@@ -41,40 +43,57 @@ internal object CalendarEventParser {
     }
 
     private fun toEvent(obj: JsonObject, zone: ZoneId): ExtractedEvent? {
-        if (obj.string("found") == "false" || obj["found"]?.jsonPrimitive?.booleanOrNull == false) return null
+        val isFound = obj.text("found") != "false"
+        val title = obj.text("title")
+        val startRaw = obj.text("start")
+        if (!isFound || title == null || startRaw == null) return null
 
-        val title = obj.string("title")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val startRaw = obj.string("start")?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val endRaw = obj.string("end")?.trim()?.takeIf { it.isNotEmpty() }
-        val location = obj.string("location")?.trim()?.takeIf { it.isNotEmpty() }
-
+        val endRaw = obj.text("end")
+        val location = obj.text("location")
         return if ('T' in startRaw) {
-            val start = parseDateTime(startRaw, zone) ?: return null
-            val end = endRaw?.let { parseDateTime(it, zone) }?.takeIf { it.isAfter(start) }
-                ?: start.plusHours(1)
-            ExtractedEvent(title, start, end, isAllDay = false, location = location)
+            timedEvent(title, startRaw, endRaw, location, zone)
         } else {
-            val day = parseDate(startRaw) ?: return null
-            val lastDay = endRaw?.let { parseDate(it.substringBefore('T')) }?.takeIf { !it.isBefore(day) } ?: day
-            ExtractedEvent(
-                title = title,
-                start = day.atStartOfDay(),
-                end = lastDay.plusDays(1).atStartOfDay(),
-                isAllDay = true,
-                location = location,
-            )
+            allDayEvent(title, startRaw, endRaw, location)
         }
     }
 
-    private fun JsonObject.string(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull
-
-    private fun parseDate(value: String): LocalDate? = runCatching { LocalDate.parse(value.take(DATE_LENGTH)) }.getOrNull()
-
-    private fun parseDateTime(value: String, zone: ZoneId): LocalDateTime? {
-        runCatching { return LocalDateTime.parse(value) }
-        runCatching { return OffsetDateTime.parse(value).atZoneSameInstant(zone).toLocalDateTime() }
-        return runCatching { LocalDateTime.parse(value.take(DATE_TIME_LENGTH)) }.getOrNull()
+    private fun timedEvent(
+        title: String,
+        startRaw: String,
+        endRaw: String?,
+        location: String?,
+        zone: ZoneId,
+    ): ExtractedEvent? {
+        val start = parseDateTime(startRaw, zone) ?: return null
+        val end = endRaw?.let { parseDateTime(it, zone) }?.takeIf { it.isAfter(start) }
+            ?: start.plusHours(1)
+        return ExtractedEvent(title, start, end, isAllDay = false, location = location)
     }
+
+    private fun allDayEvent(title: String, startRaw: String, endRaw: String?, location: String?): ExtractedEvent? {
+        val day = parseDate(startRaw) ?: return null
+        val lastDay = endRaw?.let { parseDate(it.substringBefore('T')) }?.takeIf { !it.isBefore(day) } ?: day
+        return ExtractedEvent(
+            title = title,
+            start = day.atStartOfDay(),
+            end = lastDay.plusDays(1).atStartOfDay(),
+            isAllDay = true,
+            location = location,
+        )
+    }
+
+    /** The trimmed text of [key], or `null` when it is missing, `null` or blank. */
+    private fun JsonObject.text(key: String): String? =
+        this[key]?.jsonPrimitive?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun parseDate(value: String): LocalDate? = runCatching {
+        LocalDate.parse(value.take(DATE_LENGTH))
+    }.getOrNull()
+
+    private fun parseDateTime(value: String, zone: ZoneId): LocalDateTime? =
+        runCatching { LocalDateTime.parse(value) }.getOrNull()
+            ?: runCatching { OffsetDateTime.parse(value).atZoneSameInstant(zone).toLocalDateTime() }.getOrNull()
+            ?: runCatching { LocalDateTime.parse(value.take(DATE_TIME_LENGTH)) }.getOrNull()
 
     private const val DATE_LENGTH = 10
     private const val DATE_TIME_LENGTH = 16

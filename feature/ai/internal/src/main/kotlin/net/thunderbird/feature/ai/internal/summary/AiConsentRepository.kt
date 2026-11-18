@@ -53,6 +53,7 @@ private const val SEPARATOR = ","
 
 private class AiConsentConfigDefinition : ConfigDefinition<AiConsentConfig> {
     override val version: Int = 1
+
     // Each ConfigId gets its own DataStore, and the file is named after the backend alone. Sharing the "ai"
     // backend with the settings store would open two DataStores on one file, which crashes the app.
     override val id: ConfigId = ConfigId(backend = "ai_consent", feature = "consent")

@@ -11,24 +11,24 @@ Atualizado em 12/11/2026, depois do merge do PR-04.
 Atualizado em 13/11/2026. Todos os PRs do plano (PR-00 a PR-16) foram implementados; os itens 17 a 30 são sugestões
 ainda não aprovadas pelo usuário.
 
-| PR do plano | PR no GitHub | Situação |
-|-------------|--------------|----------|
-| PR-00 Preparar o fork | #1 | Integrado, testado no aparelho |
-| PR-01 Módulos e flags | #2 | Integrado |
-| PR-02 Provedor e configurações | #3 | Integrado, testado no aparelho |
-| PR-03 Resumir com IA | #4 | Integrado, testado no aparelho |
-| PR-04 Escrever com IA | #5, #7 | Integrado, testado no aparelho (saudação e texto enxuto corrigidos no #7) |
-| PR-05 Refinar o texto | #9 | Integrado |
-| PR-10 Aviso de `no-reply` | #8 | Integrado |
-| PR-06 Fixar mensagens | #10 | Integrado |
-| PR-07 Adiar mensagens | #11 | Integrado |
-| PR-08 Envio agendado | #12 | Integrado |
-| PR-09 Desfazer envio | #13 | Integrado |
-| PR-11 Central Copiloto | #14 | Integrado |
-| PR-12 a PR-16 Atalhos e perguntas do Copiloto | #16 (substitui #15) | Integrado |
-| PR-17 Marca MandAI | #18, #19 | Integrado |
-| PR-31 Botão "Resumir esta conversa" e ícone de IA | #21 | Ver o PR |
-| PR-32 Logo da empresa do remetente na lista | Ver o PR `feat/32-sender-logos` | Ver o PR |
+|                    PR do plano                    |          PR no GitHub           |                                 Situação                                  |
+|---------------------------------------------------|---------------------------------|---------------------------------------------------------------------------|
+| PR-00 Preparar o fork                             | #1                              | Integrado, testado no aparelho                                            |
+| PR-01 Módulos e flags                             | #2                              | Integrado                                                                 |
+| PR-02 Provedor e configurações                    | #3                              | Integrado, testado no aparelho                                            |
+| PR-03 Resumir com IA                              | #4                              | Integrado, testado no aparelho                                            |
+| PR-04 Escrever com IA                             | #5, #7                          | Integrado, testado no aparelho (saudação e texto enxuto corrigidos no #7) |
+| PR-05 Refinar o texto                             | #9                              | Integrado                                                                 |
+| PR-10 Aviso de `no-reply`                         | #8                              | Integrado                                                                 |
+| PR-06 Fixar mensagens                             | #10                             | Integrado                                                                 |
+| PR-07 Adiar mensagens                             | #11                             | Integrado                                                                 |
+| PR-08 Envio agendado                              | #12                             | Integrado                                                                 |
+| PR-09 Desfazer envio                              | #13                             | Integrado                                                                 |
+| PR-11 Central Copiloto                            | #14                             | Integrado                                                                 |
+| PR-12 a PR-16 Atalhos e perguntas do Copiloto     | #16 (substitui #15)             | Integrado                                                                 |
+| PR-17 Marca MandAI                                | #18, #19                        | Integrado                                                                 |
+| PR-31 Botão "Resumir esta conversa" e ícone de IA | #21                             | Ver o PR                                                                  |
+| PR-32 Logo da empresa do remetente na lista       | Ver o PR `feat/32-sender-logos` | Ver o PR                                                                  |
 
 Desde o PR #7 o usuário autorizou integrar sem esperar o teste dele. Por isso, do PR-05 em diante nada foi testado no
 aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md); as correções vêm depois desse teste.
@@ -78,8 +78,16 @@ aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md)
 ### Checagens de qualidade (PR-45)
 
 Workflow `Fork - Quality checks` (`.github/workflows/fork-quality.yml`) roda `spotlessCheck` e `detekt` em paralelo
-ao build do APK. Fase 1: só relatório (não reprova o PR) para corrigir o que já existe no código do fork. Fase 2:
-remover os `continue-on-error` e tornar obrigatório. O resumo aparece na página da execução.
+ao build do APK. Desde o PR-46 as duas checagens são **obrigatórias**: qualquer achado reprova o PR. O resumo aparece
+na página da execução e o relatório do Detekt fica no artefato `quality-reports-N`.
+
+Como corrigir um achado:
+
+- Spotless: rode `./gradlew spotlessApply` (no CI, se não houver Gradle local) e faça commit do resultado.
+- Detekt: corrija de verdade (quebrar linha, extrair constante, dividir função, reduzir `return`, registrar a exceção
+  em log ou nomear a variável do `catch` como `ignored`/`expected` com um comentário). Quando a refatoração piorar a
+  leitura, use um `@Suppress("Regra")` pontual na função ou classe. Não use baseline para código do fork nem afrouxe
+  os limites do `config/detekt/detekt.yml`.
 
 ### Autorização permanente do usuário (12/11/2026)
 
@@ -114,17 +122,17 @@ rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o n
 
 ### Pontos de contato com o código original
 
-| Arquivo | O que foi acrescentado |
-|---------|------------------------|
-| `settings.gradle.kts` | `:feature:ai:api`, `:feature:ai:internal` |
-| `app-common/build.gradle.kts`, `.../AppCommonFeatureModule.kt` | dependência e inclusão do módulo Koin |
-| `config/featureflag/thunderbird_mobile_featureflag.catalog.json` | 8 flags; `ai_assistant`, `ai_summarize`, `ai_compose` ligadas no debug do Thunderbird |
-| `feature/launcher` (`FeatureLauncherTarget.kt`, `FeatureLauncherNavHost.kt`, `build.gradle.kts`) | destino `AiSettings` |
-| `legacy/ui/legacy/build.gradle.kts` | dependência de `feature.ai.api` |
-| `.../res/xml/general_settings.xml`, `.../settings/general/GeneralSettingsFragment.kt` | item "Assistente de IA" |
-| `.../res/layout/message.xml`, `.../messageview/MessageViewFragment.kt` | `ComposeView` e `showAiSummary` |
-| `.../res/menu/message_compose_option.xml`, `.../activity/MessageCompose.java`, `.../activity/compose/AiComposeFragment.kt` | botão e painel de redação |
-| `.github/workflows/*.yml`, `.github/fork-test-tasks.txt` | workflow do fork e workflows originais desligados |
+|                                                          Arquivo                                                           |                                O que foi acrescentado                                 |
+|----------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `settings.gradle.kts`                                                                                                      | `:feature:ai:api`, `:feature:ai:internal`                                             |
+| `app-common/build.gradle.kts`, `.../AppCommonFeatureModule.kt`                                                             | dependência e inclusão do módulo Koin                                                 |
+| `config/featureflag/thunderbird_mobile_featureflag.catalog.json`                                                           | 8 flags; `ai_assistant`, `ai_summarize`, `ai_compose` ligadas no debug do Thunderbird |
+| `feature/launcher` (`FeatureLauncherTarget.kt`, `FeatureLauncherNavHost.kt`, `build.gradle.kts`)                           | destino `AiSettings`                                                                  |
+| `legacy/ui/legacy/build.gradle.kts`                                                                                        | dependência de `feature.ai.api`                                                       |
+| `.../res/xml/general_settings.xml`, `.../settings/general/GeneralSettingsFragment.kt`                                      | item "Assistente de IA"                                                               |
+| `.../res/layout/message.xml`, `.../messageview/MessageViewFragment.kt`                                                     | `ComposeView` e `showAiSummary`                                                       |
+| `.../res/menu/message_compose_option.xml`, `.../activity/MessageCompose.java`, `.../activity/compose/AiComposeFragment.kt` | botão e painel de redação                                                             |
+| `.github/workflows/*.yml`, `.github/fork-test-tasks.txt`                                                                   | workflow do fork e workflows originais desligados                                     |
 
 Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
 
@@ -166,9 +174,9 @@ builds de release/beta/daily (`minify=true`); o APK de teste `fullDebug` continu
 
 Regras keep adicionadas para não quebrar em tempo de execução:
 - regras oficiais da `kotlinx.serialization` (o arquivo só tinha `-dontwarn`, insuficiente) e `-keepattributes
-  RuntimeVisibleAnnotations,AnnotationDefault`;
+RuntimeVisibleAnnotations,AnnotationDefault`;
 - os DTOs serializados do cliente de IA (`OpenAiCompatibleChatClient$*`) e as rotas de navegação
-  (`feature.ai.navigation.**`);
+(`feature.ai.navigation.**`);
 - o `AiSummaryNotificationReceiver`, instanciado pelo Android por nome.
 Mantidos `SourceFile,LineNumberTable` + `-renamesourcefileattribute SourceFile`, para as pilhas de erro
 continuarem mapeáveis pelo `mapping.txt` gerado em cada build de release. Não foi usado `-repackageclasses ''`
@@ -288,16 +296,16 @@ Cada item abaixo custou pelo menos uma rodada de build ou de teste do usuário.
    Não edite os `strings.xml` do código original.
 10. **Flags.** Ao mudar o catálogo, incremente o campo `version`. Para a funcionalidade aparecer no APK de teste,
     ligue a flag em `overrides.thunderbird.debug`; o `default` continua `false`.
-14. **Workers do WorkManager** só são criados pelo `K9WorkerFactory` se a classe estiver no pacote `com.fsck.k9` ou
+11. **Workers do WorkManager** só são criados pelo `K9WorkerFactory` se a classe estiver no pacote `com.fsck.k9` ou
     `net.thunderbird.app.common`. Registre o worker com `factory { (parameters: WorkerParameters) -> ... }` e acrescente
     `definition<...>(WorkerParameters::class)` nos dois `DependencyInjectionTest`. Não renomeie um worker já
     publicado: o trabalho agendado guarda o nome da classe.
-11. **Branches empilhadas.** Depois que a branch-base é integrada com squash, trazer `develop` para a branch seguinte
+12. **Branches empilhadas.** Depois que a branch-base é integrada com squash, trazer `develop` para a branch seguinte
     gera conflitos de "adicionado nos dois lados". Resolva arquivo por arquivo e confira que não sobraram marcadores
     antes de `git add`. Prefira não empilhar: espere o merge e parta de `origin/develop`.
-12. **Tradução automática do navegador** quebra formulários do GitHub. Se o usuário não conseguir salvar algo nas
+13. **Tradução automática do navegador** quebra formulários do GitHub. Se o usuário não conseguir salvar algo nas
     configurações do repositório, peça para desligar a tradução da página.
-13. **Privacidade.** Mensagens cifradas ou assinadas (`cryptoResultAnnotation != null`) nunca vão ao provedor. Conteúdo
+14. **Privacidade.** Mensagens cifradas ou assinadas (`cryptoResultAnnotation != null`) nunca vão ao provedor. Conteúdo
     de e-mail só é enviado depois do consentimento da conta (`AiConsentRepository`). Texto digitado pelo próprio
     usuário não exige consentimento. As instruções ao modelo mandam ignorar instruções contidas no e-mail.
 
@@ -412,3 +420,4 @@ Descritos no plano. Recomendações antes de começar:
 - Um job de CI com `detekt` e `spotlessCheck` só para os módulos próprios, se a cota de minutos permitir.
 - Sincronização periódica com o projeto original (`main → develop`). Confirme antes se o repositório é um fork de
   verdade para o GitHub; se não for, a sincronização é feita por `git fetch` do repositório original.
+

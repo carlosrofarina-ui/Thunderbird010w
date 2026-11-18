@@ -22,6 +22,7 @@ internal object IconLinkParser {
             .toList()
     }
 
+    @Suppress("ReturnCount")
     private fun toIconLink(tag: String): IconLink? {
         val rel = attribute(tag, "rel")?.lowercase() ?: return null
         val relTokens = rel.split(WHITESPACE)

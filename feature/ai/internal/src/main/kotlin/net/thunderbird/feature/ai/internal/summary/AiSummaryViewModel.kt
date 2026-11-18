@@ -55,11 +55,14 @@ internal class AiSummaryViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnSummarizeClick -> onSummarizeClick(event)
+
             Event.OnConsentAccept -> onConsentAccept()
+
             Event.OnConsentDecline -> {
                 pendingRequest = null
                 updateState { it.copy(isConsentDialogVisible = false) }
             }
+
             Event.OnCloseClick -> {
                 summaryJob?.cancel()
                 updateState { it.copy(phase = Phase.Idle, summary = "", errorDetail = null) }
