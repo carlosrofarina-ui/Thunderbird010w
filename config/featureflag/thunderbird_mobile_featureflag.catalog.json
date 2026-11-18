@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-16.1",
+  "version": "2026-11-18.2",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -148,6 +148,11 @@
       "key": "ai_calendar_event",
       "default": false,
       "description": "Lets the AI find a date in a message and open the calendar app pre-filled to add it."
+    },
+    {
+      "key": "reply_templates",
+      "default": false,
+      "description": "Lets the user insert reusable reply templates in the composer."
     }
   ],
   "overrides": {
@@ -170,7 +175,8 @@
         "notification_ai_summary": true,
         "inbox_push_default": true,
         "startup_permissions": true,
-        "ai_calendar_event": true
+        "ai_calendar_event": true,
+        "reply_templates": true
       },
       "daily": {
         "display_in_app_notifications": true,

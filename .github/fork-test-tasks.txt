@@ -12,3 +12,4 @@
 :feature:navigation:drawer:dropdown:testDebugUnitTest --tests *DrawerFolderPolishTest
 :legacy:core:testDebugUnitTest --tests *SingleMessageNotificationCreatorTest
 :mail:common:test --tests *CharsetSupportTest
+:feature:mail:message:replytemplate:internal:testDebugUnitTest

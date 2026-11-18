@@ -183,6 +183,14 @@ dia inteiro, sem fim vira 1 h) e abre o app de agenda com `Intent.ACTION_INSERT`
 agenda: o MandAI não pede permissão de calendário e o usuário escolhe a agenda lá. Usa o mesmo consentimento por conta
 do resumo. Próximo passo planejado: convites `.ics` anexados (aceitar/recusar).
 
+### Modelos de resposta (PR-47)
+
+Flag `reply_templates`. Módulo `feature/mail/message/replytemplate/{api,internal}`: `ReplyTemplateStore` guarda a
+lista de modelos {id, título, texto} em JSON num ConfigStore com backend próprio `message_reply_templates`. Na primeira
+leitura grava 3 modelos padrão em pt-BR; se o usuário apagar todos, eles não voltam (`isSeeded`). Na redação, o item
+"Modelos de resposta" do menu ⋮ (`MessageCompose` + `ReplyTemplateDialogs`) insere o texto no cursor e permite criar,
+editar e excluir modelos. Leitura e escrita bloqueiam (`runBlocking`), como no alfinete; os dados são pequenos.
+
 ### AssistAI (PR-34)
 
 A central "Copiloto" passou a se chamar **AssistAI** (strings `ai_copilot_action` e `ai_internal_copilot_title`). O
