@@ -1,0 +1,78 @@
+---
+name: Fork - Quality checks
+
+# Runs the upstream quality gates (Spotless formatting and Detekt static analysis) on the fork, in parallel with the
+# APK build. Phase 1: report only (the steps don't fail the check) so existing findings in the fork's code can be
+# fixed first; phase 2 removes `continue-on-error` and makes them blocking.
+
+on:
+  pull_request:
+    branches:
+      - develop
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality - Spotless and Detekt
+    if: ${{ github.repository != 'thunderbird/thunderbird-android' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Gradle environment
+        uses: ./.github/actions/setup-gradle
+
+      - name: Fit Gradle memory to the runner
+        run: |
+          mem_gb="$(awk '/MemTotal/ { printf "%d", $2 / 1048576 }' /proc/meminfo)"
+          heap_gb=$(( mem_gb * 55 / 100 ))
+          if [ "$heap_gb" -lt 3 ]; then heap_gb=3; fi
+          if [ "$heap_gb" -gt 10 ]; then heap_gb=10; fi
+          sed -i \
+            -e "s/-Xmx10g/-Xmx${heap_gb}g/" \
+            -e "s/-XX:MaxMetaspaceSize=4g/-XX:MaxMetaspaceSize=1g/" \
+            "$HOME/.gradle/gradle.properties"
+
+      - name: Spotless (formatting)
+        id: spotless
+        continue-on-error: true
+        run: ./gradlew spotlessCheck --continue
+
+      - name: Detekt (static analysis)
+        id: detekt
+        continue-on-error: true
+        run: ./gradlew detekt --continue
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Quality checks (report only)"
+            echo "- Spotless: ${{ steps.spotless.outcome }}"
+            echo "- Detekt: ${{ steps.detekt.outcome }}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quality-reports-${{ github.run_number }}
+          path: |
+            **/build/reports/detekt/**
+          if-no-files-found: ignore
+          retention-days: 2

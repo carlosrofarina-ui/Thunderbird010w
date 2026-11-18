@@ -71,6 +71,12 @@ aparelho. O roteiro único está em [`roteiro-de-teste.md`](roteiro-de-teste.md)
   push, e lembre que PRs que só mudam `.md` não disparam o workflow.
 - Os APKs ficam guardados por 2 dias.
 
+### Checagens de qualidade (PR-45)
+
+Workflow `Fork - Quality checks` (`.github/workflows/fork-quality.yml`) roda `spotlessCheck` e `detekt` em paralelo
+ao build do APK. Fase 1: só relatório (não reprova o PR) para corrigir o que já existe no código do fork. Fase 2:
+remover os `continue-on-error` e tornar obrigatório. O resumo aparece na página da execução.
+
 ### Autorização permanente do usuário (12/11/2026)
 
 O usuário autorizou seguir implementando os PRs do plano **sem esperar o teste dele**: com o build verde, faça o
