@@ -179,10 +179,10 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
   const recipientCounter = new QuotaWindow(recipientsPerHour, HOUR_MS, now);
   const uploadSlots = new Semaphore(2, 8);
   /** Resultado dos envios por usuário + clientId ("pending" enquanto envia). */
-  const sentResults = new Map<string, "pending" | { result: unknown; expires: number }>();
+  const sentResults = new Map<string, { pending: true; expires: number } | { pending?: false; result: unknown; expires: number }>();
   const pruneSentResults = () => {
     const t = now();
-    for (const [k, v] of sentResults) if (v !== "pending" && v.expires <= t) sentResults.delete(k);
+    for (const [k, v] of sentResults) if (v.expires <= t) sentResults.delete(k);
   };
   const uploads = options.uploads ?? new UploadStore(options.now);
   app.addHook("onClose", async () => uploads.close());
@@ -548,10 +548,10 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
       const idemKey = v.clientId ? `${uid}:${v.clientId}` : null;
       if (idemKey) {
         const previous = sentResults.get(idemKey);
-        if (previous === "pending") {
+        if (previous?.pending) {
           return reply.code(409).send({ error: "envio_em_andamento", message: "Esta mensagem já está sendo enviada." });
         }
-        if (previous) return previous.result;
+        if (previous) return (previous as { result: unknown }).result;
       }
 
       const files = uploads.resolve(uid, v.uploads);
@@ -569,8 +569,9 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
             "Tente de novo mais tarde.",
         });
       }
-      if (idemKey) sentResults.set(idemKey, "pending");
+      if (idemKey) sentResults.set(idemKey, { pending: true, expires: now() + HOUR_MS });
       let delivered = false;
+      let sentMessageId: string | null = null;
       try {
         // 2 conexões: IMAP (original, Enviados) + SMTP (envio).
         const response = await withSlots(req, reply, 2, () =>
@@ -604,15 +605,24 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
             const built = await buildMessage(buildMailOptions(account, v, { inReplyTo, references, attachments, messageId }));
             await sendRaw(account, built, mail);
             delivered = true;
+            sentMessageId = built.messageId;
             const sent = await afterSend(client, account, built, v);
             for (const f of files) await uploads.remove(uid, f.id);
             return { ok: true as const, messageId: built.messageId, sent };
           }),
         );
-        if (delivered && idemKey) sentResults.set(idemKey, { result: response, expires: now() + IDEMPOTENCY_TTL_MS });
+        if (delivered && idemKey && !reply.sent) sentResults.set(idemKey, { result: response, expires: now() + IDEMPOTENCY_TTL_MS });
         return response;
       } finally {
-        if (!delivered) {
+        if (delivered) {
+          // Enviada, mas algo falhou depois (ex.: IMAP): não deixa o clientId preso em "pending".
+          if (idemKey && sentResults.get(idemKey)?.pending) {
+            sentResults.set(idemKey, {
+              result: { ok: true, messageId: sentMessageId, sent: { saved: false, folder: null, byServer: false } },
+              expires: now() + IDEMPOTENCY_TTL_MS,
+            });
+          }
+        } else {
           // Não chegou a ser enviada: devolve a cota e libera o clientId para tentar de novo.
           sendQuota.refund();
           recipientQuota.refund();

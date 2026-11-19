@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp, CSRF_HEADER, SESSION_COOKIE } from "../src/app.js";
 import { AuthService } from "../src/auth.js";
 import { loadConfig } from "../src/config.js";
+import { UploadStore } from "../src/mail/uploads.js";
 import { buildMessage, buildMailOptions, removeDraft, saveDraft } from "../src/mail/compose.js";
 import { openDatabase, type Db } from "../src/db.js";
 
@@ -322,6 +323,45 @@ describe.skipIf(!HOST)("escrita e envio com GreenMail", () => {
     expect(got).toHaveLength(1);
     const sent = (await fetchAll(SENDER, SENDER_PASSWORD, "Sent")).filter((m) => m.mail.subject === "Idempotente");
     expect(sent).toHaveLength(1);
+  });
+
+  it("falha depois do envio não deixa o clientId preso em andamento", async () => {
+    const store = new UploadStore();
+    store.remove = async () => {
+      throw new Error("falha depois do envio");
+    };
+    const config = loadConfig({
+      MANDAI_SECRET: "s".repeat(40),
+      MANDAI_CLIENT_DIR: "/nao/existe",
+      MANDAI_ALLOW_PRIVATE_MAIL_HOSTS: "true",
+      MANDAI_ALLOW_INSECURE_MAIL: "true",
+      MANDAI_EXTRA_MAIL_PORTS: `${IMAP_PORT},${SMTP_PORT}`,
+    });
+    const app2 = await buildApp({ config, db, auth: new AuthService(db, config.sessionTtlHours), uploads: store, mail: { connectionTimeoutMs: 5000, socketTimeoutMs: 10_000 } });
+    try {
+      const up = await app2.inject({
+        method: "POST",
+        url: "/api/uploads",
+        cookies: { [SESSION_COOKIE]: cookie },
+        headers: { [CSRF_HEADER]: csrf, "content-type": "application/octet-stream", "x-filename": "a.txt" },
+        payload: Buffer.from("abc"),
+      });
+      expect(up.statusCode).toBe(201);
+      const send = () =>
+        app2.inject({
+          method: "POST",
+          url: `/api/accounts/${accountId}/send`,
+          cookies: { [SESSION_COOKIE]: cookie },
+          headers: { [CSRF_HEADER]: csrf },
+          payload: { to: RECIPIENT, subject: "Falha tardia", text: "x", uploads: [up.json().upload.id], clientId: "fedcba9876543210fedcba9876543210" },
+        });
+      expect((await send()).statusCode).toBeGreaterThanOrEqual(500);
+      const again = await send();
+      expect(again.statusCode).toBe(200);
+      expect(again.json()).toMatchObject({ ok: true, sent: { saved: false } });
+    } finally {
+      await app2.close();
+    }
   });
 
   it("destinatário inválido não chega ao SMTP", async () => {
