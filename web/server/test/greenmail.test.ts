@@ -175,6 +175,32 @@ describe.skipIf(!HOST)("integração com GreenMail", () => {
     expect(second.messages[1].from).toEqual({ name: "João Gonçalves", address: "joao@exemplo.com.br" });
   });
 
+  it("cursor no início devolve lista vazia com o total certo (com e sem busca)", async () => {
+    const plain = (await call("GET", `/api/accounts/${accountId}/messages?before=1`)).json();
+    expect(plain).toMatchObject({ total: 5, nextBefore: null, messages: [] });
+    const search = (await call("GET", `/api/accounts/${accountId}/messages?before=1&q=joao@exemplo.com.br`)).json();
+    expect(search).toMatchObject({ total: 3, nextBefore: null, messages: [] });
+  });
+
+  it("sem ESEARCH, a paginação por busca binária dá o mesmo resultado", async () => {
+    const imapAccount = { username: USER, password: USER_PASSWORD, imap: { host: HOST!, port: IMAP_PORT, security: "none" as const } };
+    const opts = { allowPrivateHosts: true, resolver: async () => [HOST!], ...DEFAULT_TIMEOUTS };
+    const pages: string[][] = [];
+    let before: number | undefined;
+    do {
+      const page = await withImap(imapAccount, opts, (client) =>
+        listMessages(client, { folder: "INBOX", pageSize: 2, query: "", before, forceBinarySearch: true }),
+      );
+      pages.push(subjects(page));
+      before = page.nextBefore ?? undefined;
+    } while (before !== undefined);
+    expect(pages).toEqual([
+      ["Cotação de preços", "Atenção: boleto"],
+      ["Promoção imperdível", "Relatório mensal"],
+      ["Reunião amanhã — pauta de ação"],
+    ]);
+  });
+
   it("UIDVALIDITY diferente devolve 409 (pasta mudou)", async () => {
     const res = await call("GET", `/api/accounts/${accountId}/messages?before=99&uidValidity=1`);
     expect(res.statusCode).toBe(409);

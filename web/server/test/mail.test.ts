@@ -81,6 +81,12 @@ describe("proteção contra SSRF", () => {
     );
     expect(r.addresses).toEqual(["142.250.0.1", "142.250.0.2", "2607:f8b0:4004:800::200e"]);
   });
+
+  it("tenta no máximo 3 IPs", async () => {
+    const many = Array.from({ length: 20 }, (_, i) => `142.250.0.${i + 1}`);
+    const r = await resolveMailHost("imap.exemplo.com", false, async () => many);
+    expect(r.addresses).toEqual(["142.250.0.1", "142.250.0.2", "142.250.0.3"]);
+  });
 });
 
 describe("limites de conexão", () => {
@@ -355,7 +361,7 @@ describe("API de contas", () => {
     expect(ok.statusCode).toBe(200);
   });
 
-  it("limita testes de conexão por sessão (10/min)", async () => {
+  it("limita testes de conexão por usuário (10/min), mesmo abrindo outra sessão", async () => {
     for (let i = 0; i < 10; i++) {
       expect((await call("POST", "/api/accounts/test", sampleInput())).statusCode).toBe(200);
     }
@@ -363,6 +369,16 @@ describe("API de contas", () => {
     expect(blocked.statusCode).toBe(429);
     expect(blocked.json().error).toBe("muitos_testes");
     expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+
+    const other = await app.inject({ method: "POST", url: "/api/login", payload: { username: "admin", password: PASSWORD } });
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/accounts/test",
+      payload: sampleInput(),
+      cookies: { [SESSION_COOKIE]: other.cookies.find((c) => c.name === SESSION_COOKIE)!.value },
+      headers: { [CSRF_HEADER]: other.json().csrfToken },
+    });
+    expect(res.statusCode).toBe(429);
   });
 });
 

@@ -271,6 +271,8 @@ export interface ListOptions {
   uidValidity?: string;
   /** Limite de resultados de busca considerados (padrão MAX_SEARCH_RESULTS). */
   maxSearchResults?: number;
+  /** Ignora ESEARCH e usa a busca binária (para testar o caminho sem a extensão). */
+  forceBinarySearch?: boolean;
 }
 
 /** Máximo de resultados de busca considerados (os mais recentes). */
@@ -290,42 +292,64 @@ export async function listMessages(client: ImapFlow, opts: ListOptions): Promise
     const uidValidity = String(mailbox.uidValidity);
     if (opts.uidValidity !== undefined && opts.uidValidity !== uidValidity) throw new FolderChangedError();
 
-    let truncated = false;
-    let candidates: number[];
+    const fetchQuery = { uid: true, envelope: true, flags: true, bodyStructure: true, size: true } as const;
+    let fetched: FetchMessageObject[] = [];
     let total: number;
-    const range = opts.before !== undefined ? `1:${opts.before - 1}` : undefined;
-    if (opts.before !== undefined && opts.before <= 1) {
-      candidates = [];
-      total = opts.query ? 0 : mailbox.exists;
-    } else if (opts.query) {
+    let truncated = false;
+    let hasMore: boolean;
+
+    if (opts.query) {
       const found = (await client.search({ or: [{ subject: opts.query }, { from: opts.query }] }, { uid: true })) || [];
       const newest = [...found].sort((a, b) => b - a);
       const max = opts.maxSearchResults ?? MAX_SEARCH_RESULTS;
       truncated = newest.length > max;
       const considered = newest.slice(0, max);
       total = considered.length;
-      candidates = opts.before !== undefined ? considered.filter((u) => u < opts.before!) : considered;
+      const candidates = opts.before !== undefined ? considered.filter((u) => u < opts.before!) : considered;
+      const pageUids = candidates.slice(0, opts.pageSize);
+      if (pageUids.length > 0) fetched = await client.fetchAll(pageUids.join(","), fetchQuery, { uid: true });
+      hasMore = candidates.length > opts.pageSize;
     } else {
+      // Sem busca: as mensagens com UID < cursor ocupam as sequências 1..older (UIDs crescem com a sequência).
+      // Só é preciso saber quantas são; depois busca exatamente a janela da página, sem listar todos os UIDs.
       total = mailbox.exists;
-      const found = (await client.search(range ? { uid: range } : { all: true }, { uid: true })) || [];
-      candidates = [...found].sort((a, b) => b - a);
+      const older = opts.before === undefined ? total : await countOlderThan(client, opts.before, total, opts.forceBinarySearch);
+      const start = Math.max(1, older - opts.pageSize + 1);
+      if (older >= 1) fetched = await client.fetchAll(`${start}:${older}`, fetchQuery);
+      hasMore = start > 1;
     }
 
-    const pageUids = candidates.slice(0, opts.pageSize);
-    let fetched: FetchMessageObject[] = [];
-    if (pageUids.length > 0) {
-      fetched = await client.fetchAll(
-        pageUids.join(","),
-        { uid: true, envelope: true, flags: true, bodyStructure: true, size: true },
-        { uid: true },
-      );
-    }
     const messages = fetched.map(toSummary).sort((a, b) => b.uid - a.uid);
-    const nextBefore = candidates.length > opts.pageSize ? pageUids[pageUids.length - 1] : null;
+    const nextBefore = hasMore && messages.length > 0 ? messages[messages.length - 1].uid : null;
     return { total, uidValidity, nextBefore, truncated, messages };
   } finally {
     lock.release();
   }
+}
+
+/**
+ * Quantas mensagens da pasta têm UID menor que `before`.
+ * Com ESEARCH (RFC 4731) é um comando só (RETURN COUNT). Sem ele, busca binária pelas sequências,
+ * lendo só o UID de uma mensagem por passo (~log2(n) comandos curtos), em vez de listar todos os UIDs.
+ */
+async function countOlderThan(client: ImapFlow, before: number, exists: number, forceBinary = false): Promise<number> {
+  if (before <= 1 || exists === 0) return 0;
+  if (!forceBinary && client.capabilities.has("ESEARCH")) {
+    const result = await client.search({ uid: `1:${before - 1}` }, { uid: true, returnOptions: ["COUNT"] });
+    if (result && typeof result === "object" && !Array.isArray(result) && typeof result.count === "number") {
+      return result.count;
+    }
+  }
+  // Maior sequência cujo UID é < before.
+  let lo = 0;
+  let hi = exists;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const msg = await client.fetchOne(String(mid), { uid: true });
+    if (msg && msg.uid < before) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
 }
 
 function toSummary(m: FetchMessageObject): MessageSummary {

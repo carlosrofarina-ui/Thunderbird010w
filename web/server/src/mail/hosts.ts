@@ -82,6 +82,8 @@ export class HostNotFoundError extends Error {
   }
 }
 
+export const MAX_ADDRESSES = 3;
+
 export interface ResolvedHost {
   /** Endereços IP verificados, em ordem de tentativa (IPv4 primeiro). */
   addresses: string[];
@@ -105,7 +107,8 @@ export async function resolveMailHost(host: string, allowPrivate: boolean, resol
   if (!allowPrivate && addresses.some(isPrivateAddress)) throw new HostNotAllowedError();
   const unique = [...new Set(addresses)];
   const ordered = [...unique.filter((a) => isIP(a) === 4), ...unique.filter((a) => isIP(a) === 6)];
-  return { addresses: ordered, servername: host };
+  // No máximo 3 tentativas por nome: um DNS com dezenas de IPs não vira varredura de rede.
+  return { addresses: ordered.slice(0, MAX_ADDRESSES), servername: host };
 }
 
 const HOSTNAME_RE = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;

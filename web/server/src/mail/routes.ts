@@ -136,7 +136,8 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
     // Testa os dados do formulário antes de salvar. Na edição, senha vazia + id = usa a senha guardada,
     // desde que o destino (usuário, servidores, portas, segurança) seja o mesmo já salvo.
     scope.post("/api/accounts/test", async (req, reply) => {
-      const wait = testCounter.hit(req.session!.csrfToken);
+      // Por usuário (não por sessão): abrir várias sessões não multiplica o limite.
+      const wait = testCounter.hit(`user:${userId(req)}`);
       if (wait > 0) {
         reply.header("Retry-After", String(wait));
         return reply.code(429).send({
