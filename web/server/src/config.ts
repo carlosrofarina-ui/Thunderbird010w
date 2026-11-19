@@ -12,6 +12,8 @@ export interface Config {
   trustedProxies: string[];
   clientDir: string;
   sessionTtlHours: number;
+  /** Permite contas de e-mail em hosts privados/loopback e sem TLS (só testes com GreenMail). */
+  allowPrivateMailHosts: boolean;
 }
 
 const MIN_SECRET_LENGTH = 32;
@@ -47,6 +49,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustedProxies: parseProxyList(env.MANDAI_TRUSTED_PROXY),
     clientDir: env.MANDAI_CLIENT_DIR ?? new URL("../client", import.meta.url).pathname,
     sessionTtlHours,
+    allowPrivateMailHosts: env.MANDAI_ALLOW_PRIVATE_MAIL_HOSTS === "true",
   };
 }
 

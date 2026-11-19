@@ -4,6 +4,11 @@ import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest }
 import { existsSync } from "node:fs";
 import { AuthService, safeEqual, type Session } from "./auth.js";
 import type { Config } from "./config.js";
+import { SecretBox } from "./crypto.js";
+import { AccountStore } from "./mail/accounts.js";
+import { DEFAULT_TIMEOUTS, type MailOptions } from "./mail/client.js";
+import { defaultResolver } from "./mail/hosts.js";
+import { registerMailRoutes } from "./mail/routes.js";
 import type { Db } from "./db.js";
 import { LoginRateLimiter } from "./rateLimit.js";
 
@@ -28,6 +33,8 @@ export interface AppDeps {
   logger?: boolean;
   /** Espera usada no atraso progressivo por usuário (substituível nos testes). */
   sleep?: (ms: number) => Promise<void>;
+  /** Opções de IMAP/SMTP (substituíveis nos testes, ex.: resolvedor DNS falso). */
+  mail?: Partial<MailOptions>;
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -82,6 +89,14 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
         return reply.code(403).send({ error: "csrf_invalido" });
       }
     }
+  });
+
+  const accounts = new AccountStore(db, new SecretBox(config.secret));
+  registerMailRoutes(app, accounts, {
+    allowPrivateHosts: config.allowPrivateMailHosts,
+    resolver: defaultResolver,
+    ...DEFAULT_TIMEOUTS,
+    ...deps.mail,
   });
 
   app.get("/api/health", async () => ({ status: "ok" }));

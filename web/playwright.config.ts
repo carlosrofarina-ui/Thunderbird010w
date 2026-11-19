@@ -6,6 +6,8 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 30_000,
   retries: 0,
+  // Um servidor e um banco compartilhados: os arquivos rodam em ordem (login.spec antes de mail.spec).
+  workers: 1,
   reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
@@ -26,6 +28,8 @@ export default defineConfig({
       MANDAI_ADMIN_USER: "admin",
       MANDAI_ADMIN_PASSWORD: "senha-e2e-1234",
       MANDAI_DATA_DIR: ".e2e-data",
+      // Só no teste: o GreenMail roda em 127.0.0.1 e sem TLS.
+      MANDAI_ALLOW_PRIVATE_MAIL_HOSTS: "true",
     },
   },
 });

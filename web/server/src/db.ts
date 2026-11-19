@@ -21,6 +21,24 @@ const MIGRATIONS: string[] = [
      expires_at INTEGER NOT NULL
    );
    CREATE INDEX sessions_expires ON sessions(expires_at);`,
+  // W3: contas de e-mail IMAP/SMTP. A senha fica cifrada (SecretBox, com o id da conta como AAD).
+  `CREATE TABLE mail_accounts (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+     label TEXT NOT NULL,
+     email TEXT NOT NULL,
+     imap_host TEXT NOT NULL,
+     imap_port INTEGER NOT NULL,
+     imap_security TEXT NOT NULL,
+     smtp_host TEXT NOT NULL,
+     smtp_port INTEGER NOT NULL,
+     smtp_security TEXT NOT NULL,
+     username TEXT NOT NULL,
+     password_enc TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   );
+   CREATE INDEX mail_accounts_user ON mail_accounts(user_id);`,
 ];
 
 export function openDatabase(dataDir: string | ":memory:"): Db {
