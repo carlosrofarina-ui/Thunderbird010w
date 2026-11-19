@@ -17,8 +17,10 @@ import {
   type MailAccount,
   type MailPreset,
   type MessagePage,
+  type MessageRef,
   type Security,
 } from "./api";
+import { Reader } from "./Reader";
 
 const EMPTY_FORM: AccountForm = {
   label: "",
@@ -350,6 +352,7 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
   const [reloads, setReloads] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [open, setOpen] = useState<MessageRef | null>(null);
 
   // Resultados guardados com a chave do pedido: o que não bate com a chave atual está "carregando".
   const [folderResult, setFolderResult] = useState<{ key: number; folders?: Folder[]; error?: string } | null>(null);
@@ -411,10 +414,36 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
     setAccountId(nextAccount);
     setFolder(nextFolder);
     setNotice(null);
+    setOpen(null);
+  }
+
+  /** Atualiza uma linha da lista sem recarregar (lida/estrela). */
+  function patchMessage(uid: number, flags: { seen?: boolean; flagged?: boolean }) {
+    setListResult((cur) =>
+      cur?.data
+        ? {
+            ...cur,
+            data: { ...cur.data, messages: cur.data.messages.map((m) => (m.uid === uid ? { ...m, ...flags } : m)) },
+          }
+        : cur,
+    );
+  }
+
+  function removeMessage(uid: number, message: string) {
+    setOpen(null);
+    setNotice(message);
+    setListResult((cur) =>
+      cur?.data
+        ? {
+            ...cur,
+            data: { ...cur.data, total: Math.max(0, cur.data.total - 1), messages: cur.data.messages.filter((m) => m.uid !== uid) },
+          }
+        : cur,
+    );
   }
 
   return (
-    <div className="mail">
+    <div className={`mail ${open ? "reading" : ""}`}>
       <aside className="sidebar">
         <select
           aria-label="Conta"
@@ -488,16 +517,25 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
 
         <ul className="messages" aria-busy={loading}>
           {data?.messages.map((m) => (
-            <li key={m.uid} className={`message ${m.seen ? "" : "unread"}`}>
-              <span className="from">{m.from ? m.from.name || m.from.address : "(sem remetente)"}</span>
-              <span className="subject">
-                {m.flagged && <span title="Com estrela">★ </span>}
-                {m.subject || "(sem assunto)"}
-              </span>
-              <span className="meta">
-                {m.hasAttachments && <span title="Tem anexo">📎 </span>}
-                {formatDate(m.date)}
-              </span>
+            <li key={m.uid}>
+              <button
+                className={`message ${m.seen ? "" : "unread"} ${open?.uid === m.uid ? "selected" : ""}`}
+                aria-current={open?.uid === m.uid ? "true" : undefined}
+                onClick={() => {
+                  setNotice(null);
+                  setOpen({ accountId, folder, uid: m.uid, uidValidity: data.uidValidity });
+                }}
+              >
+                <span className="from">{m.from ? m.from.name || m.from.address : "(sem remetente)"}</span>
+                <span className="subject">
+                  {m.flagged && <span title="Com estrela">★ </span>}
+                  {m.subject || "(sem assunto)"}
+                </span>
+                <span className="meta">
+                  {m.hasAttachments && <span title="Tem anexo">📎 </span>}
+                  {formatDate(m.date)}
+                </span>
+              </button>
             </li>
           ))}
         </ul>
@@ -515,6 +553,21 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
           </div>
         )}
       </section>
+
+      {open && (
+        <Reader
+          key={`${open.accountId}|${open.folder}|${open.uid}`}
+          messageRef={open}
+          onClose={() => setOpen(null)}
+          onFlags={patchMessage}
+          onRemoved={removeMessage}
+          onFolderChanged={() => {
+            setOpen(null);
+            setNotice("A pasta mudou no servidor. A lista foi recarregada.");
+            setReloads((n) => n + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

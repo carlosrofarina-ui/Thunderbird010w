@@ -11,7 +11,7 @@ import { DEFAULT_TIMEOUTS, listMessages, withImap } from "../src/mail/client.js"
 /**
  * Integração com o GreenMail (servidor IMAP/SMTP falso, com autenticação ligada). Roda no CI, onde
  * GREENMAIL_HOST está definido. Localmente:
- *   java -Dgreenmail.setup.test.all -Dgreenmail.users=vitest:senha-vitest@exemplo.com.br,e2e:senha-e2e@exemplo.com.br \
+ *   java -Dgreenmail.setup.test.all -Dgreenmail.users=vitest:senha-vitest@exemplo.com.br,e2e:senha-e2e@exemplo.com.br,leitura:senha-leitura@exemplo.com.br \
  *        -Dgreenmail.users.login=email -jar greenmail-standalone.jar
  *   GREENMAIL_HOST=127.0.0.1 npm test
  */

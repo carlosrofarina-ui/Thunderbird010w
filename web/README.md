@@ -71,4 +71,26 @@ O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do contai
 - Contas de e-mail: o servidor só conecta em hosts públicos (resolve o nome, recusa IPs privados/locais e conecta no
   IP verificado, com o nome original no SNI/certificado). Conexão sem criptografia é recusada fora dos testes.
 - Uma conexão IMAP por pedido (conecta, executa, LOGOUT), com tempo limite de conexão e de inatividade.
+- Leitura de e-mail: o HTML é limpo no servidor (`sanitize-html`: sem scripts, eventos, formulários, iframes,
+  `<style>`, `<link>`, `<base>`; links só http(s)/mailto; estilos inline com `url()`/`@import`/`expression`
+  descartados) e servido por uma rota própria (`GET .../messages/:uid/body`), com CSP só dela
+  (`default-src 'none'`, `sandbox`, `frame-ancestors 'self'`), dentro de um iframe `sandbox` sem scripts nem mesma
+  origem. A CSP do painel não libera imagens externas. Imagens externas (inclusive pixels de rastreamento) ficam
+  bloqueadas até o usuário clicar em "Mostrar imagens"; mesmo assim só `https`. Imagens embutidas (`cid:`) viram
+  `data:` (até 2 MB cada, 8 MB no total, só PNG/JPEG/GIF/WebP/BMP); o conteúdo dos demais anexos não fica em memória
+  na leitura.
+- Texto sem charset declarado: UTF-8 se os bytes forem UTF-8 válido, senão windows-1252 (a mesma regra do app).
+- GET nunca altera nada: abrir um e-mail marca como lido por um POST da tela (só vira "lido" se o servidor aceitar).
+- Mensagens analisadas ficam num cache só em memória por 60 s (no máximo 20 mensagens e 8 MB), por conta + pasta +
+  UIDVALIDITY + UID: abrir, carregar o corpo e mostrar imagens baixam a mensagem uma vez. A análise tem tempo limite de
+  20 s. Erros do corpo saem como página simples dentro do iframe.
+- A lista esconde mensagens marcadas `\Deleted` (esperando EXPUNGE).
+- Anexos: só partes que a estrutura lista como anexo, sempre como download (`application/octet-stream`,
+  `Content-Disposition: attachment`, `nosniff`), no máximo 30 MB. Mensagens acima de 10 MB não são abertas, só os
+  anexos ficam disponíveis.
+- Toda ação numa mensagem leva pasta + UID + UIDVALIDITY: se a pasta mudou no servidor, a API devolve 409 em vez de
+  agir na mensagem errada.
+- Excluir: move para a Lixeira (com MOVE, ou COPY + `UID EXPUNGE` com UIDPLUS). Sem MOVE nem UIDPLUS, copia para a
+  Lixeira e só marca `\Deleted`, sem EXPUNGE (um EXPUNGE geral apagaria também mensagens marcadas por outros
+  clientes). Sem Lixeira, a exclusão definitiva pede confirmação e exige UIDPLUS; sem ela, é recusada.
 - Container roda como usuário sem privilégios.

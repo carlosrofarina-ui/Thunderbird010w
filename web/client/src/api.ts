@@ -164,3 +164,72 @@ export const listMessages = (id: number, folder: string, q: string, cursor?: { b
   }
   return request<MessagePage>("GET", `/api/accounts/${id}/messages?${params.toString()}`);
 };
+
+export interface Address {
+  name: string;
+  address: string;
+}
+
+export interface AttachmentInfo {
+  part: string;
+  filename: string;
+  contentType: string;
+  size: number | null;
+}
+
+export interface ReadMessage {
+  uid: number;
+  uidValidity: string;
+  subject: string;
+  from: Address | null;
+  to: Address[];
+  cc: Address[];
+  replyTo: Address[];
+  date: string | null;
+  seen: boolean;
+  flagged: boolean;
+  /** Texto puro; vazio quando há HTML. */
+  text: string;
+  /** Tem corpo HTML, servido limpo por bodyUrl() (num iframe sandbox). */
+  hasHtml: boolean;
+  blockedImages: number;
+  attachments: AttachmentInfo[];
+  tooLarge: boolean;
+}
+
+export interface MessageRef {
+  accountId: number;
+  folder: string;
+  uid: number;
+  uidValidity: string;
+}
+
+const messagePath = (ref: MessageRef) => `/api/accounts/${ref.accountId}/messages/${ref.uid}`;
+
+const refQuery = (ref: MessageRef) => new URLSearchParams({ folder: ref.folder, uidValidity: ref.uidValidity });
+
+export const readMessage = (ref: MessageRef) =>
+  request<{ message: ReadMessage }>("GET", `${messagePath(ref)}?${refQuery(ref).toString()}`).then((r) => r.message);
+
+/** URL do corpo HTML (documento próprio, com CSP própria); images=1 libera imagens https. */
+export const bodyUrl = (ref: MessageRef, showImages: boolean) => {
+  const params = refQuery(ref);
+  if (showImages) params.set("images", "1");
+  return `${messagePath(ref)}/body?${params.toString()}`;
+};
+
+export const setMessageFlags = (ref: MessageRef, flags: { seen?: boolean; flagged?: boolean }) =>
+  request("POST", `${messagePath(ref)}/flags`, { folder: ref.folder, uidValidity: ref.uidValidity, ...flags });
+
+export const deleteMessage = (ref: MessageRef, permanent = false) =>
+  request<{ result: "movida" | "copiada"; trash: string } | { result: "excluida" }>("POST", `${messagePath(ref)}/delete`, {
+    folder: ref.folder,
+    uidValidity: ref.uidValidity,
+    permanent,
+  });
+
+export const attachmentUrl = (ref: MessageRef, part: string) =>
+  `${messagePath(ref)}/attachments/${encodeURIComponent(part)}?${new URLSearchParams({
+    folder: ref.folder,
+    uidValidity: ref.uidValidity,
+  }).toString()}`;

@@ -299,7 +299,7 @@ export async function listMessages(client: ImapFlow, opts: ListOptions): Promise
     let hasMore: boolean;
 
     if (opts.query) {
-      const found = (await client.search({ or: [{ subject: opts.query }, { from: opts.query }] }, { uid: true })) || [];
+      const found = (await client.search({ deleted: false, or: [{ subject: opts.query }, { from: opts.query }] }, { uid: true })) || [];
       const newest = [...found].sort((a, b) => b - a);
       const max = opts.maxSearchResults ?? MAX_SEARCH_RESULTS;
       truncated = newest.length > max;
@@ -319,8 +319,15 @@ export async function listMessages(client: ImapFlow, opts: ListOptions): Promise
       hasMore = start > 1;
     }
 
-    const messages = fetched.map(toSummary).sort((a, b) => b.uid - a.uid);
-    const nextBefore = hasMore && messages.length > 0 ? messages[messages.length - 1].uid : null;
+    // Mensagens marcadas \Deleted (ex.: copiadas para a Lixeira num servidor sem MOVE/UIDPLUS, ou por outro
+    // cliente) esperam o EXPUNGE: não aparecem. O cursor vem do que foi buscado, para não parar a paginação
+    // numa página em que todas estavam marcadas.
+    const oldest = fetched.reduce((min, m) => Math.min(min, m.uid), Number.POSITIVE_INFINITY);
+    const messages = fetched
+      .filter((m) => !m.flags?.has("\\Deleted"))
+      .map(toSummary)
+      .sort((a, b) => b.uid - a.uid);
+    const nextBefore = hasMore && fetched.length > 0 ? oldest : null;
     return { total, uidValidity, nextBefore, truncated, messages };
   } finally {
     lock.release();
