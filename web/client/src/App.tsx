@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, getSession, login, logout, type SessionInfo } from "./api";
+import { MailHome } from "./Mail";
 
 type State = { kind: "loading" } | { kind: "anon" } | { kind: "ready"; session: SessionInfo } | { kind: "error" };
 
@@ -101,12 +102,7 @@ function Home({ session, onLogout }: { session: SessionInfo; onLogout: () => voi
           Sair
         </button>
       </header>
-      <main className="empty">
-        <div className="card">
-          <h2>Nenhuma conta de e-mail ainda</h2>
-          <p className="muted">Em breve você poderá adicionar suas contas IMAP aqui.</p>
-        </div>
-      </main>
+      <MailHome />
     </div>
   );
 }

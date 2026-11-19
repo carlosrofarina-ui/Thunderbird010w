@@ -27,6 +27,9 @@ chegam nos próximos PRs (W3 a W6).
 | `MANDAI_TRUSTED_PROXY`    | não         | IPs/CIDRs dos proxies confiáveis, separados por vírgula. Só deles o `X-Forwarded-For` é aceito (IP real no limite de tentativas). Padrão: nenhum. O compose usa a sub-rede fixa `172.30.42.0/24`. |
 | `MANDAI_COOKIE_SECURE`    | não         | `false` só para testes locais sem HTTPS fora de `localhost`.                            |
 | `MANDAI_SESSION_TTL_HOURS`| não         | Duração da sessão (padrão 12 h).                                                        |
+| `MANDAI_ALLOW_PRIVATE_MAIL_HOSTS` | não | `true` só em testes (GreenMail): permite servidores de e-mail em rede local/loopback. **Nunca em produção.** |
+| `MANDAI_ALLOW_INSECURE_MAIL` | não | `true` só em testes: permite IMAP/SMTP sem criptografia (senha em texto claro). **Nunca em produção.** |
+| `MANDAI_EXTRA_MAIL_PORTS` | não | Portas extras para IMAP/SMTP, separadas por vírgula. Padrão: IMAP 143/993, SMTP 25/465/587/2525. |
 
 ## Rodar no computador
 
@@ -63,5 +66,9 @@ O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do contai
   IPv6 é contado por prefixo /64.
 - Mesma resposta (e tempo parecido) para usuário inexistente e senha errada.
 - Cabeçalhos CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`; HSTS pelo Caddy.
-- `SecretBox` (AES-256-GCM, chave derivada de `MANDAI_SECRET` por HKDF) pronto para as senhas de e-mail do W3.
+- `SecretBox` (AES-256-GCM, chave derivada de `MANDAI_SECRET` por HKDF) cifra as senhas das contas de e-mail, com o id
+  da conta como dado associado (um valor copiado para outra conta não decifra). A senha nunca volta para o navegador.
+- Contas de e-mail: o servidor só conecta em hosts públicos (resolve o nome, recusa IPs privados/locais e conecta no
+  IP verificado, com o nome original no SNI/certificado). Conexão sem criptografia é recusada fora dos testes.
+- Uma conexão IMAP por pedido (conecta, executa, LOGOUT), com tempo limite de conexão e de inatividade.
 - Container roda como usuário sem privilégios.

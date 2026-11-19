@@ -36,8 +36,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
+    # Liga os testes de integração (vitest) e o fluxo de tela com e-mails (Playwright) contra o GreenMail.
+    env:
+      GREENMAIL_HOST: 127.0.0.1
+      GREENMAIL_IMAP_PORT: '3143'
+      GREENMAIL_SMTP_PORT: '3025'
+
     services:
-      # Servidor de e-mail falso (IMAP 3143, SMTP 3025) para os testes de integração dos próximos PRs.
+      # Servidor de e-mail falso (IMAP 3143, SMTP 3025) para os testes de integração.
       greenmail:
         image: greenmail/standalone:2.1.3
         ports:
@@ -46,7 +52,8 @@ jobs:
         env:
           GREENMAIL_OPTS: >-
             -Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0
-            -Dgreenmail.auth.disabled -Dgreenmail.verbose
+            -Dgreenmail.users=vitest:senha-vitest@exemplo.com.br,e2e:senha-e2e@exemplo.com.br
+            -Dgreenmail.users.login=email -Dgreenmail.verbose
 
     steps:
       - name: Checkout the repo
@@ -71,15 +78,6 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Unit tests
-        run: npm test
-
-      - name: Dependency audit (produção)
-        run: npm audit --omit=dev --audit-level=high
-
-      - name: Build
-        run: npm run build
-
       - name: GreenMail reachable
         run: |
           for port in 3025 3143; do
@@ -89,6 +87,15 @@ jobs:
               sleep 2
             done
           done
+
+      - name: Unit and integration tests (GreenMail)
+        run: npm test
+
+      - name: Dependency audit (produção)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build
+        run: npm run build
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium

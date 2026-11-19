@@ -1,0 +1,530 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  ApiError,
+  createAccount,
+  deleteAccount,
+  describeError,
+  getMailConfig,
+  getPresets,
+  listAccounts,
+  listFolders,
+  listMessages,
+  testAccount,
+  updateAccount,
+  type AccountForm,
+  type ConnectionTest,
+  type Folder,
+  type MailAccount,
+  type MailPreset,
+  type MessagePage,
+  type Security,
+} from "./api";
+
+const EMPTY_FORM: AccountForm = {
+  label: "",
+  email: "",
+  username: "",
+  password: "",
+  imap: { host: "", port: 993, security: "tls" },
+  smtp: { host: "", port: 465, security: "tls" },
+};
+
+const SECURITY_LABEL: Record<Security, string> = { tls: "SSL/TLS", starttls: "STARTTLS", none: "Nenhuma (só testes)" };
+
+/** Área logada: lista de e-mails ou cadastro de contas. */
+export function MailHome() {
+  const [accounts, setAccounts] = useState<MailAccount[] | null>(null);
+  const [view, setView] = useState<"mail" | "accounts">("mail");
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      setAccounts(await listAccounts());
+    } catch (e) {
+      setError(describeError(e, "Não foi possível carregar as contas."));
+    }
+  }, []);
+
+  useEffect(() => {
+    listAccounts()
+      .then(setAccounts)
+      .catch((e) => setError(describeError(e, "Não foi possível carregar as contas.")));
+  }, []);
+
+  if (error) return <main className="empty"><p className="error">{error}</p></main>;
+  if (!accounts) return <main className="empty muted">Carregando contas…</main>;
+  if (accounts.length === 0 || view === "accounts") {
+    return (
+      <AccountsPage
+        accounts={accounts}
+        onChanged={reload}
+        onBack={accounts.length > 0 ? () => setView("mail") : undefined}
+      />
+    );
+  }
+  return <MailView accounts={accounts} onManageAccounts={() => setView("accounts")} />;
+}
+
+function AccountsPage({
+  accounts,
+  onChanged,
+  onBack,
+}: {
+  accounts: MailAccount[];
+  onChanged: () => Promise<void>;
+  onBack?: () => void;
+}) {
+  const [editing, setEditing] = useState<MailAccount | "new" | null>(accounts.length === 0 ? "new" : null);
+
+  async function remove(account: MailAccount) {
+    if (!window.confirm(`Remover a conta ${account.email} do MandAI? Os e-mails continuam no servidor.`)) return;
+    await deleteAccount(account.id).catch(() => undefined);
+    await onChanged();
+  }
+
+  return (
+    <main className="page">
+      {accounts.length === 0 ? (
+        <div className="intro">
+          <h2>Nenhuma conta de e-mail ainda</h2>
+          <p className="muted">Adicione sua primeira conta para ver seus e-mails aqui.</p>
+        </div>
+      ) : (
+        <div className="page-header">
+          <h2>Contas de e-mail</h2>
+          <span className="spacer" />
+          {onBack && (
+            <button className="secondary" onClick={onBack}>
+              Voltar aos e-mails
+            </button>
+          )}
+          <button onClick={() => setEditing("new")}>Adicionar conta</button>
+        </div>
+      )}
+
+      {accounts.length > 0 && (
+        <ul className="account-list">
+          {accounts.map((a) => (
+            <li key={a.id} className="card account-row">
+              <div>
+                <strong>{a.label}</strong>
+                <div className="muted small">
+                  {a.email} · {a.imap.host}
+                </div>
+              </div>
+              <span className="spacer" />
+              <button className="secondary" onClick={() => setEditing(a)}>
+                Editar
+              </button>
+              <button className="danger" onClick={() => void remove(a)}>
+                Remover
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {editing && (
+        <AccountEditor
+          key={editing === "new" ? "new" : editing.id}
+          account={editing === "new" ? undefined : editing}
+          onCancel={accounts.length > 0 ? () => setEditing(null) : undefined}
+          onSaved={async () => {
+            setEditing(null);
+            await onChanged();
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+function AccountEditor({
+  account,
+  onSaved,
+  onCancel,
+}: {
+  account?: MailAccount;
+  onSaved: () => Promise<void>;
+  onCancel?: () => void;
+}) {
+  const [presets, setPresets] = useState<MailPreset[]>([]);
+  const [form, setForm] = useState<AccountForm>(account ? { ...account, password: "" } : EMPTY_FORM);
+  const [presetId, setPresetId] = useState<string>(account ? "custom" : "");
+  const [test, setTest] = useState<ConnectionTest | null>(null);
+  const [busy, setBusy] = useState<"test" | "save" | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const [allowInsecure, setAllowInsecure] = useState(false);
+
+  useEffect(() => {
+    getPresets()
+      .then(setPresets)
+      .catch(() => setPresets([]));
+    getMailConfig()
+      .then((c) => setAllowInsecure(c.allowInsecure))
+      .catch(() => setAllowInsecure(false));
+  }, []);
+
+  // "Nenhuma" só aparece quando o servidor aceita (testes); ou se a conta já estiver assim.
+  const securityOptions = (Object.keys(SECURITY_LABEL) as Security[]).filter(
+    (s) => s !== "none" || allowInsecure || form.imap.security === "none" || form.smtp.security === "none",
+  );
+
+  const preset = presets.find((p) => p.id === presetId);
+
+  function applyPreset(id: string) {
+    setPresetId(id);
+    const p = presets.find((x) => x.id === id);
+    if (p) setForm((f) => ({ ...f, imap: { ...p.imap }, smtp: { ...p.smtp } }));
+  }
+
+  function onEmailBlur() {
+    if (presetId || account) return;
+    const domain = form.email.split("@")[1]?.toLowerCase();
+    const match = presets.find((p) => domain && p.domains.includes(domain));
+    if (match) applyPreset(match.id);
+  }
+
+  const set = <K extends keyof AccountForm>(key: K, value: AccountForm[K]) => setForm((f) => ({ ...f, [key]: value }));
+  const setServer = (which: "imap" | "smtp", patch: Partial<AccountForm["imap"]>) =>
+    setForm((f) => ({ ...f, [which]: { ...f[which], ...patch } }));
+
+  async function runTest() {
+    setBusy("test");
+    setError(null);
+    setTest(null);
+    try {
+      setTest(await testAccount(form, account?.id));
+    } catch (e) {
+      setError(describeError(e, "Não foi possível testar a conexão."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setBusy("save");
+    setError(null);
+    try {
+      if (account) await updateAccount(account.id, form);
+      else await createAccount(form);
+      await onSaved();
+    } catch (err) {
+      setError(describeError(err, "Não foi possível salvar a conta."));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <form className="card account-form" onSubmit={save} aria-label="Conta de e-mail">
+      <h3>{account ? `Editar ${account.label}` : "Adicionar conta"}</h3>
+
+      <label>
+        Provedor
+        <select value={presetId} onChange={(e) => applyPreset(e.target.value)}>
+          <option value="">Escolha…</option>
+          {presets.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+          <option value="custom">Outro (IMAP/SMTP)</option>
+        </select>
+      </label>
+      {preset && <p className="hint">{preset.hint}</p>}
+
+      <div className="grid2">
+        <label>
+          E-mail
+          <input
+            type="email"
+            value={form.email}
+            onChange={(e) => set("email", e.target.value)}
+            onBlur={onEmailBlur}
+            required
+          />
+        </label>
+        <label>
+          Nome da conta
+          <input value={form.label} placeholder="Ex.: Trabalho" onChange={(e) => set("label", e.target.value)} />
+        </label>
+        <label>
+          Usuário
+          <input value={form.username} placeholder="Igual ao e-mail" onChange={(e) => set("username", e.target.value)} />
+        </label>
+        <label>
+          Senha
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={form.password}
+            placeholder={account ? "Deixe vazio para manter" : ""}
+            onChange={(e) => set("password", e.target.value)}
+            required={!account}
+          />
+        </label>
+      </div>
+
+      <details open={presetId === "custom" || Boolean(account)}>
+        <summary>Servidores</summary>
+        {(["imap", "smtp"] as const).map((which) => (
+          <fieldset key={which} className="server">
+            <legend>{which === "imap" ? "Recebimento (IMAP)" : "Envio (SMTP)"}</legend>
+            <label>
+              Servidor
+              <input
+                aria-label={`Servidor ${which.toUpperCase()}`}
+                value={form[which].host}
+                onChange={(e) => setServer(which, { host: e.target.value })}
+                required
+              />
+            </label>
+            <label>
+              Porta
+              <input
+                aria-label={`Porta ${which.toUpperCase()}`}
+                type="number"
+                min={1}
+                max={65535}
+                value={form[which].port}
+                onChange={(e) => setServer(which, { port: Number(e.target.value) })}
+                required
+              />
+            </label>
+            <label>
+              Segurança
+              <select
+                aria-label={`Segurança ${which.toUpperCase()}`}
+                value={form[which].security}
+                onChange={(e) => setServer(which, { security: e.target.value as Security })}
+              >
+                {securityOptions.map((s) => (
+                  <option key={s} value={s}>
+                    {SECURITY_LABEL[s]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </fieldset>
+        ))}
+      </details>
+
+      {test && (
+        <div className={`test-result ${test.ok ? "ok" : "fail"}`} role="status">
+          <div>IMAP: {test.imap.ok ? "✔ conectado" : `✖ ${test.imap.message}`}</div>
+          <div>SMTP: {test.smtp.ok ? "✔ conectado" : `✖ ${test.smtp.message}`}</div>
+        </div>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="actions">
+        {onCancel && (
+          <button type="button" className="secondary" onClick={onCancel}>
+            Cancelar
+          </button>
+        )}
+        <span className="spacer" />
+        <button type="button" className="secondary" onClick={runTest} disabled={busy !== null}>
+          {busy === "test" ? "Testando…" : "Testar conexão"}
+        </button>
+        <button type="submit" disabled={busy !== null}>
+          {busy === "save" ? "Salvando…" : "Salvar conta"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onManageAccounts: () => void }) {
+  const [accountId, setAccountId] = useState(accounts[0].id);
+  const [folder, setFolder] = useState("INBOX");
+  const [search, setSearch] = useState("");
+  const [query, setQuery] = useState("");
+  const [reloads, setReloads] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Resultados guardados com a chave do pedido: o que não bate com a chave atual está "carregando".
+  const [folderResult, setFolderResult] = useState<{ key: number; folders?: Folder[]; error?: string } | null>(null);
+  const listKey = `${accountId}|${folder}|${query}|${reloads}`;
+  const [listResult, setListResult] = useState<{ key: string; data?: MessagePage; error?: string } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    listFolders(accountId)
+      .then((folders) => alive && setFolderResult({ key: accountId, folders }))
+      .catch((e) => alive && setFolderResult({ key: accountId, error: describeError(e, "Não foi possível carregar as pastas.") }));
+    return () => {
+      alive = false;
+    };
+  }, [accountId]);
+
+  useEffect(() => {
+    let alive = true;
+    listMessages(accountId, folder, query)
+      .then((data) => alive && setListResult({ key: listKey, data }))
+      .catch(
+        (e) => alive && setListResult({ key: listKey, error: describeError(e, "Não foi possível carregar os e-mails.") }),
+      );
+    return () => {
+      alive = false;
+    };
+  }, [accountId, folder, query, listKey]);
+
+  const folders = folderResult?.key === accountId ? (folderResult.folders ?? []) : null;
+  const loading = listResult?.key !== listKey;
+  const data = listResult?.data ?? null;
+  const error = (!loading && listResult?.error) || (folderResult?.key === accountId ? folderResult.error : undefined);
+
+  /** Próxima página por cursor de UID; anexa à lista. Se a pasta mudou no servidor, recomeça. */
+  async function loadMore() {
+    if (!data || data.nextBefore === null) return;
+    const key = listKey;
+    setLoadingMore(true);
+    try {
+      const next = await listMessages(accountId, folder, query, { before: data.nextBefore, uidValidity: data.uidValidity });
+      setListResult((cur) =>
+        cur?.key === key && cur.data
+          ? { key, data: { ...next, total: cur.data.total, messages: [...cur.data.messages, ...next.messages] } }
+          : cur,
+      );
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "pasta_mudou") {
+        setNotice("A pasta mudou no servidor. A lista foi recarregada.");
+        setReloads((n) => n + 1);
+      } else {
+        setNotice(describeError(e, "Não foi possível carregar mais e-mails."));
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  function select(nextFolder: string, nextAccount = accountId) {
+    setAccountId(nextAccount);
+    setFolder(nextFolder);
+    setNotice(null);
+  }
+
+  return (
+    <div className="mail">
+      <aside className="sidebar">
+        <select
+          aria-label="Conta"
+          value={accountId}
+          onChange={(e) => select("INBOX", Number(e.target.value))}
+        >
+          {accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.label}
+            </option>
+          ))}
+        </select>
+        <nav aria-label="Pastas">
+          {!folders && <p className="muted small">Carregando pastas…</p>}
+          {folders?.map((f) => (
+            <button
+              key={f.path}
+              className={`folder ${f.path === folder ? "active" : ""}`}
+              onClick={() => select(f.path)}
+            >
+              <span>{f.name}</span>
+              {f.unseen ? <span className="badge">{f.unseen}</span> : null}
+            </button>
+          ))}
+        </nav>
+        <button className="secondary" onClick={onManageAccounts}>
+          Gerenciar contas
+        </button>
+      </aside>
+
+      <section className="list">
+        <form
+          className="search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setNotice(null);
+            setQuery(search.trim());
+          }}
+        >
+          <input
+            type="search"
+            aria-label="Buscar"
+            placeholder="Buscar por assunto ou remetente"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+          <button type="submit" className="secondary">
+            Buscar
+          </button>
+        </form>
+
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className="muted small" role="status">
+            {notice}
+          </p>
+        )}
+        {data?.truncated && !loading && (
+          <p className="muted small" role="status">
+            Resultados truncados: a busca mostra só os mais recentes. Refine os termos para achar mensagens antigas.
+          </p>
+        )}
+        {!error && loading && !data && <p className="muted">Carregando e-mails…</p>}
+        {data && data.messages.length === 0 && !loading && (
+          <p className="muted">{query ? "Nenhum e-mail encontrado." : "Esta pasta está vazia."}</p>
+        )}
+
+        <ul className="messages" aria-busy={loading}>
+          {data?.messages.map((m) => (
+            <li key={m.uid} className={`message ${m.seen ? "" : "unread"}`}>
+              <span className="from">{m.from ? m.from.name || m.from.address : "(sem remetente)"}</span>
+              <span className="subject">
+                {m.flagged && <span title="Com estrela">★ </span>}
+                {m.subject || "(sem assunto)"}
+              </span>
+              <span className="meta">
+                {m.hasAttachments && <span title="Tem anexo">📎 </span>}
+                {formatDate(m.date)}
+              </span>
+            </li>
+          ))}
+        </ul>
+
+        {data && !loading && data.messages.length > 0 && (
+          <div className="pager">
+            <span className="muted small">
+              {data.messages.length} de {data.total}
+            </span>
+            {data.nextBefore !== null && (
+              <button className="secondary" disabled={loadingMore} onClick={() => void loadMore()}>
+                {loadingMore ? "Carregando…" : "Carregar mais antigos"}
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+function formatDate(iso: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) {
+    return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  }
+  return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" });
+}

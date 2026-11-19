@@ -8,6 +8,8 @@ export class ApiError extends Error {
     public readonly status: number,
     public readonly code: string,
     public readonly retryAfter?: number,
+    /** Mensagem em pt-BR enviada pelo servidor (erros de e-mail e de validação). */
+    public readonly serverMessage?: string,
   ) {
     super(code);
   }
@@ -27,7 +29,12 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
-    throw new ApiError(res.status, String(data.error ?? "erro"), data.retryAfter as number | undefined);
+    throw new ApiError(
+      res.status,
+      String(data.error ?? "erro"),
+      data.retryAfter as number | undefined,
+      typeof data.message === "string" ? data.message : undefined,
+    );
   }
   return data as T;
 }
@@ -53,3 +60,107 @@ export async function logout(): Promise<void> {
   await request("POST", "/api/logout");
   csrfToken = "";
 }
+
+// ---- Contas e e-mails (W3) ----
+
+export type Security = "tls" | "starttls" | "none";
+
+export interface ServerSettings {
+  host: string;
+  port: number;
+  security: Security;
+}
+
+export interface MailAccount {
+  id: number;
+  label: string;
+  email: string;
+  username: string;
+  imap: ServerSettings;
+  smtp: ServerSettings;
+}
+
+export interface AccountForm extends Omit<MailAccount, "id"> {
+  password: string;
+}
+
+export interface MailPreset {
+  id: string;
+  name: string;
+  domains: string[];
+  imap: ServerSettings;
+  smtp: ServerSettings;
+  hint: string;
+}
+
+export type CheckResult = { ok: true } | { ok: false; code: string; message: string };
+
+export interface ConnectionTest {
+  ok: boolean;
+  imap: CheckResult;
+  smtp: CheckResult;
+}
+
+export interface Folder {
+  path: string;
+  name: string;
+  delimiter: string;
+  specialUse: string | null;
+  unseen: number | null;
+}
+
+export interface MessageSummary {
+  uid: number;
+  subject: string;
+  from: { name: string; address: string } | null;
+  date: string | null;
+  seen: boolean;
+  flagged: boolean;
+  answered: boolean;
+  hasAttachments: boolean;
+}
+
+export interface MessagePage {
+  total: number;
+  uidValidity: string;
+  /** Cursor da próxima página (mais antigas); null = acabou. */
+  nextBefore: number | null;
+  /** A busca considerou só os resultados mais recentes. */
+  truncated: boolean;
+  messages: MessageSummary[];
+}
+
+export interface MailServerConfig {
+  allowInsecure: boolean;
+  imapPorts: number[];
+  smtpPorts: number[];
+}
+
+/** Texto amigável para um erro da API. */
+export function describeError(e: unknown, fallback: string): string {
+  if (e instanceof ApiError && e.serverMessage) return e.serverMessage;
+  if (e instanceof ApiError && e.status === 401) return "Sua sessão expirou. Entre de novo.";
+  return fallback;
+}
+
+export const getPresets = () => request<{ presets: MailPreset[] }>("GET", "/api/mail/presets").then((r) => r.presets);
+export const listAccounts = () => request<{ accounts: MailAccount[] }>("GET", "/api/accounts").then((r) => r.accounts);
+export const createAccount = (form: AccountForm) =>
+  request<{ account: MailAccount }>("POST", "/api/accounts", form).then((r) => r.account);
+export const updateAccount = (id: number, form: AccountForm) =>
+  request<{ account: MailAccount }>("PUT", `/api/accounts/${id}`, form).then((r) => r.account);
+export const deleteAccount = (id: number) => request("DELETE", `/api/accounts/${id}`);
+export const testAccount = (form: AccountForm, id?: number) =>
+  request<ConnectionTest>("POST", "/api/accounts/test", { ...form, id });
+export const listFolders = (id: number) =>
+  request<{ folders: Folder[] }>("GET", `/api/accounts/${id}/folders`).then((r) => r.folders);
+export const getMailConfig = () => request<MailServerConfig>("GET", "/api/mail/config");
+export const listMessages = (id: number, folder: string, q: string, cursor?: { before: number; uidValidity: string }) => {
+  const params = new URLSearchParams({ folder });
+  if (q) params.set("q", q);
+  if (cursor) {
+    params.set("before", String(cursor.before));
+    params.set("uidValidity", cursor.uidValidity);
+  }
+  return request<MessagePage>("GET", `/api/accounts/${id}/messages?${params.toString()}`);
+};
