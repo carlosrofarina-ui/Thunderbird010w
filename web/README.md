@@ -80,7 +80,11 @@ O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do contai
   `data:` (até 2 MB cada, 8 MB no total, só PNG/JPEG/GIF/WebP/BMP); o conteúdo dos demais anexos não fica em memória
   na leitura.
 - Texto sem charset declarado: UTF-8 se os bytes forem UTF-8 válido, senão windows-1252 (a mesma regra do app).
-- GET nunca altera nada: abrir um e-mail marca como lido por um POST da tela.
+- GET nunca altera nada: abrir um e-mail marca como lido por um POST da tela (só vira "lido" se o servidor aceitar).
+- Mensagens analisadas ficam num cache só em memória por 60 s (no máximo 20 mensagens e 8 MB), por conta + pasta +
+  UIDVALIDITY + UID: abrir, carregar o corpo e mostrar imagens baixam a mensagem uma vez. A análise tem tempo limite de
+  20 s. Erros do corpo saem como página simples dentro do iframe.
+- A lista esconde mensagens marcadas `\Deleted` (esperando EXPUNGE).
 - Anexos: só partes que a estrutura lista como anexo, sempre como download (`application/octet-stream`,
   `Content-Disposition: attachment`, `nosniff`), no máximo 30 MB. Mensagens acima de 10 MB não são abertas, só os
   anexos ficam disponíveis.

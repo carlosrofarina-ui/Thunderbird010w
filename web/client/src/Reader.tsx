@@ -46,13 +46,19 @@ export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChange
     readMessage(messageRef)
       .then((message) => {
         if (!alive) return;
-        // Abrir marca como lida (POST; o GET não altera nada no servidor).
+        setResult({ key, message });
+        // Abrir marca como lida (POST; o GET não altera nada). Só vira "lida" na tela se o servidor aceitou.
         if (!message.seen) {
           setMessageFlags(messageRef, { seen: true })
-            .then(() => onFlags(message.uid, { seen: true }))
-            .catch(() => undefined);
+            .then(() => {
+              if (!alive) return;
+              setResult((cur) => (cur?.key === key && cur.message ? { ...cur, message: { ...cur.message, seen: true } } : cur));
+              onFlags(message.uid, { seen: true });
+            })
+            .catch((e) => {
+              if (alive && e instanceof ApiError && e.code === "pasta_mudou") onFolderChanged();
+            });
         }
-        setResult({ key, message: { ...message, seen: true } });
       })
       .catch((e) => {
         if (!alive) return;
@@ -68,6 +74,21 @@ export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChange
 
   const loading = result?.key !== key;
   const message = result?.message;
+
+  /** Antes de recarregar o corpo com imagens, confere se a pasta não mudou (o iframe não tem como avisar). */
+  async function revealImages() {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await readMessage(messageRef);
+      setShowImages(true);
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "pasta_mudou") return onFolderChanged();
+      setActionError(describeError(e, "Não foi possível mostrar as imagens."));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function toggle(flag: "seen" | "flagged") {
     if (!message) return;
@@ -184,7 +205,7 @@ export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChange
                   ? "1 imagem externa foi bloqueada para proteger sua privacidade."
                   : `${message.blockedImages} imagens externas foram bloqueadas para proteger sua privacidade.`}
               </span>
-              <button className="secondary" onClick={() => setShowImages(true)}>
+              <button className="secondary" disabled={busy} onClick={() => void revealImages()}>
                 Mostrar imagens
               </button>
             </div>

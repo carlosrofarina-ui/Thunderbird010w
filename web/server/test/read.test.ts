@@ -8,7 +8,9 @@ import {
   isoDate,
   parseMessage,
   safeFilename,
+  type ParsedMessage,
 } from "../src/mail/read.js";
+import { ParsedCache, parsedCacheKey } from "../src/mail/cache.js";
 import { bodyCsp, contentDisposition } from "../src/mail/routes.js";
 import { sanitizeEmailHtml } from "../src/mail/sanitize.js";
 
@@ -320,5 +322,72 @@ describe("excluir conforme as extensões do servidor", () => {
     await expect(deleteMessage(client, ref, false)).rejects.toMatchObject({ code: "confirmar_exclusao" });
     expect(await deleteMessage(client, ref, true)).toEqual({ result: "excluida" });
     expect(calls).toEqual(["delete"]);
+  });
+});
+
+describe("cache das mensagens analisadas", () => {
+  const msg = (text: string): ParsedMessage => ({
+    subject: "s",
+    from: null,
+    to: [],
+    cc: [],
+    replyTo: [],
+    date: null,
+    text,
+    html: null,
+    inlineImages: new Map(),
+  });
+
+  it("expira pelo TTL", () => {
+    let t = 0;
+    const cache = new ParsedCache({ ttlMs: 60_000, maxEntries: 20, maxBytes: 1_000_000 }, () => t);
+    cache.set("a", msg("oi"));
+    t = 59_999;
+    expect(cache.get("a")?.text).toBe("oi");
+    t = 60_000;
+    expect(cache.get("a")).toBeUndefined();
+    expect(cache.bytes).toBe(0);
+  });
+
+  it("respeita o máximo de entradas (sai a usada há mais tempo)", () => {
+    const cache = new ParsedCache({ ttlMs: 60_000, maxEntries: 2, maxBytes: 1_000_000 });
+    cache.set("a", msg("1"));
+    cache.set("b", msg("2"));
+    cache.get("a");
+    cache.set("c", msg("3"));
+    expect(cache.get("b")).toBeUndefined();
+    expect(cache.get("a")?.text).toBe("1");
+    expect(cache.size).toBe(2);
+  });
+
+  it("respeita o máximo de bytes e não guarda o que não cabe", () => {
+    const cache = new ParsedCache({ ttlMs: 60_000, maxEntries: 20, maxBytes: 100 });
+    cache.set("a", msg("x".repeat(30)));
+    cache.set("b", msg("y".repeat(30)));
+    expect(cache.get("a")).toBeUndefined();
+    expect(cache.get("b")).toBeDefined();
+    cache.set("grande", msg("z".repeat(200)));
+    expect(cache.get("grande")).toBeUndefined();
+    expect(cache.bytes).toBeLessThanOrEqual(100);
+  });
+
+  it("chave separa conta, pasta, UIDVALIDITY e UID", () => {
+    const keys = new Set([
+      parsedCacheKey(1, "INBOX", "7", 5),
+      parsedCacheKey(2, "INBOX", "7", 5),
+      parsedCacheKey(1, "Arquivo", "7", 5),
+      parsedCacheKey(1, "INBOX", "8", 5),
+      parsedCacheKey(1, "INBOX", "7", 6),
+    ]);
+    expect(keys.size).toBe(5);
+  });
+});
+
+describe("análise com tempo limite", () => {
+  it("desiste depois do tempo limite com erro em pt-BR", async () => {
+    const big = Buffer.from(
+      ["Subject: x", "Content-Type: text/plain; charset=utf-8", "", "linha de texto ".repeat(400_000), ""].join("\r\n"),
+    );
+    await expect(parseMessage(big, 1)).rejects.toMatchObject({ code: "falha_leitura" });
   });
 });

@@ -3,7 +3,16 @@ import { AccountStore, sameConnectionTarget, validateAccountInput, type MailAcco
 import { listFolders, listMessages, MailError, testConnection, withImap, type MailOptions } from "./client.js";
 import { ConnectionSlots, DEFAULT_MAIL_LIMITS, WindowCounter, type MailLimitConfig } from "./limits.js";
 import { PRESETS } from "./presets.js";
-import { deleteMessage, downloadAttachment, readMessage, readMessageBody, setFlags, type MessageRef } from "./read.js";
+import { ParsedCache, parsedCacheKey } from "./cache.js";
+import {
+  bodyHtml,
+  deleteMessage,
+  downloadAttachment,
+  readMessage,
+  readMessageBody,
+  setFlags,
+  type MessageRef,
+} from "./read.js";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -76,7 +85,8 @@ export function bodyCsp(images: boolean): string {
 
 const BODY_STYLE =
   "body{margin:0;padding:16px;font:15px/1.5 system-ui,sans-serif;color:#1c1d22;background:#fff;" +
-  "word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}";
+  "word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}" +
+  ".aviso{color:#5d6070;text-align:center;margin-top:48px}";
 
 /** Documento do corpo: o HTML limpo, links em outra aba. */
 function bodyDocument(html: string): string {
@@ -88,18 +98,25 @@ function bodyDocument(html: string): string {
   );
 }
 
+function escapeHtml(text: string): string {
+  return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+}
+
 export interface MailRouteOptions {
   mail: MailOptions;
   allowInsecure: boolean;
   extraPorts: number[];
   limits?: Partial<MailLimitConfig>;
   now?: () => number;
+  /** Cache das mensagens analisadas (testes injetam um próprio). */
+  parsedCache?: ParsedCache;
 }
 
 export function registerMailRoutes(app: FastifyInstance, store: AccountStore, options: MailRouteOptions): void {
   const { mail } = options;
   const limits = { ...DEFAULT_MAIL_LIMITS, ...options.limits };
   const slots = new ConnectionSlots(limits);
+  const parsedCache = options.parsedCache ?? new ParsedCache();
   const testCounter = new WindowCounter(limits.testsPerWindow, limits.testWindowMs, options.now);
   const imapPorts = new Set([...IMAP_PORTS, ...options.extraPorts]);
   const smtpPorts = new Set([...SMTP_PORTS, ...options.extraPorts]);
@@ -271,27 +288,59 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
       const ref = parseMessageRef((req.params as { uid: string }).uid, q.folder, q.uidValidity);
       if ("field" in ref) return reply.code(400).send({ error: "dados_invalidos", field: ref.field });
       return withSlots(req, reply, 1, async () => ({
-        message: await withImap(account, mail, (client) => readMessage(client, ref)),
+        message: await withImap(account, mail, (client) =>
+          readMessage(client, ref, {
+            cache: parsedCache,
+            key: parsedCacheKey(account.id, ref.folder, ref.uidValidity, ref.uid),
+          }),
+        ),
       }));
     });
 
     // Corpo HTML (já limpo) como documento próprio, carregado num iframe sandbox. A CSP desta resposta é a
     // única que libera imagens https (só com images=1); a CSP do painel continua sem imagens externas.
     scope.get("/api/accounts/:id/messages/:uid/body", async (req, reply) => {
+      // Esta rota é carregada dentro do iframe: até os erros saem como página emoldurável, em pt-BR.
+      const sendDocument = (status: number, html: string, images = false) =>
+        reply
+          .code(status)
+          .header("Content-Type", "text/html; charset=utf-8")
+          .header("Content-Security-Policy", bodyCsp(images))
+          .header("X-Frame-Options", "SAMEORIGIN")
+          .header("Cache-Control", "private, no-store")
+          .send(bodyDocument(html));
+      const fail = (status: number, message: string) =>
+        sendDocument(status, `<p class="aviso">${escapeHtml(message)}</p>`);
+
       const account = loadAccount(req);
-      if (!account) return reply.code(404).send({ error: "nao_encontrado" });
+      if (!account) return fail(404, "Conta não encontrada.");
       const q = req.query as Record<string, string | undefined>;
       const ref = parseMessageRef((req.params as { uid: string }).uid, q.folder, q.uidValidity);
-      if ("field" in ref) return reply.code(400).send({ error: "dados_invalidos", field: ref.field });
+      if ("field" in ref) return fail(400, "Endereço do e-mail inválido.");
       const images = q.images === "1";
-      return withSlots(req, reply, 1, async () => {
-        const html = await withImap(account, mail, (client) => readMessageBody(client, ref, images));
-        reply.header("Content-Type", "text/html; charset=utf-8");
-        reply.header("Content-Security-Policy", bodyCsp(images));
-        reply.header("X-Frame-Options", "SAMEORIGIN");
-        reply.header("Cache-Control", "private, no-store");
-        return reply.send(bodyDocument(html));
-      });
+      const slot = { cache: parsedCache, key: parsedCacheKey(account.id, ref.folder, ref.uidValidity, ref.uid) };
+
+      // Já analisada (o GET dos dados acabou de baixar): não abre outra conexão.
+      const cached = parsedCache.get(slot.key);
+      if (cached) {
+        try {
+          return sendDocument(200, bodyHtml(cached, images), images);
+        } catch (err) {
+          if (err instanceof MailError) return fail(ERROR_STATUS[err.code] ?? 502, err.userMessage);
+          throw err;
+        }
+      }
+      const release = slots.acquire(userId(req), 1);
+      if (!release) return fail(429, "Muitas conexões de e-mail ao mesmo tempo. Tente de novo em instantes.");
+      try {
+        const html = await withImap(account, mail, (client) => readMessageBody(client, ref, images, slot));
+        return sendDocument(200, html, images);
+      } catch (err) {
+        if (err instanceof MailError) return fail(ERROR_STATUS[err.code] ?? 502, err.userMessage);
+        throw err;
+      } finally {
+        release();
+      }
     });
 
     scope.post("/api/accounts/:id/messages/:uid/flags", async (req, reply) => {

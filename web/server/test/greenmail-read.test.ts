@@ -215,10 +215,53 @@ describe.skipIf(!HOST)("leitura de e-mail com GreenMail", () => {
     expect(res.headers["x-frame-options"]).toBe("DENY");
   });
 
-  it("corpo de mensagem só texto devolve 404 sem_html", async () => {
-    const res = await body(uidLatin);
-    expect(res.statusCode).toBe(404);
-    expect(res.json().error).toBe("sem_html");
+  it("erros do corpo saem como página emoldurável em pt-BR (não JSON, não X-Frame DENY)", async () => {
+    const onlyText = await body(uidLatin);
+    expect(onlyText.statusCode).toBe(404);
+    expect(onlyText.headers["content-type"]).toBe("text/html; charset=utf-8");
+    expect(onlyText.headers["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(onlyText.headers["content-security-policy"]).toContain("frame-ancestors 'self'");
+    expect(onlyText.body).toContain("Este e-mail não tem conteúdo HTML.");
+
+    const missing = await body(999_999);
+    expect(missing.statusCode).toBe(404);
+    expect(missing.body).toContain("Mensagem não encontrada");
+
+    const stale = await call("GET", `/api/accounts/${accountId}/messages/${uidHtml}/body?folder=INBOX&uidValidity=1`);
+    expect(stale.statusCode).toBe(409);
+    expect(stale.body).toContain("A pasta mudou no servidor");
+    expect(stale.headers["x-frame-options"]).toBe("SAMEORIGIN");
+  });
+
+  it("dados + corpo baixam a mensagem uma vez só (cache curto)", async () => {
+    const client = imap();
+    await client.connect();
+    const uid = (await client.append("INBOX", `Subject: Cache\r\nFrom: c@exemplo.com.br\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<p>do cache</p>\r\n`))!.uid!;
+    expect((await read(uid)).statusCode).toBe(200);
+    // Some do servidor depois do GET dos dados: o corpo ainda sai, sem nova conexão, porque veio do cache.
+    const lock = await client.getMailboxLock("INBOX");
+    try {
+      await client.messageDelete(String(uid), { uid: true });
+    } finally {
+      lock.release();
+    }
+    await client.logout();
+    const doc = await body(uid);
+    expect(doc.statusCode).toBe(200);
+    expect(doc.body).toContain("<p>do cache</p>");
+    expect((await read(uid)).statusCode).toBe(404);
+  });
+
+  it("a lista esconde mensagens marcadas \\Deleted (esperando EXPUNGE)", async () => {
+    const client = imap();
+    await client.connect();
+    const uid = (await client.append("INBOX", "Subject: Marcada para excluir\r\nFrom: d@exemplo.com.br\r\n\r\nx\r\n", ["\\Deleted"]))!
+      .uid!;
+    await client.logout();
+    const list = (await call("GET", `/api/accounts/${accountId}/messages?folder=INBOX`)).json();
+    expect(list.messages.map((m: { uid: number }) => m.uid)).not.toContain(uid);
+    const search = (await call("GET", `/api/accounts/${accountId}/messages?folder=INBOX&q=d@exemplo.com.br`)).json();
+    expect(search.messages).toEqual([]);
   });
 
   it("texto sem charset em Latin-1 aparece com acentos", async () => {
