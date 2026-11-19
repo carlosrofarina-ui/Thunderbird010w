@@ -4,7 +4,7 @@ import { buildApp, CSRF_HEADER, SESSION_COOKIE } from "../src/app.js";
 import { AuthService } from "../src/auth.js";
 import { ConfigError, loadConfig, type Config } from "../src/config.js";
 import { openDatabase, type Db } from "../src/db.js";
-import { DEFAULT_RATE_LIMIT, LoginRateLimiter } from "../src/rateLimit.js";
+import { DEFAULT_RATE_LIMIT, ipKey, LoginRateLimiter, type AllowedAttempt } from "../src/rateLimit.js";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -280,9 +280,132 @@ describe("arquivos estáticos", () => {
 });
 
 describe("limitador", () => {
+  const opts = { ...DEFAULT_RATE_LIMIT, maxFailures: 3, userDelayAfter: 2, windowMs: 60_000, lockMs: 60_000 };
+
+  function allowed(a: ReturnType<LoginRateLimiter["begin"]>): AllowedAttempt {
+    if (!a.allowed) throw new Error("recusado");
+    return a;
+  }
+
   it("mantém no máximo maxEntries chaves", () => {
     const limiter = new LoginRateLimiter({ ...DEFAULT_RATE_LIMIT, maxEntries: 30 });
-    for (let i = 0; i < 100; i++) limiter.begin(`10.0.0.${i}`, `u${i}`);
+    for (let i = 0; i < 100; i++) allowed(limiter.begin(`10.0.0.${i}`, `u${i}`)).end();
     expect(limiter.size).toBeLessThanOrEqual(30);
+  });
+
+  it("poda nunca descarta bloqueios; cheio só de bloqueios recusa", () => {
+    const clock = 0;
+    const limiter = new LoginRateLimiter({ ...opts, maxEntries: 9 }, () => clock);
+    // 3 erros do mesmo IP/usuário bloqueiam ip e ip+usuário (2 chaves bloqueadas + 1 de usuário).
+    for (let i = 0; i < 3; i++) allowed(limiter.begin("10.0.0.1", "a")).end();
+    for (let i = 0; i < 3; i++) allowed(limiter.begin("10.0.0.2", "b")).end();
+    for (let i = 0; i < 20; i++) {
+      const a = limiter.begin(`10.1.0.${i}`, `x${i}`);
+      if (a.allowed) a.end();
+    }
+    expect(limiter.begin("10.0.0.1", "a").allowed).toBe(false);
+    expect(limiter.begin("10.0.0.2", "b").allowed).toBe(false);
+
+  });
+
+  it("recusa quando o mapa está cheio de bloqueios", () => {
+    const limiter = new LoginRateLimiter({ ...opts, maxFailures: 1, maxEntries: 6 }, () => 0);
+    allowed(limiter.begin("10.0.0.1", "a")).end(); // bloqueia ip1 e ip1|a
+    allowed(limiter.begin("10.0.0.2", "b")).end(); // bloqueia ip2 e ip2|b
+    expect(limiter.begin("10.0.0.3", "c").allowed).toBe(false);
+    expect(limiter.size).toBe(4);
+    expect(limiter.begin("10.0.0.1", "a").allowed).toBe(false);
+  });
+
+  it("depois do atraso, só uma tentativa por vez por usuário", () => {
+    const limiter = new LoginRateLimiter(opts, () => 0);
+    allowed(limiter.begin("10.0.0.1", "admin")).end();
+    allowed(limiter.begin("10.0.0.2", "admin")).end();
+    const first = allowed(limiter.begin("10.0.0.3", "admin"));
+    expect(first.delayMs).toBe(1000);
+    const second = limiter.begin("10.0.0.4", "admin");
+    expect(second.allowed).toBe(false);
+    first.end();
+    expect(allowed(limiter.begin("10.0.0.5", "admin")).delayMs).toBe(2000);
+  });
+
+  it("teto global de logins simultâneos", () => {
+    const limiter = new LoginRateLimiter({ ...DEFAULT_RATE_LIMIT, maxConcurrent: 2 }, () => 0);
+    const a = allowed(limiter.begin("10.0.0.1", "a"));
+    allowed(limiter.begin("10.0.0.2", "b"));
+    expect(limiter.begin("10.0.0.3", "c")).toEqual({ allowed: false, retryAfterSeconds: 1 });
+    a.end();
+    a.end(); // idempotente
+    expect(limiter.begin("10.0.0.3", "c").allowed).toBe(true);
+  });
+
+  it("IPv6 é agrupado por /64", () => {
+    expect(ipKey("2001:db8:1:2:aaaa::1")).toBe("2001:0db8:0001:0002::/64");
+    expect(ipKey("2001:db8:1:2::ffff")).toBe(ipKey("2001:db8:1:2:aaaa::1"));
+    expect(ipKey("::1")).toBe("0000:0000:0000:0000::/64");
+    expect(ipKey("::ffff:10.0.0.1")).toBe("10.0.0.1");
+    expect(ipKey("10.0.0.1")).toBe("10.0.0.1");
+
+    const limiter = new LoginRateLimiter(opts, () => 0);
+    for (let i = 1; i <= 3; i++) allowed(limiter.begin(`2001:db8:1:2::${i}`, `u${i}`)).end();
+    expect(limiter.begin("2001:db8:1:2:ffff::9", "outro").allowed).toBe(false);
+    expect(limiter.begin("2001:db8:1:3::1", "outro").allowed).toBe(true);
+  });
+
+  it("janela do usuário desliza a cada erro", () => {
+    let clock = 0;
+    const limiter = new LoginRateLimiter(opts, () => clock);
+    allowed(limiter.begin("10.0.0.1", "admin")).end();
+    clock = 50_000;
+    allowed(limiter.begin("10.0.0.2", "admin")).end();
+    clock = 100_000; // 100 s após o 1º erro, mas só 50 s após o último: contagem continua
+    expect(allowed(limiter.begin("10.0.0.3", "admin")).delayMs).toBe(1000);
+  });
+});
+
+describe("proxy confiável", () => {
+  async function ipSeen(trusted: string | undefined, remote: string): Promise<number> {
+    const db = openDatabase(":memory:");
+    const env: NodeJS.ProcessEnv = { MANDAI_SECRET: "s".repeat(40), MANDAI_CLIENT_DIR: "/nao/existe" };
+    if (trusted) env.MANDAI_TRUSTED_PROXY = trusted;
+    const auth = new AuthService(db, 12);
+    await auth.ensureInitialAdmin("admin", PASSWORD);
+    const rateLimiter = new LoginRateLimiter({ ...DEFAULT_RATE_LIMIT, maxFailures: 1 });
+    const app = await buildApp({ config: loadConfig(env), db, auth, rateLimiter });
+    const send = (xff: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/login",
+        remoteAddress: remote,
+        headers: { "x-forwarded-for": xff },
+        payload: { username: "admin", password: "errada" },
+      });
+    await send("1.1.1.1");
+    const second = await send("2.2.2.2");
+    await app.close();
+    db.close();
+    return second.statusCode;
+  }
+
+  it("sem proxy configurado, ignora X-Forwarded-For", async () => {
+    expect(await ipSeen(undefined, "172.30.42.2")).toBe(429);
+  });
+
+  it("com o proxy na lista, usa o IP informado por ele", async () => {
+    expect(await ipSeen("172.30.42.0/24", "172.30.42.2")).toBe(401);
+  });
+
+  it("proxy fora da lista não é confiável", async () => {
+    expect(await ipSeen("172.30.42.0/24", "10.9.9.9")).toBe(429);
+  });
+
+  it("valida a lista", () => {
+    const base = { MANDAI_SECRET: "s".repeat(40) };
+    expect(loadConfig({ ...base, MANDAI_TRUSTED_PROXY: "10.0.0.1, 172.30.42.0/24" }).trustedProxies).toEqual([
+      "10.0.0.1",
+      "172.30.42.0/24",
+    ]);
+    expect(() => loadConfig({ ...base, MANDAI_TRUSTED_PROXY: "abc" })).toThrow(ConfigError);
+    expect(() => loadConfig({ ...base, MANDAI_TRUSTED_PROXY: "10.0.0.0/33" })).toThrow(ConfigError);
   });
 });

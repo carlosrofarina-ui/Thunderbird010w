@@ -24,7 +24,7 @@ chegam nos próximos PRs (W3 a W6).
 | `MANDAI_ADMIN_PASSWORD`   | 1º início   | Senha do primeiro administrador (mín. 12 caracteres).                                   |
 | `MANDAI_DATA_DIR`         | não         | Pasta do banco (padrão `./data`; no Docker, `/data`).                                   |
 | `PORT`                    | não         | Porta HTTP (padrão 8080).                                                               |
-| `MANDAI_TRUST_PROXY`      | não         | `true` atrás de proxy (Caddy), para o limite de tentativas usar o IP real.              |
+| `MANDAI_TRUSTED_PROXY`    | não         | IPs/CIDRs dos proxies confiáveis, separados por vírgula. Só deles o `X-Forwarded-For` é aceito (IP real no limite de tentativas). Padrão: nenhum. O compose usa a sub-rede fixa `172.30.42.0/24`. |
 | `MANDAI_COOKIE_SECURE`    | não         | `false` só para testes locais sem HTTPS fora de `localhost`.                            |
 | `MANDAI_SESSION_TTL_HOURS`| não         | Duração da sessão (padrão 12 h).                                                        |
 
@@ -58,7 +58,9 @@ O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do contai
 - Token CSRF obrigatório em todo pedido que altera estado com sessão aberta; login só aceita JSON e checa a origem.
 - Limite de tentativas: 5 erros em 15 minutos bloqueiam por 15 minutos o IP e o par IP+usuário; contra o mesmo
   usuário vindo de vários IPs há só atraso progressivo (1 s, 2 s, 4 s… até 30 s), para ninguém conseguir trancar o
-  administrador. Cada tentativa é reservada antes de conferir a senha, então logins em paralelo não furam o limite.
+  administrador; nessa fase também só uma tentativa por vez para aquele usuário. Cada tentativa é reservada antes de
+  conferir a senha, então logins em paralelo não furam o limite. No máximo 8 logins sendo verificados ao mesmo tempo.
+  IPv6 é contado por prefixo /64.
 - Mesma resposta (e tempo parecido) para usuário inexistente e senha errada.
 - Cabeçalhos CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`; HSTS pelo Caddy.
 - `SecretBox` (AES-256-GCM, chave derivada de `MANDAI_SECRET` por HKDF) pronto para as senhas de e-mail do W3.

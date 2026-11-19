@@ -1,3 +1,5 @@
+import { isIP } from "node:net";
+
 export interface Config {
   port: number;
   host: string;
@@ -6,7 +8,8 @@ export interface Config {
   adminUser?: string;
   adminPassword?: string;
   cookieSecure: boolean;
-  trustProxy: boolean;
+  /** IPs/CIDRs dos proxies confiáveis (MANDAI_TRUSTED_PROXY, separados por vírgula). Vazio = nenhum. */
+  trustedProxies: string[];
   clientDir: string;
   sessionTtlHours: number;
 }
@@ -41,7 +44,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     adminUser: env.MANDAI_ADMIN_USER?.trim() || undefined,
     adminPassword,
     cookieSecure: env.MANDAI_COOKIE_SECURE !== "false",
-    trustProxy: env.MANDAI_TRUST_PROXY === "true",
+    trustedProxies: parseProxyList(env.MANDAI_TRUSTED_PROXY),
     clientDir: env.MANDAI_CLIENT_DIR ?? new URL("../client", import.meta.url).pathname,
     sessionTtlHours,
   };
@@ -54,4 +57,21 @@ function intInRange(name: string, raw: string | undefined, fallback: number, min
     throw new ConfigError(`${name} inválido: use um número inteiro entre ${min} e ${max}.`);
   }
   return value;
+}
+
+function parseProxyList(raw: string | undefined): string[] {
+  const items = (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  for (const item of items) {
+    const [addr, bits, extra] = item.split("/");
+    const version = isIP(addr);
+    const maxBits = version === 4 ? 32 : 128;
+    const bitsOk = bits === undefined || (/^\d+$/.test(bits) && Number(bits) <= maxBits);
+    if (version === 0 || !bitsOk || extra !== undefined) {
+      throw new ConfigError(`MANDAI_TRUSTED_PROXY inválido: "${item}" (use IPs ou CIDRs separados por vírgula).`);
+    }
+  }
+  return items;
 }

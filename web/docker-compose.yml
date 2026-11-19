@@ -6,9 +6,12 @@ services:
     env_file: .env
     environment:
       MANDAI_DATA_DIR: /data
-      MANDAI_TRUST_PROXY: "true"
+      # Só o Caddy (nesta rede) pode informar o IP real do visitante.
+      MANDAI_TRUSTED_PROXY: 172.30.42.0/24
     volumes:
       - mandai-data:/data
+    networks:
+      - mandai-net
     expose:
       - "8080"
 
@@ -27,6 +30,14 @@ services:
       - caddy-config:/config
     depends_on:
       - mandai
+    networks:
+      - mandai-net
+
+networks:
+  mandai-net:
+    ipam:
+      config:
+        - subnet: 172.30.42.0/24
 
 volumes:
   mandai-data:

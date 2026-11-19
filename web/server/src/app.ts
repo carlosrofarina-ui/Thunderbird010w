@@ -40,8 +40,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const app = Fastify({
     logger: deps.logger ?? false,
-    // Atrás do Caddy: confia só no proxy imediatamente à frente (um salto).
-    trustProxy: config.trustProxy ? (_address: string, hop: number) => hop === 0 : false,
+    // Só confia em X-Forwarded-For vindo dos proxies listados em MANDAI_TRUSTED_PROXY (ex.: o Caddy).
+    trustProxy: config.trustedProxies.length > 0 ? config.trustedProxies : false,
     bodyLimit: 64 * 1024,
   });
 
@@ -111,13 +111,17 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       reply.header("Retry-After", String(attempt.retryAfterSeconds));
       return reply.code(429).send({ error: "muitas_tentativas", retryAfter: attempt.retryAfterSeconds });
     }
-    if (attempt.delayMs > 0) await sleep(attempt.delayMs);
-
-    const user = await auth.verifyCredentials(username, password);
+    let user;
+    try {
+      if (attempt.delayMs > 0) await sleep(attempt.delayMs);
+      user = await auth.verifyCredentials(username, password);
+      if (user) attempt.succeed();
+    } finally {
+      attempt.end();
+    }
     if (!user) {
       return reply.code(401).send({ error: "credenciais_invalidas" });
     }
-    attempt.succeed();
 
     const oldToken = req.cookies[SESSION_COOKIE];
     if (oldToken) auth.deleteSession(oldToken);
