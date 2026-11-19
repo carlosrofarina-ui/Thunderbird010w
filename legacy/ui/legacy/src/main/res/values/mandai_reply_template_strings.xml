@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_templates_action">Reply templates</string>
+    <string name="reply_templates_title">Reply templates</string>
+    <string name="reply_templates_empty">No templates yet. Tap \"New template\" to create one.</string>
+    <string name="reply_templates_new">New template</string>
+    <string name="reply_templates_edit">Edit template</string>
+    <string name="reply_templates_manage">Edit or delete</string>
+    <string name="reply_templates_field_title">Name</string>
+    <string name="reply_templates_field_body">Text</string>
+    <string name="reply_templates_save">Save</string>
+    <string name="reply_templates_delete">Delete</string>
+</resources>

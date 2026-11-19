@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reply_templates_action">Modelos de resposta</string>
+    <string name="reply_templates_title">Modelos de resposta</string>
+    <string name="reply_templates_empty">Nenhum modelo ainda. Toque em \"Novo modelo\" para criar um.</string>
+    <string name="reply_templates_new">Novo modelo</string>
+    <string name="reply_templates_edit">Editar modelo</string>
+    <string name="reply_templates_manage">Editar ou excluir</string>
+    <string name="reply_templates_field_title">Nome</string>
+    <string name="reply_templates_field_body">Texto</string>
+    <string name="reply_templates_save">Salvar</string>
+    <string name="reply_templates_delete">Excluir</string>
+</resources>

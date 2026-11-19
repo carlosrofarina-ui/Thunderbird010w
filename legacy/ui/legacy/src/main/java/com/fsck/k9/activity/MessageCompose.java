@@ -1,8 +1,10 @@
 package com.fsck.k9.activity;
 
 
+import com.fsck.k9.ui.replytemplate.ReplyTemplateDialogs;
 import com.fsck.k9.ui.sendlater.SendLaterScheduler;
 import com.fsck.k9.ui.snooze.ScheduleTimeDialog;
+import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplateStore;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Date;
@@ -262,6 +264,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private final FeatureFlagProvider featureFlagProvider = DI.get(FeatureFlagProvider.class);
     private final AiFeatureAvailability aiFeatureAvailability = DI.get(AiFeatureAvailability.class);
     private final SendLaterScheduler sendLaterScheduler = DI.get(SendLaterScheduler.class);
+    private final ReplyTemplateStore replyTemplateStore = DI.get(ReplyTemplateStore.class);
     private final NotificationSender notificationSender = DI.get(NotificationSender.class);
     private final NotificationSenderCompat notificationSenderCompat = new NotificationSenderCompat(notificationSender);
     private final NotificationDismisser notificationDismisser = DI.get(NotificationDismisser.class);
@@ -1433,10 +1436,23 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             onReadReceipt();
         } else if (id == R.id.ai_compose) {
             showAiCompose();
+        } else if (id == R.id.reply_templates) {
+            ReplyTemplateDialogs.showPicker(this, replyTemplateStore, text -> {
+                insertReplyTemplate(text);
+                return Unit.INSTANCE;
+            });
         } else {
             return super.onOptionsItemSelected(item);
         }
         return true;
+    }
+
+    /** Inserts a reply template at the cursor, replacing any selected text. */
+    private void insertReplyTemplate(String text) {
+        int start = Math.max(0, Math.min(messageContentView.getSelectionStart(), messageContentView.getSelectionEnd()));
+        int end = Math.max(0, Math.max(messageContentView.getSelectionStart(), messageContentView.getSelectionEnd()));
+        messageContentView.getText().replace(start, end, CrLfConverter.toLf(text));
+        messageContentView.requestFocus();
     }
 
     @Override
@@ -1467,6 +1483,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         if (sendLaterItem != null) {
             sendLaterItem.setVisible(
                 featureFlagProvider.provide(GeneratedFeatureFlagKey.SEND_LATER).isEnabled()
+            );
+        }
+
+        MenuItem replyTemplatesItem = menu.findItem(R.id.reply_templates);
+        if (replyTemplatesItem != null) {
+            replyTemplatesItem.setVisible(
+                featureFlagProvider.provide(GeneratedFeatureFlagKey.REPLY_TEMPLATES).isEnabled()
             );
         }
 

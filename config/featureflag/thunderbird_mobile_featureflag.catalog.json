@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-18.1",
+  "version": "2026-11-18.3",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -153,6 +153,11 @@
       "key": "calendar_invites",
       "default": false,
       "description": "Shows a card for calendar invitations (.ics) in a message, with a button that adds the event to the calendar app."
+    },
+    {
+      "key": "reply_templates",
+      "default": false,
+      "description": "Lets the user insert reusable reply templates in the composer."
     }
   ],
   "overrides": {
@@ -176,7 +181,8 @@
         "inbox_push_default": true,
         "startup_permissions": true,
         "ai_calendar_event": true,
-        "calendar_invites": true
+        "calendar_invites": true,
+        "reply_templates": true
       },
       "daily": {
         "display_in_app_notifications": true,
