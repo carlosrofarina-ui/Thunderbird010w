@@ -18,6 +18,7 @@ import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.core.preference.display.visualSettings.message.list.MessageListPreferencesManager
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
+import net.thunderbird.feature.mail.message.composer.recipient.NoReplyAddress
 import net.thunderbird.feature.mail.message.pin.PinnedMessageStore
 import net.thunderbird.feature.mail.message.snooze.SnoozedMessageStore
 import net.thunderbird.feature.search.legacy.LocalMessageSearch
@@ -28,7 +29,7 @@ import net.thunderbird.legacy.logging.Log
 
 private const val TAG = "MessageListLoader"
 
-@Suppress("LongParameterList")
+@Suppress("LongParameterList", "TooManyFunctions")
 class MessageListLoader(
     private val accountManager: LegacyAccountManager,
     private val localStoreProvider: LocalStoreProvider,
@@ -88,6 +89,31 @@ class MessageListLoader(
         return pinned + others
     }
 
+    /**
+     * Collapses bursts of automated messages from the same sender into a single row showing "+N".
+     */
+    private fun List<MessageListItem>.withAutomatedGrouped(): List<MessageListItem> {
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.GROUP_AUTOMATED).isEnabled()) return this
+
+        return groupAutomated(
+            expandedKeys = AutomatedGroupExpansion.expandedKeys(),
+            automatedKeyOf = { it.automatedSenderKey() },
+            isProtected = { it.isStarred || it.isPinned },
+            markGroup = { item, hidden ->
+                item.copy(
+                    automatedGroupKey = item.automatedSenderKey(),
+                    groupedHiddenCount = hidden,
+                    displayName = "${item.displayName}  +$hidden",
+                )
+            },
+        )
+    }
+
+    private fun MessageListItem.automatedSenderKey(): String? =
+        displayAddress?.address
+            ?.takeIf { NoReplyAddress.isNoReply(it) }
+            ?.let { "${account.id}|${it.lowercase()}" }
+
     private fun getMessageListInfo(config: MessageListConfig): MessageListInfo {
         val accounts = config.search.getLegacyAccounts(accountManager)
         val messageListItems = accounts
@@ -97,6 +123,7 @@ class MessageListLoader(
             .withoutSnoozed()
             .sortedWith(config)
             .withPinnedFirst()
+            .withAutomatedGrouped()
 
         val folders = loadFolders(accounts, config.search)
         // Local folders like the outbox have nothing more to download from the server.

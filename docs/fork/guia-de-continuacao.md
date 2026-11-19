@@ -276,6 +276,16 @@ O app se chama **MandAI**. A troca foi feita sem editar textos das bibliotecas, 
   em `app-thunderbird/build.gradle.kts` e nos quatro `TbOAuthConfigurationFactory.kt`.
 - A atribuição ao Thunderbird (licença Apache 2.0) precisa continuar no "Sobre" e nas boas-vindas.
 
+### Agrupamento de e-mails automáticos (PR-48)
+
+Flag `group_automated` (ligada só no debug). `MessageListLoader.withAutomatedGrouped()` usa a função pura
+`groupAutomated` (`legacy/ui/legacy/.../messagelist/AutomatedMessageGrouping.kt`, testes em
+`AutomatedMessageGroupingTest`): remetentes "no-reply" (detectados por `NoReplyAddress`) com 3 ou mais mensagens viram
+uma linha só, a primeira na ordem da lista, com "+N" ao lado do nome. Mensagens com estrela ou fixadas nunca somem nem
+contam. Tocar na linha expande aquele remetente até o app ser fechado (`AutomatedGroupExpansion`, só em memória).
+Limitação: a lista em Compose (flag `use_compose_for_message_list_items`) mostra o endereço, não o nome, então o "+N"
+só aparece na lista clássica.
+
 ## 4. Armadilhas já encontradas
 
 Cada item abaixo custou pelo menos uma rodada de build ou de teste do usuário.
