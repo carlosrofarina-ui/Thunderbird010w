@@ -1,0 +1,45 @@
+# Uso na VPS: copie .env.example para .env, preencha e rode `docker compose up -d --build`.
+services:
+  mandai:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MANDAI_DATA_DIR: /data
+      # Só o Caddy (nesta rede) pode informar o IP real do visitante.
+      MANDAI_TRUSTED_PROXY: 172.30.42.0/24
+    volumes:
+      - mandai-data:/data
+    networks:
+      - mandai-net
+    expose:
+      - "8080"
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      MANDAI_DOMAIN: ${MANDAI_DOMAIN:?defina MANDAI_DOMAIN no .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - mandai
+    networks:
+      - mandai-net
+
+networks:
+  mandai-net:
+    ipam:
+      config:
+        - subnet: 172.30.42.0/24
+
+volumes:
+  mandai-data:
+  caddy-data:
+  caddy-config:

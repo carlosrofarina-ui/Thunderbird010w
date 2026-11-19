@@ -1,0 +1,123 @@
+---
+name: Fork - MandAI Web
+
+# Build, testes e prints do MandAI Web (pasta web/). Só roda quando web/ ou este arquivo mudam.
+
+on:
+  push:
+    branches:
+      - develop
+    paths:
+      - 'web/**'
+      - '.github/workflows/fork-web.yml'
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - 'web/**'
+      - '.github/workflows/fork-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  web:
+    name: Web - testes, build e prints
+    if: ${{ github.repository != 'thunderbird/thunderbird-android' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    services:
+      # Servidor de e-mail falso (IMAP 3143, SMTP 3025) para os testes de integração dos próximos PRs.
+      greenmail:
+        image: greenmail/standalone:2.1.3
+        ports:
+          - 3025:3025
+          - 3143:3143
+        env:
+          GREENMAIL_OPTS: >-
+            -Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0
+            -Dgreenmail.auth.disabled -Dgreenmail.verbose
+
+    steps:
+      - name: Checkout the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Dependency audit (produção)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Build
+        run: npm run build
+
+      - name: GreenMail reachable
+        run: |
+          for port in 3025 3143; do
+            for i in $(seq 1 30); do
+              if (echo > /dev/tcp/127.0.0.1/$port) 2>/dev/null; then echo "porta $port ok"; break; fi
+              if [ "$i" = 30 ]; then echo "GreenMail não respondeu na porta $port"; exit 1; fi
+              sleep 2
+            done
+          done
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Screen tests and screenshots
+        run: npx playwright test --trace off
+
+      - name: Upload screenshots
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mandai-web-prints-${{ github.run_number }}
+          path: |
+            web/screenshots/
+            web/test-results/
+          if-no-files-found: warn
+
+      - name: Docker build
+        run: docker build -t mandai-web:ci .
+
+      - name: Docker smoke test
+        run: |
+          docker run -d --name mandai -p 18090:8080 \
+            -e MANDAI_SECRET=ci-secret-ci-secret-ci-secret-ci-secret \
+            -e MANDAI_ADMIN_USER=admin -e MANDAI_ADMIN_PASSWORD=senha-ci-123456 \
+            mandai-web:ci
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:18090/api/health; then exit 0; fi
+            sleep 2
+          done
+          docker logs mandai
+          exit 1
