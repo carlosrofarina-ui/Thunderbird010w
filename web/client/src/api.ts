@@ -122,9 +122,18 @@ export interface MessageSummary {
 
 export interface MessagePage {
   total: number;
-  page: number;
-  pageSize: number;
+  uidValidity: string;
+  /** Cursor da próxima página (mais antigas); null = acabou. */
+  nextBefore: number | null;
+  /** A busca considerou só os resultados mais recentes. */
+  truncated: boolean;
   messages: MessageSummary[];
+}
+
+export interface MailServerConfig {
+  allowInsecure: boolean;
+  imapPorts: number[];
+  smtpPorts: number[];
 }
 
 /** Texto amigável para um erro da API. */
@@ -145,8 +154,13 @@ export const testAccount = (form: AccountForm, id?: number) =>
   request<ConnectionTest>("POST", "/api/accounts/test", { ...form, id });
 export const listFolders = (id: number) =>
   request<{ folders: Folder[] }>("GET", `/api/accounts/${id}/folders`).then((r) => r.folders);
-export const listMessages = (id: number, folder: string, page: number, q: string) => {
-  const params = new URLSearchParams({ folder, page: String(page) });
+export const getMailConfig = () => request<MailServerConfig>("GET", "/api/mail/config");
+export const listMessages = (id: number, folder: string, q: string, cursor?: { before: number; uidValidity: string }) => {
+  const params = new URLSearchParams({ folder });
   if (q) params.set("q", q);
+  if (cursor) {
+    params.set("before", String(cursor.before));
+    params.set("uidValidity", cursor.uidValidity);
+  }
   return request<MessagePage>("GET", `/api/accounts/${id}/messages?${params.toString()}`);
 };

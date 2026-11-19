@@ -8,18 +8,20 @@ import { HostNotAllowedError, HostNotFoundError, resolveMailHost, type Resolver 
  * - Simples e sem estado: nenhuma conexão fica aberta com a senha em memória entre pedidos.
  * - Sem disputa entre pedidos simultâneos pela pasta selecionada (IMAP tem uma pasta aberta por conexão).
  * - Custo: ~1 RTT de TLS + login por pedido. Para um painel de poucos usuários é aceitável;
- *   um pool com expiração por inatividade pode entrar depois (ex.: no W6, se a lista ficar lenta).
+ *   um pool com expiração por inatividade pode entrar depois, se a lista ficar lenta.
  */
 
 export interface MailOptions {
-  /** Permite hosts privados/loopback (só para testes com GreenMail). */
+  /** Permite hosts privados/loopback (só testes com GreenMail). */
   allowPrivateHosts: boolean;
   resolver: Resolver;
   connectionTimeoutMs: number;
   socketTimeoutMs: number;
+  /** Tempo máximo do LOGOUT educado antes de derrubar o socket. */
+  logoutTimeoutMs: number;
 }
 
-export const DEFAULT_TIMEOUTS = { connectionTimeoutMs: 15_000, socketTimeoutMs: 60_000 };
+export const DEFAULT_TIMEOUTS = { connectionTimeoutMs: 15_000, socketTimeoutMs: 60_000, logoutTimeoutMs: 3_000 };
 
 /** Erro de e-mail com código estável e mensagem em pt-BR. Nunca inclui a senha nem a resposta crua do servidor. */
 export class MailError extends Error {
@@ -70,6 +72,12 @@ export function toMailError(err: unknown, protocol: "IMAP" | "SMTP"): MailError 
   return new MailError("falha_servidor", `Não foi possível falar com o servidor ${protocol}.`);
 }
 
+/** Erros que indicam problema só daquele endereço (vale tentar o próximo IP do mesmo nome). */
+function isAddressLevelFailure(err: unknown): boolean {
+  const code = (err as { code?: string } | null)?.code ?? "";
+  return ["ECONNREFUSED", "ETIMEDOUT", "EHOSTUNREACH", "ENETUNREACH", "ECONNRESET"].includes(code) || /timeout/i.test(code);
+}
+
 interface Credentials {
   username: string;
   password: string;
@@ -77,91 +85,121 @@ interface Credentials {
 
 async function openImap(settings: ServerSettings, creds: Credentials, opts: MailOptions): Promise<ImapFlow> {
   const target = await resolveMailHost(settings.host, opts.allowPrivateHosts, opts.resolver);
-  const client = new ImapFlow({
-    host: target.address,
-    port: settings.port,
-    secure: settings.security === "tls",
-    doSTARTTLS: settings.security === "starttls" ? true : settings.security === "none" ? false : undefined,
-    servername: target.servername,
-    tls: { servername: target.servername, rejectUnauthorized: true },
-    auth: { user: creds.username, pass: creds.password },
-    logger: false,
-    disableAutoIdle: true,
-    connectionTimeout: opts.connectionTimeoutMs,
-    greetingTimeout: opts.connectionTimeoutMs,
-    socketTimeout: opts.socketTimeoutMs,
+  let lastError: unknown;
+  for (const address of target.addresses) {
+    const client = new ImapFlow({
+      host: address,
+      port: settings.port,
+      secure: settings.security === "tls",
+      doSTARTTLS: settings.security === "starttls" ? true : settings.security === "none" ? false : undefined,
+      servername: target.servername,
+      tls: { servername: target.servername, rejectUnauthorized: true },
+      auth: { user: creds.username, pass: creds.password },
+      logger: false,
+      disableAutoIdle: true,
+      connectionTimeout: opts.connectionTimeoutMs,
+      greetingTimeout: opts.connectionTimeoutMs,
+      socketTimeout: opts.socketTimeoutMs,
+    });
+    // Erros de socket depois do connect viram rejeição do comando em andamento; sem isso o processo cairia.
+    client.on("error", () => undefined);
+    try {
+      await client.connect();
+      return client;
+    } catch (err) {
+      client.close();
+      lastError = err;
+      if (!isAddressLevelFailure(err)) break;
+    }
+  }
+  throw lastError;
+}
+
+/** LOGOUT educado com prazo curto; depois disso, derruba o socket. */
+async function closeGracefully(client: ImapFlow, timeoutMs: number): Promise<void> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, timeoutMs);
   });
-  // Erros de socket depois do connect viram rejeição do comando em andamento; sem isso o processo cairia.
-  client.on("error", () => undefined);
-  await client.connect();
-  return client;
+  try {
+    await Promise.race([client.logout().catch(() => undefined), timeout]);
+  } finally {
+    clearTimeout(timer);
+    client.close();
+  }
 }
 
 /** Abre a conexão IMAP, executa `fn` e sempre encerra. */
 export async function withImap<T>(
-  account: MailAccountSecret,
+  account: Credentials & { imap: ServerSettings },
   opts: MailOptions,
   fn: (client: ImapFlow) => Promise<T>,
 ): Promise<T> {
   let client: ImapFlow | undefined;
+  let result: T;
   try {
     client = await openImap(account.imap, account, opts);
-    return await fn(client);
+    result = await fn(client);
   } catch (err) {
+    // Em erro a conexão pode estar num estado ruim: fecha direto, sem LOGOUT.
+    client?.close();
     throw toMailError(err, "IMAP");
-  } finally {
-    if (client) {
-      await client.logout().catch(() => client?.close());
-    }
   }
+  await closeGracefully(client, opts.logoutTimeoutMs);
+  return result;
 }
 
-export async function verifySmtp(
-  settings: ServerSettings,
-  creds: Credentials,
-  opts: MailOptions,
-): Promise<void> {
+export async function verifySmtp(settings: ServerSettings, creds: Credentials, opts: MailOptions): Promise<void> {
   try {
     const target = await resolveMailHost(settings.host, opts.allowPrivateHosts, opts.resolver);
-    const transport = nodemailer.createTransport({
-      host: target.address,
-      port: settings.port,
-      secure: settings.security === "tls",
-      requireTLS: settings.security === "starttls",
-      ignoreTLS: settings.security === "none",
-      tls: { servername: target.servername, rejectUnauthorized: true },
-      auth: { user: creds.username, pass: creds.password },
-      connectionTimeout: opts.connectionTimeoutMs,
-      greetingTimeout: opts.connectionTimeoutMs,
-      socketTimeout: opts.socketTimeoutMs,
-      logger: false,
-      debug: false,
-    });
-    try {
-      await transport.verify();
-    } finally {
-      transport.close();
+    let lastError: unknown;
+    for (const address of target.addresses) {
+      const transport = nodemailer.createTransport({
+        host: address,
+        port: settings.port,
+        secure: settings.security === "tls",
+        requireTLS: settings.security === "starttls",
+        ignoreTLS: settings.security === "none",
+        tls: { servername: target.servername, rejectUnauthorized: true },
+        auth: { user: creds.username, pass: creds.password },
+        connectionTimeout: opts.connectionTimeoutMs,
+        greetingTimeout: opts.connectionTimeoutMs,
+        socketTimeout: opts.socketTimeoutMs,
+        logger: false,
+        debug: false,
+      });
+      try {
+        await transport.verify();
+        return;
+      } catch (err) {
+        lastError = err;
+        if (!isAddressLevelFailure(err)) break;
+      } finally {
+        transport.close();
+      }
     }
+    throw lastError;
   } catch (err) {
     throw toMailError(err, "SMTP");
   }
 }
 
+export type CheckResult = { ok: true } | { ok: false; code: string; message: string };
+
 export interface ConnectionTestResult {
-  imap: { ok: true } | { ok: false; code: string; message: string };
-  smtp: { ok: true } | { ok: false; code: string; message: string };
+  imap: CheckResult;
+  smtp: CheckResult;
 }
 
 export async function testConnection(account: MailAccountSecret, opts: MailOptions): Promise<ConnectionTestResult> {
+  const asResult = (p: Promise<unknown>): Promise<CheckResult> =>
+    p.then(
+      () => ({ ok: true }) as const,
+      (e: MailError) => ({ ok: false, code: e.code, message: e.userMessage }) as const,
+    );
   const [imap, smtp] = await Promise.all([
-    withImap(account, opts, async () => undefined).then(
-      () => ({ ok: true }) as const,
-      (e: MailError) => ({ ok: false, code: e.code, message: e.userMessage }) as const,
-    ),
-    verifySmtp(account.smtp, account, opts).then(
-      () => ({ ok: true }) as const,
-      (e: MailError) => ({ ok: false, code: e.code, message: e.userMessage }) as const,
-    ),
+    asResult(withImap(account, opts, async () => undefined)),
+    asResult(verifySmtp(account.smtp, account, opts)),
   ]);
   return { imap, smtp };
 }
@@ -212,42 +250,79 @@ export interface MessageSummary {
 }
 
 export interface MessagePage {
+  /** Total de mensagens na pasta (ou de resultados considerados, na busca). */
   total: number;
-  page: number;
-  pageSize: number;
+  /** UIDVALIDITY da pasta: se mudar entre páginas, os UIDs não valem mais e a lista recomeça. */
+  uidValidity: string;
+  /** Cursor da próxima página (passe como `before`); null = acabou. */
+  nextBefore: number | null;
+  /** A busca considerou só as mensagens mais recentes (limite de resultados). */
+  truncated: boolean;
   messages: MessageSummary[];
 }
 
-export async function listMessages(
-  client: ImapFlow,
-  folder: string,
-  page: number,
-  pageSize: number,
-  query: string,
-): Promise<MessagePage> {
-  const lock = await client.getMailboxLock(folder, { readOnly: true });
-  try {
-    const exists = client.mailbox ? client.mailbox.exists : 0;
-    const fetchQuery = { uid: true, envelope: true, flags: true, bodyStructure: true, size: true } as const;
-    let fetched: FetchMessageObject[] = [];
-    let total: number;
+export interface ListOptions {
+  folder: string;
+  pageSize: number;
+  /** Só mensagens com UID menor que este (cursor). */
+  before?: number;
+  query: string;
+  /** UIDVALIDITY que o cliente conhece; se diferente, a pasta mudou. */
+  uidValidity?: string;
+  /** Limite de resultados de busca considerados (padrão MAX_SEARCH_RESULTS). */
+  maxSearchResults?: number;
+}
 
-    if (query) {
-      const uids = (await client.search({ or: [{ subject: query }, { from: query }] }, { uid: true })) || [];
-      const sorted = [...uids].sort((a, b) => b - a);
-      total = sorted.length;
-      const slice = sorted.slice(page * pageSize, (page + 1) * pageSize);
-      if (slice.length > 0) fetched = await client.fetchAll(slice.join(","), fetchQuery, { uid: true });
+/** Máximo de resultados de busca considerados (os mais recentes). */
+export const MAX_SEARCH_RESULTS = 5000;
+
+export class FolderChangedError extends MailError {
+  constructor() {
+    super("pasta_mudou", "A pasta mudou no servidor. A lista foi recarregada.");
+  }
+}
+
+export async function listMessages(client: ImapFlow, opts: ListOptions): Promise<MessagePage> {
+  const lock = await client.getMailboxLock(opts.folder, { readOnly: true });
+  try {
+    const mailbox = client.mailbox;
+    if (!mailbox) throw new MailError("falha_servidor", "Não foi possível abrir a pasta.");
+    const uidValidity = String(mailbox.uidValidity);
+    if (opts.uidValidity !== undefined && opts.uidValidity !== uidValidity) throw new FolderChangedError();
+
+    let truncated = false;
+    let candidates: number[];
+    let total: number;
+    const range = opts.before !== undefined ? `1:${opts.before - 1}` : undefined;
+    if (opts.before !== undefined && opts.before <= 1) {
+      candidates = [];
+      total = opts.query ? 0 : mailbox.exists;
+    } else if (opts.query) {
+      const found = (await client.search({ or: [{ subject: opts.query }, { from: opts.query }] }, { uid: true })) || [];
+      const newest = [...found].sort((a, b) => b - a);
+      const max = opts.maxSearchResults ?? MAX_SEARCH_RESULTS;
+      truncated = newest.length > max;
+      const considered = newest.slice(0, max);
+      total = considered.length;
+      candidates = opts.before !== undefined ? considered.filter((u) => u < opts.before!) : considered;
     } else {
-      total = exists;
-      // Sequência mais nova = número maior. Página 0 = as mais recentes.
-      const end = exists - page * pageSize;
-      const start = Math.max(1, end - pageSize + 1);
-      if (end >= 1) fetched = await client.fetchAll(`${start}:${end}`, fetchQuery);
+      total = mailbox.exists;
+      const found = (await client.search(range ? { uid: range } : { all: true }, { uid: true })) || [];
+      candidates = [...found].sort((a, b) => b - a);
     }
 
+    const pageUids = candidates.slice(0, opts.pageSize);
+    let fetched: FetchMessageObject[] = [];
+    if (pageUids.length > 0) {
+      fetched = await client.fetchAll(
+        pageUids.join(","),
+        { uid: true, envelope: true, flags: true, bodyStructure: true, size: true },
+        { uid: true },
+      );
+    }
     const messages = fetched.map(toSummary).sort((a, b) => b.uid - a.uid);
-    return { total, page, pageSize, messages };
+    const nextBefore = candidates.length > opts.pageSize ? pageUids[pageUids.length - 1] : null;
+    return { total, uidValidity, nextBefore, truncated, messages };
   } finally {
     lock.release();
   }

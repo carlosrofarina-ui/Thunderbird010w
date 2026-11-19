@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { AccountStore, validateAccountInput, type MailAccountSecret } from "./accounts.js";
+import { AccountStore, sameConnectionTarget, validateAccountInput, type MailAccountSecret } from "./accounts.js";
 import { listFolders, listMessages, MailError, testConnection, withImap, type MailOptions } from "./client.js";
+import { ConnectionSlots, DEFAULT_MAIL_LIMITS, WindowCounter, type MailLimitConfig } from "./limits.js";
 import { PRESETS } from "./presets.js";
 
 const DEFAULT_PAGE_SIZE = 50;
@@ -8,17 +9,39 @@ const MAX_PAGE_SIZE = 100;
 const MAX_QUERY = 200;
 const MAX_FOLDER = 512;
 
+/** Portas padrão permitidas; outras só via MANDAI_EXTRA_MAIL_PORTS (evita usar o servidor para varrer portas). */
+export const IMAP_PORTS = [143, 993];
+export const SMTP_PORTS = [25, 465, 587, 2525];
+
 const FIELD_MESSAGES: Record<string, string> = {
   email: "Informe um e-mail válido.",
   label: "Nome da conta muito longo.",
   username: "Usuário muito longo.",
   password: "Informe a senha.",
+  password_reuse: "Ao trocar servidor, porta, segurança ou usuário, informe a senha de novo.",
   imap: "Confira o servidor IMAP (endereço, porta e segurança).",
   smtp: "Confira o servidor SMTP (endereço, porta e segurança).",
+  imap_port: `Porta IMAP não permitida. Use ${IMAP_PORTS.join(" ou ")}.`,
+  smtp_port: `Porta SMTP não permitida. Use ${SMTP_PORTS.join(", ")}.`,
   security: "Conexão sem criptografia não é permitida. Use SSL/TLS ou STARTTLS.",
 };
 
-export function registerMailRoutes(app: FastifyInstance, store: AccountStore, mail: MailOptions): void {
+export interface MailRouteOptions {
+  mail: MailOptions;
+  allowInsecure: boolean;
+  extraPorts: number[];
+  limits?: Partial<MailLimitConfig>;
+  now?: () => number;
+}
+
+export function registerMailRoutes(app: FastifyInstance, store: AccountStore, options: MailRouteOptions): void {
+  const { mail } = options;
+  const limits = { ...DEFAULT_MAIL_LIMITS, ...options.limits };
+  const slots = new ConnectionSlots(limits);
+  const testCounter = new WindowCounter(limits.testsPerWindow, limits.testWindowMs, options.now);
+  const imapPorts = new Set([...IMAP_PORTS, ...options.extraPorts]);
+  const smtpPorts = new Set([...SMTP_PORTS, ...options.extraPorts]);
+
   // Todas as rotas daqui exigem sessão; o CSRF dos métodos que alteram estado já é checado no onRequest global.
   const requireSession = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!req.session) return reply.code(401).send({ error: "nao_autenticado" });
@@ -33,27 +56,55 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, ma
   const invalid = (reply: FastifyReply, field: string) =>
     reply.code(400).send({ error: "dados_invalidos", field, message: FIELD_MESSAGES[field] ?? "Dados inválidos." });
 
-  /** Valida o corpo e aplica a regra "sem criptografia só em teste". */
+  const tooMany = (reply: FastifyReply, retryAfter: number) => {
+    reply.header("Retry-After", String(retryAfter));
+    return reply.code(429).send({
+      error: "muitas_conexoes",
+      message: "Muitas conexões de e-mail ao mesmo tempo. Aguarde um instante e tente de novo.",
+    });
+  };
+
+  /** Valida o corpo e aplica as regras do servidor (portas, criptografia). */
   const parseInput = (body: unknown, requirePassword: boolean) => {
     const result = validateAccountInput(body, requirePassword);
     if (!result.ok) return result;
-    if (!mail.allowPrivateHosts && (result.value.imap.security === "none" || result.value.smtp.security === "none")) {
+    const v = result.value;
+    if (!imapPorts.has(v.imap.port)) return { ok: false as const, field: "imap_port" };
+    if (!smtpPorts.has(v.smtp.port)) return { ok: false as const, field: "smtp_port" };
+    if (!options.allowInsecure && (v.imap.security === "none" || v.smtp.security === "none")) {
       return { ok: false as const, field: "security" };
     }
     return result;
   };
 
-  const mailFailure = (reply: FastifyReply, err: unknown) => {
-    if (err instanceof MailError) {
-      return reply.code(502).send({ error: err.code, message: err.userMessage });
+  /** Roda `fn` com `count` conexões reservadas para o usuário; 429 se passar do limite. */
+  async function withSlots<T>(req: FastifyRequest, reply: FastifyReply, count: number, fn: () => Promise<T>) {
+    const release = slots.acquire(userId(req), count);
+    if (!release) return tooMany(reply, 2);
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof MailError) {
+        const status = err.code === "pasta_mudou" ? 409 : 502;
+        return reply.code(status).send({ error: err.code, message: err.userMessage });
+      }
+      throw err;
+    } finally {
+      release();
     }
-    throw err;
-  };
+  }
 
   app.register(async (scope) => {
     scope.addHook("preHandler", requireSession);
 
     scope.get("/api/mail/presets", async () => ({ presets: PRESETS }));
+
+    // O que o servidor aceita: a tela esconde o que não for permitido (ex.: conexão sem criptografia).
+    scope.get("/api/mail/config", async () => ({
+      allowInsecure: options.allowInsecure,
+      imapPorts: [...imapPorts].sort((a, b) => a - b),
+      smtpPorts: [...smtpPorts].sort((a, b) => a - b),
+    }));
 
     scope.get("/api/accounts", async (req) => ({ accounts: store.list(userId(req)) }));
 
@@ -66,9 +117,11 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, ma
 
     scope.put("/api/accounts/:id", async (req, reply) => {
       const id = parseId((req.params as { id: string }).id);
-      if (!id) return reply.code(404).send({ error: "nao_encontrado" });
+      const stored = id ? store.get(userId(req), id) : undefined;
+      if (!id || !stored) return reply.code(404).send({ error: "nao_encontrado" });
       const input = parseInput(req.body, false);
       if (!input.ok) return invalid(reply, input.field);
+      if (!input.value.password && !sameConnectionTarget(stored, input.value)) return invalid(reply, "password_reuse");
       const account = store.update(userId(req), id, input.value);
       if (!account) return reply.code(404).send({ error: "nao_encontrado" });
       return { account };
@@ -80,8 +133,17 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, ma
       return { ok: true };
     });
 
-    // Testa os dados do formulário antes de salvar. Na edição, senha vazia + id = usa a senha guardada.
+    // Testa os dados do formulário antes de salvar. Na edição, senha vazia + id = usa a senha guardada,
+    // desde que o destino (usuário, servidores, portas, segurança) seja o mesmo já salvo.
     scope.post("/api/accounts/test", async (req, reply) => {
+      const wait = testCounter.hit(req.session!.csrfToken);
+      if (wait > 0) {
+        reply.header("Retry-After", String(wait));
+        return reply.code(429).send({
+          error: "muitos_testes",
+          message: `Muitos testes de conexão. Tente de novo em ${wait} s.`,
+        });
+      }
       const body = (req.body ?? {}) as Record<string, unknown>;
       const existingId = body.id === undefined || body.id === null ? null : parseId(body.id);
       const input = parseInput(body, existingId === null);
@@ -90,21 +152,20 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, ma
       if (!password && existingId !== null) {
         const stored = store.getWithSecret(userId(req), existingId);
         if (!stored) return reply.code(404).send({ error: "nao_encontrado" });
+        if (!sameConnectionTarget(stored, input.value)) return invalid(reply, "password_reuse");
         password = stored.password;
       }
       const candidate: MailAccountSecret = { id: existingId ?? 0, ...input.value, password };
-      const result = await testConnection(candidate, mail);
-      return { ok: result.imap.ok && result.smtp.ok, ...result };
+      return withSlots(req, reply, 2, async () => {
+        const result = await testConnection(candidate, mail);
+        return { ok: result.imap.ok && result.smtp.ok, ...result };
+      });
     });
 
     scope.get("/api/accounts/:id/folders", async (req, reply) => {
       const account = loadAccount(req);
       if (!account) return reply.code(404).send({ error: "nao_encontrado" });
-      try {
-        return { folders: await withImap(account, mail, listFolders) };
-      } catch (err) {
-        return mailFailure(reply, err);
-      }
+      return withSlots(req, reply, 1, async () => ({ folders: await withImap(account, mail, listFolders) }));
     });
 
     scope.get("/api/accounts/:id/messages", async (req, reply) => {
@@ -115,20 +176,28 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, ma
       if (!folder || folder.length > MAX_FOLDER || /[\r\n\0]/.test(folder)) {
         return reply.code(400).send({ error: "dados_invalidos", field: "folder" });
       }
-      const page = Number(q.page ?? 0);
       const pageSize = Number(q.pageSize ?? DEFAULT_PAGE_SIZE);
-      if (!Number.isInteger(page) || page < 0 || !Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
-        return reply.code(400).send({ error: "dados_invalidos", field: "page" });
+      if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+        return reply.code(400).send({ error: "dados_invalidos", field: "pageSize" });
+      }
+      let before: number | undefined;
+      if (q.before !== undefined) {
+        before = Number(q.before);
+        if (!Number.isInteger(before) || before < 1 || before > 0xffffffff) {
+          return reply.code(400).send({ error: "dados_invalidos", field: "before" });
+        }
+      }
+      const uidValidity = q.uidValidity;
+      if (uidValidity !== undefined && !/^\d{1,20}$/.test(uidValidity)) {
+        return reply.code(400).send({ error: "dados_invalidos", field: "uidValidity" });
       }
       const query = (q.q ?? "").trim();
       if (query.length > MAX_QUERY || /[\r\n\0]/.test(query)) {
         return reply.code(400).send({ error: "dados_invalidos", field: "q" });
       }
-      try {
-        return await withImap(account, mail, (client) => listMessages(client, folder, page, pageSize, query));
-      } catch (err) {
-        return mailFailure(reply, err);
-      }
+      return withSlots(req, reply, 1, () =>
+        withImap(account, mail, (client) => listMessages(client, { folder, pageSize, before, query, uidValidity })),
+      );
     });
 
     function loadAccount(req: FastifyRequest): MailAccountSecret | undefined {

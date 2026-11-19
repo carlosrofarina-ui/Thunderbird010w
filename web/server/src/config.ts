@@ -12,8 +12,12 @@ export interface Config {
   trustedProxies: string[];
   clientDir: string;
   sessionTtlHours: number;
-  /** Permite contas de e-mail em hosts privados/loopback e sem TLS (só testes com GreenMail). */
+  /** Permite servidores de e-mail em rede privada/loopback (só testes com GreenMail). */
   allowPrivateMailHosts: boolean;
+  /** Permite IMAP/SMTP sem criptografia, com senha em texto claro (só testes com GreenMail). */
+  allowInsecureMail: boolean;
+  /** Portas extras permitidas para IMAP/SMTP além das padrão (MANDAI_EXTRA_MAIL_PORTS). */
+  extraMailPorts: number[];
 }
 
 const MIN_SECRET_LENGTH = 32;
@@ -50,6 +54,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     clientDir: env.MANDAI_CLIENT_DIR ?? new URL("../client", import.meta.url).pathname,
     sessionTtlHours,
     allowPrivateMailHosts: env.MANDAI_ALLOW_PRIVATE_MAIL_HOSTS === "true",
+    allowInsecureMail: env.MANDAI_ALLOW_INSECURE_MAIL === "true",
+    extraMailPorts: parsePortList(env.MANDAI_EXTRA_MAIL_PORTS),
   };
 }
 
@@ -60,6 +66,20 @@ function intInRange(name: string, raw: string | undefined, fallback: number, min
     throw new ConfigError(`${name} inválido: use um número inteiro entre ${min} e ${max}.`);
   }
   return value;
+}
+
+function parsePortList(raw: string | undefined): number[] {
+  const items = (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+  return items.map((item) => {
+    const port = Number(item);
+    if (!/^\d+$/.test(item) || port < 1 || port > 65535) {
+      throw new ConfigError(`MANDAI_EXTRA_MAIL_PORTS inválido: "${item}" (use portas separadas por vírgula).`);
+    }
+    return port;
+  });
 }
 
 function parseProxyList(raw: string | undefined): string[] {

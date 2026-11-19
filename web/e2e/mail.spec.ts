@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 
 /** Fluxo com o GreenMail: adicionar conta, ver pastas e lista. Roda só com GREENMAIL_HOST definido (CI). */
@@ -9,8 +10,33 @@ const SMTP_PORT = Number(process.env.GREENMAIL_SMTP_PORT ?? 3025);
 test.skip(!HOST, "GREENMAIL_HOST não definido");
 
 test("adicionar conta e ver a caixa de entrada (com prints)", async ({ page }) => {
-  const mailbox = `e2e-${Date.now()}@exemplo.com.br`;
-  const transport = nodemailer.createTransport({ host: HOST, port: SMTP_PORT, secure: false, ignoreTLS: true });
+  // Usuário criado no GreenMail (-Dgreenmail.users=e2e:senha-e2e@exemplo.com.br, login = e-mail).
+  const mailbox = "e2e@exemplo.com.br";
+  const mailPassword = "senha-e2e";
+  const imap = new ImapFlow({
+    host: HOST!,
+    port: Number(IMAP_PORT),
+    secure: false,
+    doSTARTTLS: false,
+    auth: { user: mailbox, pass: mailPassword },
+    logger: false,
+  });
+  await imap.connect();
+  const lock = await imap.getMailboxLock("INBOX");
+  try {
+    if (imap.mailbox && imap.mailbox.exists > 0) await imap.messageDelete("1:*");
+  } finally {
+    lock.release();
+  }
+  await imap.logout();
+
+  const transport = nodemailer.createTransport({
+    host: HOST,
+    port: SMTP_PORT,
+    secure: false,
+    ignoreTLS: true,
+    auth: { user: mailbox, pass: mailPassword },
+  });
   const mails = [
     { from: "Maria Souza <maria@exemplo.com.br>", subject: "Reunião de quinta — pauta e ações" },
     { from: "Banco <no-reply@banco.com.br>", subject: "Sua fatura chegou", pdf: true },
@@ -38,7 +64,7 @@ test("adicionar conta e ver a caixa de entrada (com prints)", async ({ page }) =
   await form.getByLabel("Provedor").selectOption("custom");
   await form.getByLabel("E-mail").fill(mailbox);
   await form.getByLabel("Nome da conta").fill("Teste");
-  await form.getByLabel("Senha").fill("qualquer-senha");
+  await form.getByLabel("Senha").fill(mailPassword);
   for (const [which, port] of [
     ["IMAP", IMAP_PORT],
     ["SMTP", String(SMTP_PORT)],

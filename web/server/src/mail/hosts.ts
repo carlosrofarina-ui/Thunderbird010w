@@ -34,9 +34,13 @@ for (const [net, bits] of [
   blocked.addSubnet(net, bits, "ipv4");
 }
 for (const [net, bits] of [
-  ["::", 128],
-  ["::1", 128],
+  // ::/96 cobre ::, ::1 e o IPv4-compatível obsoleto (::a.b.c.d).
+  ["::", 96],
   ["64:ff9b::", 96],
+  ["64:ff9b:1::", 48],
+  // 6to4 e Teredo embutem IPv4 arbitrário (inclusive privado).
+  ["2002::", 16],
+  ["2001::", 32],
   ["100::", 64],
   ["2001:db8::", 32],
   ["fc00::", 7],
@@ -53,8 +57,8 @@ export function isPrivateAddress(address: string): boolean {
   if (version === 4) return blocked.check(address, "ipv4");
   if (version !== 6) return true;
   const lower = address.toLowerCase();
-  // IPv4 mapeado em IPv6 (::ffff:10.0.0.1) ou IPv4-compatível: verifica a parte IPv4.
-  const mapped = /^(?:::ffff:|::)(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
+  // IPv4 mapeado em IPv6 (::ffff:10.0.0.1): verifica a parte IPv4.
+  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(lower);
   if (mapped) return blocked.check(mapped[1], "ipv4");
   const mappedHex = /^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(lower);
   if (mappedHex) {
@@ -79,8 +83,8 @@ export class HostNotFoundError extends Error {
 }
 
 export interface ResolvedHost {
-  /** Endereço IP verificado, usado na conexão. */
-  address: string;
+  /** Endereços IP verificados, em ordem de tentativa (IPv4 primeiro). */
+  addresses: string[];
   /** Nome para SNI/certificado (undefined se o host informado já era um IP). */
   servername?: string;
 }
@@ -88,7 +92,7 @@ export interface ResolvedHost {
 export async function resolveMailHost(host: string, allowPrivate: boolean, resolver: Resolver): Promise<ResolvedHost> {
   if (isIP(host)) {
     if (!allowPrivate && isPrivateAddress(host)) throw new HostNotAllowedError();
-    return { address: host };
+    return { addresses: [host] };
   }
   let addresses: string[];
   try {
@@ -99,7 +103,9 @@ export async function resolveMailHost(host: string, allowPrivate: boolean, resol
   if (addresses.length === 0) throw new HostNotFoundError();
   // Se qualquer endereço do nome for privado, recusa: o atacante poderia alternar entre eles.
   if (!allowPrivate && addresses.some(isPrivateAddress)) throw new HostNotAllowedError();
-  return { address: addresses[0], servername: host };
+  const unique = [...new Set(addresses)];
+  const ordered = [...unique.filter((a) => isIP(a) === 4), ...unique.filter((a) => isIP(a) === 6)];
+  return { addresses: ordered, servername: host };
 }
 
 const HOSTNAME_RE = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;

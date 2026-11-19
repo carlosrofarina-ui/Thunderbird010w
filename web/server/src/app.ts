@@ -8,6 +8,7 @@ import { SecretBox } from "./crypto.js";
 import { AccountStore } from "./mail/accounts.js";
 import { DEFAULT_TIMEOUTS, type MailOptions } from "./mail/client.js";
 import { defaultResolver } from "./mail/hosts.js";
+import type { MailLimitConfig } from "./mail/limits.js";
 import { registerMailRoutes } from "./mail/routes.js";
 import type { Db } from "./db.js";
 import { LoginRateLimiter } from "./rateLimit.js";
@@ -35,6 +36,10 @@ export interface AppDeps {
   sleep?: (ms: number) => Promise<void>;
   /** Opções de IMAP/SMTP (substituíveis nos testes, ex.: resolvedor DNS falso). */
   mail?: Partial<MailOptions>;
+  /** Limites das rotas de e-mail (substituíveis nos testes). */
+  mailLimits?: Partial<MailLimitConfig>;
+  /** Relógio das janelas de limite (substituível nos testes). */
+  now?: () => number;
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -93,10 +98,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   const accounts = new AccountStore(db, new SecretBox(config.secret));
   registerMailRoutes(app, accounts, {
-    allowPrivateHosts: config.allowPrivateMailHosts,
-    resolver: defaultResolver,
-    ...DEFAULT_TIMEOUTS,
-    ...deps.mail,
+    mail: {
+      allowPrivateHosts: config.allowPrivateMailHosts,
+      resolver: defaultResolver,
+      ...DEFAULT_TIMEOUTS,
+      ...deps.mail,
+    },
+    allowInsecure: config.allowInsecureMail,
+    extraPorts: config.extraMailPorts,
+    limits: deps.mailLimits,
+    now: deps.now,
   });
 
   app.get("/api/health", async () => ({ status: "ok" }));

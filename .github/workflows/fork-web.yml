@@ -52,7 +52,8 @@ jobs:
         env:
           GREENMAIL_OPTS: >-
             -Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0
-            -Dgreenmail.auth.disabled -Dgreenmail.verbose
+            -Dgreenmail.users=vitest:senha-vitest@exemplo.com.br,e2e:senha-e2e@exemplo.com.br
+            -Dgreenmail.users.login=email -Dgreenmail.verbose
 
     steps:
       - name: Checkout the repo

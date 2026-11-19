@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  ApiError,
   createAccount,
   deleteAccount,
   describeError,
+  getMailConfig,
   getPresets,
   listAccounts,
   listFolders,
@@ -153,11 +155,21 @@ function AccountEditor({
   const [busy, setBusy] = useState<"test" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [allowInsecure, setAllowInsecure] = useState(false);
+
   useEffect(() => {
     getPresets()
       .then(setPresets)
       .catch(() => setPresets([]));
+    getMailConfig()
+      .then((c) => setAllowInsecure(c.allowInsecure))
+      .catch(() => setAllowInsecure(false));
   }, []);
+
+  // "Nenhuma" só aparece quando o servidor aceita (testes); ou se a conta já estiver assim.
+  const securityOptions = (Object.keys(SECURITY_LABEL) as Security[]).filter(
+    (s) => s !== "none" || allowInsecure || form.imap.security === "none" || form.smtp.security === "none",
+  );
 
   const preset = presets.find((p) => p.id === presetId);
 
@@ -289,7 +301,7 @@ function AccountEditor({
                 value={form[which].security}
                 onChange={(e) => setServer(which, { security: e.target.value as Security })}
               >
-                {(Object.keys(SECURITY_LABEL) as Security[]).map((s) => (
+                {securityOptions.map((s) => (
                   <option key={s} value={s}>
                     {SECURITY_LABEL[s]}
                   </option>
@@ -333,13 +345,15 @@ function AccountEditor({
 function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onManageAccounts: () => void }) {
   const [accountId, setAccountId] = useState(accounts[0].id);
   const [folder, setFolder] = useState("INBOX");
-  const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
+  const [reloads, setReloads] = useState(0);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Resultados guardados com a chave do pedido: o que não bate com a chave atual está "carregando".
   const [folderResult, setFolderResult] = useState<{ key: number; folders?: Folder[]; error?: string } | null>(null);
-  const listKey = `${accountId}|${folder}|${page}|${query}`;
+  const listKey = `${accountId}|${folder}|${query}|${reloads}`;
   const [listResult, setListResult] = useState<{ key: string; data?: MessagePage; error?: string } | null>(null);
 
   useEffect(() => {
@@ -354,7 +368,7 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
 
   useEffect(() => {
     let alive = true;
-    listMessages(accountId, folder, page, query)
+    listMessages(accountId, folder, query)
       .then((data) => alive && setListResult({ key: listKey, data }))
       .catch(
         (e) => alive && setListResult({ key: listKey, error: describeError(e, "Não foi possível carregar os e-mails.") }),
@@ -362,14 +376,42 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
     return () => {
       alive = false;
     };
-  }, [accountId, folder, page, query, listKey]);
+  }, [accountId, folder, query, listKey]);
 
   const folders = folderResult?.key === accountId ? (folderResult.folders ?? []) : null;
   const loading = listResult?.key !== listKey;
   const data = listResult?.data ?? null;
   const error = (!loading && listResult?.error) || (folderResult?.key === accountId ? folderResult.error : undefined);
 
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1;
+  /** Próxima página por cursor de UID; anexa à lista. Se a pasta mudou no servidor, recomeça. */
+  async function loadMore() {
+    if (!data || data.nextBefore === null) return;
+    const key = listKey;
+    setLoadingMore(true);
+    try {
+      const next = await listMessages(accountId, folder, query, { before: data.nextBefore, uidValidity: data.uidValidity });
+      setListResult((cur) =>
+        cur?.key === key && cur.data
+          ? { key, data: { ...next, total: cur.data.total, messages: [...cur.data.messages, ...next.messages] } }
+          : cur,
+      );
+    } catch (e) {
+      if (e instanceof ApiError && e.code === "pasta_mudou") {
+        setNotice("A pasta mudou no servidor. A lista foi recarregada.");
+        setReloads((n) => n + 1);
+      } else {
+        setNotice(describeError(e, "Não foi possível carregar mais e-mails."));
+      }
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  function select(nextFolder: string, nextAccount = accountId) {
+    setAccountId(nextAccount);
+    setFolder(nextFolder);
+    setNotice(null);
+  }
 
   return (
     <div className="mail">
@@ -377,11 +419,7 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
         <select
           aria-label="Conta"
           value={accountId}
-          onChange={(e) => {
-            setAccountId(Number(e.target.value));
-            setFolder("INBOX");
-            setPage(0);
-          }}
+          onChange={(e) => select("INBOX", Number(e.target.value))}
         >
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
@@ -395,10 +433,7 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
             <button
               key={f.path}
               className={`folder ${f.path === folder ? "active" : ""}`}
-              onClick={() => {
-                setFolder(f.path);
-                setPage(0);
-              }}
+              onClick={() => select(f.path)}
             >
               <span>{f.name}</span>
               {f.unseen ? <span className="badge">{f.unseen}</span> : null}
@@ -415,7 +450,7 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
           className="search"
           onSubmit={(e) => {
             e.preventDefault();
-            setPage(0);
+            setNotice(null);
             setQuery(search.trim());
           }}
         >
@@ -434,6 +469,16 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
         {error && (
           <p className="error" role="alert">
             {error}
+          </p>
+        )}
+        {notice && (
+          <p className="muted small" role="status">
+            {notice}
+          </p>
+        )}
+        {data?.truncated && !loading && (
+          <p className="muted small" role="status">
+            Resultados truncados: a busca mostra só os mais recentes. Refine os termos para achar mensagens antigas.
           </p>
         )}
         {!error && loading && !data && <p className="muted">Carregando e-mails…</p>}
@@ -457,17 +502,16 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
           ))}
         </ul>
 
-        {data && data.total > data.pageSize && (
+        {data && !loading && data.messages.length > 0 && (
           <div className="pager">
-            <button className="secondary" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-              Mais novos
-            </button>
             <span className="muted small">
-              Página {page + 1} de {pages}
+              {data.messages.length} de {data.total}
             </span>
-            <button className="secondary" disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
-              Mais antigos
-            </button>
+            {data.nextBefore !== null && (
+              <button className="secondary" disabled={loadingMore} onClick={() => void loadMore()}>
+                {loadingMore ? "Carregando…" : "Carregar mais antigos"}
+              </button>
+            )}
           </div>
         )}
       </section>

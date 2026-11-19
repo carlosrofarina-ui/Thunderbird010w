@@ -102,20 +102,23 @@ export class AccountStore {
   }
 
   update(userId: number, id: number, input: AccountInput): MailAccountPublic | undefined {
-    if (!this.row(userId, id)) return undefined;
-    this.db
-      .prepare(
-        `UPDATE mail_accounts SET label = ?, email = ?, imap_host = ?, imap_port = ?, imap_security = ?,
-           smtp_host = ?, smtp_port = ?, smtp_security = ?, username = ?, updated_at = ?
-         WHERE id = ? AND user_id = ?`,
-      )
-      .run(...settingsParams(input), this.now(), id, userId);
-    if (input.password) {
+    const updated = this.db.transaction(() => {
+      if (!this.row(userId, id)) return false;
       this.db
-        .prepare("UPDATE mail_accounts SET password_enc = ? WHERE id = ? AND user_id = ?")
-        .run(this.box.encrypt(input.password, aad(id)), id, userId);
-    }
-    return this.get(userId, id);
+        .prepare(
+          `UPDATE mail_accounts SET label = ?, email = ?, imap_host = ?, imap_port = ?, imap_security = ?,
+             smtp_host = ?, smtp_port = ?, smtp_security = ?, username = ?, updated_at = ?
+           WHERE id = ? AND user_id = ?`,
+        )
+        .run(...settingsParams(input), this.now(), id, userId);
+      if (input.password) {
+        this.db
+          .prepare("UPDATE mail_accounts SET password_enc = ? WHERE id = ? AND user_id = ?")
+          .run(this.box.encrypt(input.password, aad(id)), id, userId);
+      }
+      return true;
+    })();
+    return updated ? this.get(userId, id) : undefined;
   }
 
   delete(userId: number, id: number): boolean {
@@ -152,6 +155,15 @@ function toPublic(r: Row): MailAccountPublic {
     smtp: { host: r.smtp_host, port: r.smtp_port, security: r.smtp_security as Security },
     username: r.username,
   };
+}
+
+/**
+ * A senha guardada só pode ser reaproveitada para o mesmo destino: mesmo usuário e mesmos servidores,
+ * portas e segurança. Sem isso, quem tem a sessão poderia mandar a senha para um servidor que controla.
+ */
+export function sameConnectionTarget(stored: MailAccountPublic, input: AccountInput): boolean {
+  const same = (a: ServerSettings, b: ServerSettings) => a.host === b.host && a.port === b.port && a.security === b.security;
+  return stored.username === input.username && same(stored.imap, input.imap) && same(stored.smtp, input.smtp);
 }
 
 export type ValidationResult = { ok: true; value: AccountInput } | { ok: false; field: string };
