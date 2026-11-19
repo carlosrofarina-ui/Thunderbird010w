@@ -326,3 +326,46 @@ export async function uploadFile(file: File): Promise<UploadInfo> {
 }
 
 export const removeUpload = (id: string) => request("DELETE", `/api/uploads/${id}`);
+
+// ---- IA (W6) ----
+
+export interface AiSettings {
+  configured: boolean;
+  /** Últimos 4 caracteres da chave guardada; a chave inteira nunca volta do servidor. */
+  last4: string | null;
+  model: string;
+  defaultModel: string;
+}
+
+export interface DigestItem {
+  uid: number;
+  subject: string;
+  from: string;
+  date: string | null;
+  summary: string;
+}
+
+export interface Digest {
+  items: DigestItem[];
+  totalUnread: number;
+  folder: string;
+  uidValidity: string;
+}
+
+export type AiKind = "summary" | "reply" | "actions";
+
+export const getAiSettings = () => request<AiSettings>("GET", "/api/ai/settings");
+export const saveAiSettings = (input: { apiKey?: string; model?: string }) =>
+  request<AiSettings>("PUT", "/api/ai/settings", input);
+export const removeAiSettings = () => request<AiSettings>("DELETE", "/api/ai/settings");
+
+/** Pede à IA um resumo, uma resposta sugerida ou as ações de um e-mail. O resultado é sempre texto puro. */
+export const askAi = (ref: MessageRef, kind: AiKind) =>
+  request<{ text: string }>("POST", `${messagePath(ref)}/ai/${kind}`, {
+    folder: ref.folder,
+    uidValidity: ref.uidValidity,
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+  }).then((r) => r.text);
+
+export const aiDigest = (accountId: number, count: 5 | 10 | 20) =>
+  request<Digest>("POST", `/api/accounts/${accountId}/ai/digest`, { count });

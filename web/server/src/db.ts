@@ -39,6 +39,14 @@ const MIGRATIONS: string[] = [
      updated_at INTEGER NOT NULL
    );
    CREATE INDEX mail_accounts_user ON mail_accounts(user_id);`,
+  // W6: IA (OpenRouter). Uma linha por usuário; a chave fica cifrada (SecretBox, AAD por usuário).
+  `CREATE TABLE ai_settings (
+     user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+     api_key_enc TEXT NOT NULL,
+     key_last4 TEXT NOT NULL,
+     model TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   );`,
 ];
 
 export function openDatabase(dataDir: string | ":memory:"): Db {

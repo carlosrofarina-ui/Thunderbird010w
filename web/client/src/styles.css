@@ -586,3 +586,95 @@ button.link {
     padding: 12px;
   }
 }
+
+/* IA (W6): cartão branco como no app (fundo branco e texto escuro nos dois temas), borda com o degradê da marca. */
+.list[hidden] {
+  display: none;
+}
+
+.ai-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ai-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button.ai-button {
+  background: #ffffff;
+  color: #14161a;
+  border: 1px solid transparent;
+  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(90deg, #e7358f, #7a3cf0, #2cc9c9);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  font-weight: 600;
+}
+
+button.assist-button.active {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.ai-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  background-image: linear-gradient(#ffffff, #ffffff), linear-gradient(90deg, #e7358f, #7a3cf0, #2cc9c9);
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  color: #14161a;
+}
+
+.ai-card-title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.ai-meta {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: #5a6066;
+  overflow-wrap: anywhere;
+}
+
+.ai-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #14161a;
+}
+
+.ai-card button.link {
+  color: #7a3cf0;
+  margin-top: 8px;
+}
+
+.ai-ok {
+  color: #1b7f3b;
+  margin: 0;
+}
+
+.assist-items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ai-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 640px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .ai-ok {
+    color: #5ad17f;
+  }
+}

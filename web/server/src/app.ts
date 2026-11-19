@@ -5,6 +5,8 @@ import { existsSync } from "node:fs";
 import { AuthService, safeEqual, type Session } from "./auth.js";
 import type { Config } from "./config.js";
 import { SecretBox } from "./crypto.js";
+import { AiStore } from "./ai/store.js";
+import { registerAiRoutes, type AiRouteOptions } from "./ai/routes.js";
 import { AccountStore } from "./mail/accounts.js";
 import { DEFAULT_TIMEOUTS, type MailOptions } from "./mail/client.js";
 import { defaultResolver } from "./mail/hosts.js";
@@ -47,6 +49,11 @@ export interface AppDeps {
   recipientsPerHour?: number;
   /** Anexos enviados antes do envio (testes injetam um próprio). */
   uploads?: UploadStore;
+  /**
+   * IA: só os testes mexem aqui (fetch/endereço falsos da OpenRouter, limites menores). Em produção a OpenRouter
+   * é sempre https://openrouter.ai/api/v1/chat/completions, sem configuração por ambiente ou por usuário.
+   */
+  ai?: Partial<Pick<AiRouteOptions, "client" | "source" | "callsPerWindow" | "mailFailuresPerWindow" | "windowMs" | "concurrency">>;
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -106,14 +113,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     }
   });
 
-  const accounts = new AccountStore(db, new SecretBox(config.secret));
-  registerMailRoutes(app, accounts, {
-    mail: {
-      allowPrivateHosts: config.allowPrivateMailHosts,
-      resolver: defaultResolver,
-      ...DEFAULT_TIMEOUTS,
-      ...deps.mail,
-    },
+  const box = new SecretBox(config.secret);
+  const accounts = new AccountStore(db, box);
+  const mailOptions: MailOptions = {
+    allowPrivateHosts: config.allowPrivateMailHosts,
+    resolver: defaultResolver,
+    ...DEFAULT_TIMEOUTS,
+    ...deps.mail,
+  };
+  const runtime = registerMailRoutes(app, accounts, {
+    mail: mailOptions,
     allowInsecure: config.allowInsecureMail,
     extraPorts: config.extraMailPorts,
     limits: deps.mailLimits,
@@ -121,6 +130,12 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     sendsPerHour: deps.sendsPerHour,
     recipientsPerHour: deps.recipientsPerHour,
     uploads: deps.uploads,
+  });
+  registerAiRoutes(app, accounts, new AiStore(db, box, deps.now), {
+    ...deps.ai,
+    mail: mailOptions,
+    runtime,
+    now: deps.now,
   });
 
   app.get("/api/health", async () => ({ status: "ok" }));
