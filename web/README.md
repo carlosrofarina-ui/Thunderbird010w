@@ -56,7 +56,9 @@ O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do contai
 
 - Senha do painel com Argon2id; sessão em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, guardada no banco só como hash.
 - Token CSRF obrigatório em todo pedido que altera estado com sessão aberta; login só aceita JSON e checa a origem.
-- Limite de tentativas: 5 erros em 15 minutos bloqueiam por 15 minutos, contados por IP e por usuário.
+- Limite de tentativas: 5 erros em 15 minutos bloqueiam por 15 minutos o IP e o par IP+usuário; contra o mesmo
+  usuário vindo de vários IPs há só atraso progressivo (1 s, 2 s, 4 s… até 30 s), para ninguém conseguir trancar o
+  administrador. Cada tentativa é reservada antes de conferir a senha, então logins em paralelo não furam o limite.
 - Mesma resposta (e tempo parecido) para usuário inexistente e senha errada.
 - Cabeçalhos CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`; HSTS pelo Caddy.
 - `SecretBox` (AES-256-GCM, chave derivada de `MANDAI_SECRET` por HKDF) pronto para as senhas de e-mail do W3.

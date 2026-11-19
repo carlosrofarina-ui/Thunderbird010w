@@ -2,9 +2,10 @@ import cookie from "@fastify/cookie";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { existsSync } from "node:fs";
-import { AuthService, LoginRateLimiter, safeEqual, type Session } from "./auth.js";
+import { AuthService, safeEqual, type Session } from "./auth.js";
 import type { Config } from "./config.js";
 import type { Db } from "./db.js";
+import { LoginRateLimiter } from "./rateLimit.js";
 
 export const SESSION_COOKIE = "mandai_session";
 export const CSRF_HEADER = "x-csrf-token";
@@ -25,6 +26,8 @@ export interface AppDeps {
   auth?: AuthService;
   rateLimiter?: LoginRateLimiter;
   logger?: boolean;
+  /** Espera usada no atraso progressivo por usuário (substituível nos testes). */
+  sleep?: (ms: number) => Promise<void>;
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -32,12 +35,13 @@ const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
   const { config, db } = deps;
   const auth = deps.auth ?? new AuthService(db, config.sessionTtlHours);
-  const limiter =
-    deps.rateLimiter ?? new LoginRateLimiter({ maxFailures: 5, windowMs: 15 * MINUTE_MS, lockMs: 15 * MINUTE_MS });
+  const limiter = deps.rateLimiter ?? new LoginRateLimiter();
+  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
 
   const app = Fastify({
     logger: deps.logger ?? false,
-    trustProxy: config.trustProxy,
+    // Atrás do Caddy: confia só no proxy imediatamente à frente (um salto).
+    trustProxy: config.trustProxy ? (_address: string, hop: number) => hop === 0 : false,
     bodyLimit: 64 * 1024,
   });
 
@@ -65,6 +69,10 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     // Pedidos que alteram estado: a origem, quando informada, precisa ser o próprio site.
     const origin = req.headers.origin;
     if (origin !== undefined && !isSameOrigin(origin, req)) {
+      return reply.code(403).send({ error: "origem_invalida" });
+    }
+    const fetchSite = req.headers["sec-fetch-site"];
+    if (fetchSite !== undefined && fetchSite !== "same-origin" && fetchSite !== "none") {
       return reply.code(403).send({ error: "origem_invalida" });
     }
     // Com sessão aberta, exige o token CSRF (padrão "synchronizer token").
@@ -98,19 +106,18 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       return reply.code(400).send({ error: "dados_invalidos" });
     }
 
-    const keys = [`ip:${req.ip}`, `user:${username.toLowerCase()}`];
-    const retryAfter = Math.max(...keys.map((k) => limiter.retryAfterSeconds(k)));
-    if (retryAfter > 0) {
-      reply.header("Retry-After", String(retryAfter));
-      return reply.code(429).send({ error: "muitas_tentativas", retryAfter });
+    const attempt = limiter.begin(req.ip, username.toLowerCase());
+    if (!attempt.allowed) {
+      reply.header("Retry-After", String(attempt.retryAfterSeconds));
+      return reply.code(429).send({ error: "muitas_tentativas", retryAfter: attempt.retryAfterSeconds });
     }
+    if (attempt.delayMs > 0) await sleep(attempt.delayMs);
 
     const user = await auth.verifyCredentials(username, password);
     if (!user) {
-      keys.forEach((k) => limiter.recordFailure(k));
       return reply.code(401).send({ error: "credenciais_invalidas" });
     }
-    keys.forEach((k) => limiter.reset(k));
+    attempt.succeed();
 
     const oldToken = req.cookies[SESSION_COOKIE];
     if (oldToken) auth.deleteSession(oldToken);
@@ -152,7 +159,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
 function isSameOrigin(origin: string, req: FastifyRequest): boolean {
   try {
-    return new URL(origin).host === req.host;
+    const url = new URL(origin);
+    // Normaliza a porta padrão (ex.: "site:443" e "site" são o mesmo host).
+    return url.host === new URL(`${url.protocol}//${req.host}`).host;
   } catch {
     return false;
   }

@@ -15,7 +15,7 @@ export default defineConfig({
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   webServer: {
-    command: "node dist/server/main.js",
+    command: "rm -rf .e2e-data && node dist/server/main.js",
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 30_000,
@@ -25,7 +25,7 @@ export default defineConfig({
       MANDAI_SECRET: "e2e-secret-e2e-secret-e2e-secret-e2e",
       MANDAI_ADMIN_USER: "admin",
       MANDAI_ADMIN_PASSWORD: "senha-e2e-1234",
-      MANDAI_DATA_DIR: "test-results/e2e-data",
+      MANDAI_DATA_DIR: ".e2e-data",
     },
   },
 });
