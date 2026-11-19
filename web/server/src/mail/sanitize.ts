@@ -85,8 +85,13 @@ export function sanitizeEmailHtml(html: string, options: SanitizeOptions): Sanit
         const src = (attribs.src ?? "").trim();
         delete result.src;
         if (/^cid:/i.test(src)) {
-          const id = decodeURIComponent(src.slice(4)).replace(/^<|>$/g, "").toLowerCase();
-          const data = options.inlineImages?.get(id);
+          let id: string;
+          try {
+            id = decodeURIComponent(src.slice(4));
+          } catch {
+            id = src.slice(4); // %-escape malformado: usa como veio (só serve de chave de busca)
+          }
+          const data = options.inlineImages?.get(id.replace(/^<|>$/g, "").toLowerCase());
           if (data) result.src = data;
         } else if (/^data:/i.test(src)) {
           if (SAFE_DATA_IMAGE.test(src)) result.src = src;

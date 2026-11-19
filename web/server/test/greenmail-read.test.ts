@@ -173,34 +173,58 @@ describe.skipIf(!HOST)("leitura de e-mail com GreenMail", () => {
     db?.close();
   });
 
-  it("lê HTML com acentos, limpa scripts, embute cid: e bloqueia o pixel externo", async () => {
+  const body = (uid: number, extra = "") =>
+    call("GET", `/api/accounts/${accountId}/messages/${uid}/body?folder=INBOX&uidValidity=${uidValidity}${extra}`);
+
+  it("lê os dados sem marcar como lida; o HTML vem limpo pela rota do corpo", async () => {
     const res = await read(uidHtml);
     expect(res.statusCode).toBe(200);
     const m = res.json().message;
     expect(m.subject).toBe("Relatório com anexo");
     expect(m.from).toEqual({ name: "João Gonçalves", address: "joao@exemplo.com.br" });
     expect(m.cc).toEqual([{ name: "Maria", address: "maria@exemplo.com.br" }]);
-    expect(m.text).toContain("Olá! Segue o relatório de ação.");
-    expect(m.html).toContain("<b>relatório</b> de ação");
-    expect(m.html).not.toMatch(/script|onclick|rastreio\.example/);
-    expect(m.html).toContain(`src="data:image/gif;base64,${PIXEL}"`);
-    expect(m.blockedImages).toBe(1);
-    expect(m.seen).toBe(true);
+    expect(m.date).toBe("2026-11-17T10:00:00.000Z");
+    expect(m).toMatchObject({ hasHtml: true, text: "", blockedImages: 1, seen: false });
+    expect(m).not.toHaveProperty("html");
     expect(m.attachments).toEqual([
       { part: expect.any(String), filename: "relatório.pdf", contentType: "application/pdf", size: expect.any(Number) },
     ]);
+    // GET não altera nada: continua não lida.
+    expect((await read(uidHtml)).json().message.seen).toBe(false);
+
+    const doc = await body(uidHtml);
+    expect(doc.statusCode).toBe(200);
+    expect(doc.headers["content-type"]).toBe("text/html; charset=utf-8");
+    expect(doc.headers["content-security-policy"]).toContain("img-src data:;");
+    expect(doc.headers["content-security-policy"]).toContain("sandbox allow-popups");
+    expect(doc.headers["x-frame-options"]).toBe("SAMEORIGIN");
+    expect(doc.body).toContain("<b>relatório</b> de ação");
+    expect(doc.body).not.toMatch(/<script|onclick|rastreio\.example/);
+    expect(doc.body).toContain(`src="data:image/gif;base64,${PIXEL}"`);
   });
 
-  it("com images=1 mostra a imagem externa https", async () => {
-    const m = (await read(uidHtml, "&images=1")).json().message;
-    expect(m.html).toContain('src="https://rastreio.example/p.gif"');
-    expect(m.blockedImages).toBe(0);
+  it("com images=1 o corpo traz a imagem https e a CSP libera https", async () => {
+    const doc = await body(uidHtml, "&images=1");
+    expect(doc.body).toContain('src="https://rastreio.example/p.gif"');
+    expect(doc.headers["content-security-policy"]).toContain("img-src data: https:;");
+  });
+
+  it("a CSP do painel não libera imagens externas", async () => {
+    const res = await call("GET", "/api/accounts");
+    expect(res.headers["content-security-policy"]).toContain("img-src 'self' data:;");
+    expect(res.headers["x-frame-options"]).toBe("DENY");
+  });
+
+  it("corpo de mensagem só texto devolve 404 sem_html", async () => {
+    const res = await body(uidLatin);
+    expect(res.statusCode).toBe(404);
+    expect(res.json().error).toBe("sem_html");
   });
 
   it("texto sem charset em Latin-1 aparece com acentos", async () => {
     const m = (await read(uidLatin)).json().message;
     expect(m.text.trim()).toBe("Cotação do preço: R$ 10");
-    expect(m.html).toBeNull();
+    expect(m.hasHtml).toBe(false);
   });
 
   it("baixa o anexo como arquivo, com nome UTF-8 e sem sniffing", async () => {

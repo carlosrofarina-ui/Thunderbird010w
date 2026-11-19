@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { fixMissingCharsets, guessCharset } from "../src/mail/charset.js";
-import { collectAttachments, parseMessage, safeFilename } from "../src/mail/read.js";
-import { contentDisposition } from "../src/mail/routes.js";
+import {
+  cleanHtml,
+  collectAttachments,
+  deleteMessage,
+  DeleteNotSupportedError,
+  isoDate,
+  parseMessage,
+  safeFilename,
+} from "../src/mail/read.js";
+import { bodyCsp, contentDisposition } from "../src/mail/routes.js";
 import { sanitizeEmailHtml } from "../src/mail/sanitize.js";
 
 const clean = (html: string, allowRemoteImages = false, inlineImages?: Map<string, string>) =>
@@ -81,6 +89,27 @@ describe("limpeza do HTML do e-mail", () => {
     expect(out.blockedImages).toBe(0);
   });
 
+  it("links javascript:/data:/vbscript: perdem o href", () => {
+    for (const href of ["javascript:alert(1)", "data:text/html,<script>x()</script>", "vbscript:x", "java&#09;script:x"]) {
+      const out = clean(`<a href="${href}">x</a>`).html;
+      expect(out).toBe('<a target="_blank" rel="noopener noreferrer nofollow">x</a>');
+    }
+  });
+
+  it("estilo com url() em links e imagens é descartado", () => {
+    expect(clean('<a href="https://ok.example" style="background:url(https://r.example/a)">x</a>').html).not.toContain(
+      "r.example",
+    );
+    const img = clean('<img src="cid:a" alt="x" style="background-image:url(https://r.example/b)">').html;
+    expect(img).not.toContain("r.example");
+    expect(img).not.toContain("style");
+  });
+
+  it("cid: com %-escape malformado não derruba a limpeza", () => {
+    const out = clean('<img src="cid:%E0%A4%A" alt="logo"><p>ok</p>', false, new Map([["x", "data:image/png;base64,AA=="]]));
+    expect(out.html).toBe('<img alt="[imagem: logo]" /><p>ok</p>');
+  });
+
   it("remove srcset e atributos de URL fora da lista", () => {
     const out = clean('<img src="cid:x" srcset="https://rastreio.example/a.png 2x"><td background="https://x/y.png">t</td>');
     expect(out.html).not.toContain("rastreio.example");
@@ -102,14 +131,14 @@ describe("charset ausente", () => {
       Buffer.from("Subject: x\r\nContent-Type: text/plain\r\nContent-Transfer-Encoding: 8bit\r\n\r\n"),
       latin1("Olá, ação e preço\r\n"),
     ]);
-    const parsed = await parseMessage(raw, false);
+    const parsed = await parseMessage(raw);
     expect(parsed.text.trim()).toBe("Olá, ação e preço");
     expect(parsed.text).not.toContain("�");
   });
 
   it("UTF-8 sem charset continua UTF-8", async () => {
     const raw = Buffer.from("Subject: x\r\nContent-Type: text/plain\r\n\r\nOlá ação\r\n", "utf8");
-    expect((await parseMessage(raw, false)).text.trim()).toBe("Olá ação");
+    expect((await parseMessage(raw)).text.trim()).toBe("Olá ação");
   });
 
   it("quoted-printable e HTML em multipart sem charset", async () => {
@@ -133,10 +162,10 @@ describe("charset ausente", () => {
       ].join("\r\n"),
       "latin1",
     );
-    const parsed = await parseMessage(raw, false);
+    const parsed = await parseMessage(raw);
     expect(parsed.subject).toBe("Promoção");
     expect(parsed.text.trim()).toBe("Preço especial");
-    expect(parsed.html).toBe("<p>Preço <b>especial</b></p>");
+    expect(cleanHtml(parsed, false)?.html).toBe("<p>Preço <b>especial</b></p>");
   });
 
   it("não mexe em partes com charset declarado nem em mensagens sem acento", async () => {
@@ -169,5 +198,127 @@ describe("anexos", () => {
     expect(contentDisposition("relatório ação.pdf")).toBe(
       "attachment; filename=\"relatorio acao.pdf\"; filename*=UTF-8''relat%C3%B3rio%20a%C3%A7%C3%A3o.pdf",
     );
+  });
+});
+
+describe("datas e mensagem analisada", () => {
+  it("data inválida vira null (sem RangeError)", async () => {
+    expect(isoDate("isso não é data")).toBeNull();
+    expect(isoDate(new Date("x"))).toBeNull();
+    expect(isoDate(undefined)).toBeNull();
+    expect(isoDate("2026-11-19T10:00:00Z")).toBe("2026-11-19T10:00:00.000Z");
+    const parsed = await parseMessage(Buffer.from("Subject: x\r\nDate: 99 Foo 2026 99:99\r\n\r\noi\r\n"));
+    expect(parsed.date).toBeNull();
+  });
+
+  it("não guarda o conteúdo de anexos, só imagens embutidas pequenas", async () => {
+    const big = Buffer.alloc(3 * 1024 * 1024, 1).toString("base64");
+    const raw = Buffer.from(
+      [
+        'Content-Type: multipart/mixed; boundary="b"',
+        "",
+        "--b",
+        "Content-Type: text/html; charset=utf-8",
+        "",
+        '<p>oi</p><img src="cid:logo@x">',
+        "--b",
+        "Content-Type: image/png",
+        "Content-ID: <logo@x>",
+        "Content-Transfer-Encoding: base64",
+        "",
+        "iVBORw0KGgo=",
+        "--b",
+        "Content-Type: image/png",
+        "Content-ID: <grande@x>",
+        "Content-Transfer-Encoding: base64",
+        "",
+        big,
+        "--b",
+        'Content-Type: application/pdf; name="a.pdf"',
+        "Content-Transfer-Encoding: base64",
+        "",
+        big,
+        "--b--",
+        "",
+      ].join("\r\n"),
+    );
+    const parsed = await parseMessage(raw);
+    expect([...parsed.inlineImages.keys()]).toEqual(["logo@x"]);
+    expect(cleanHtml(parsed, false)?.html).toBe('<p>oi</p><img src="data:image/png;base64,iVBORw0KGgo=" />');
+    expect(Object.keys(parsed)).not.toContain("attachments");
+  });
+
+  it("CSP do corpo: sem scripts, imagens https só quando pedido", () => {
+    expect(bodyCsp(false)).toContain("img-src data:;");
+    expect(bodyCsp(true)).toContain("img-src data: https:;");
+    expect(bodyCsp(true)).toContain("default-src 'none'");
+    expect(bodyCsp(true)).toContain("frame-ancestors 'self'");
+    expect(bodyCsp(true)).toMatch(/sandbox allow-popups allow-popups-to-escape-sandbox$/);
+  });
+});
+
+/** Cliente IMAP falso: só o que deleteMessage usa. */
+function fakeClient(capabilities: string[], folders: { path: string; name: string; specialUse?: string }[]) {
+  const calls: string[] = [];
+  const client = {
+    capabilities: new Map(capabilities.map((c) => [c, true])),
+    mailbox: { uidValidity: 7n },
+    list: async () => folders.map((f) => ({ ...f, flags: new Set<string>() })),
+    getMailboxLock: async () => ({ release: () => undefined }),
+    fetchOne: async () => ({ uid: 5 }),
+    messageMove: async () => {
+      calls.push("move");
+      return { uidMap: new Map() };
+    },
+    messageCopy: async () => {
+      calls.push("copy");
+      return { uidMap: new Map() };
+    },
+    messageFlagsAdd: async (_r: string, flags: string[]) => {
+      calls.push(`flags+${flags.join(",")}`);
+      return true;
+    },
+    messageDelete: async () => {
+      calls.push("delete");
+      return true;
+    },
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return { client: client as any, calls };
+}
+
+describe("excluir conforme as extensões do servidor", () => {
+  const ref = { folder: "INBOX", uid: 5, uidValidity: "7" };
+  const trash = [{ path: "INBOX", name: "INBOX" }, { path: "Lixeira", name: "Lixeira" }];
+
+  it("com MOVE, move para a Lixeira", async () => {
+    const { client, calls } = fakeClient(["MOVE", "UIDPLUS"], trash);
+    expect(await deleteMessage(client, ref, false)).toEqual({ result: "movida", trash: "Lixeira" });
+    expect(calls).toEqual(["move"]);
+  });
+
+  it("só com UIDPLUS, ainda usa o move do imapflow (COPY + UID EXPUNGE só desta)", async () => {
+    const { client, calls } = fakeClient(["UIDPLUS"], trash);
+    expect(await deleteMessage(client, ref, false)).toEqual({ result: "movida", trash: "Lixeira" });
+    expect(calls).toEqual(["move"]);
+  });
+
+  it("sem MOVE nem UIDPLUS, copia e marca \\Deleted sem EXPUNGE", async () => {
+    const { client, calls } = fakeClient([], trash);
+    expect(await deleteMessage(client, ref, false)).toEqual({ result: "copiada", trash: "Lixeira" });
+    expect(calls).toEqual(["copy", "flags+\\Deleted"]);
+  });
+
+  it("sem Lixeira e sem UIDPLUS, recusa a exclusão definitiva", async () => {
+    const { client, calls } = fakeClient(["MOVE"], [{ path: "INBOX", name: "INBOX" }]);
+    await expect(deleteMessage(client, ref, true)).rejects.toBeInstanceOf(DeleteNotSupportedError);
+    expect(calls).toEqual([]);
+  });
+
+  it("sem Lixeira e com UIDPLUS, exclui só com confirmação", async () => {
+    const { client, calls } = fakeClient(["UIDPLUS"], [{ path: "INBOX", name: "INBOX" }]);
+    await expect(deleteMessage(client, ref, false)).rejects.toMatchObject({ code: "confirmar_exclusao" });
+    expect(await deleteMessage(client, ref, true)).toEqual({ result: "excluida" });
+    expect(calls).toEqual(["delete"]);
   });
 });

@@ -1,11 +1,11 @@
-import type { ImapFlow, MessageStructureObject } from "imapflow";
-import { simpleParser, type AddressObject } from "mailparser";
+import type { FetchMessageObject, ImapFlow, MessageStructureObject } from "imapflow";
+import { MailParser, type AddressObject, type AttachmentStream, type MessageText } from "mailparser";
 import { fixMissingCharsets } from "./charset.js";
 import { FolderChangedError, MailError, type Address } from "./client.js";
 import { sanitizeEmailHtml } from "./sanitize.js";
 
 /** Maior mensagem analisada inteira para leitura; acima disso só a lista de anexos aparece. */
-export const MAX_MESSAGE_BYTES = 25 * 1024 * 1024;
+export const MAX_MESSAGE_BYTES = 10 * 1024 * 1024;
 /** Maior anexo que o servidor entrega para download. */
 export const MAX_ATTACHMENT_BYTES = 30 * 1024 * 1024;
 /** Imagens embutidas (cid:) viram data: URI até este tamanho, cada uma e no total. */
@@ -38,10 +38,10 @@ export interface ReadMessage {
   date: string | null;
   seen: boolean;
   flagged: boolean;
-  /** Texto puro (sempre presente; vazio se não houver). */
+  /** Texto puro; vazio quando a mensagem tem HTML (o corpo HTML vem pela rota própria). */
   text: string;
-  /** HTML já limpo, ou null quando a mensagem é só texto. */
-  html: string | null;
+  /** Tem corpo HTML (servido limpo por GET .../messages/:uid/body). */
+  hasHtml: boolean;
   blockedImages: number;
   attachments: AttachmentInfo[];
   /** Mensagem grande demais para exibir; só os anexos ficam disponíveis. */
@@ -95,62 +95,141 @@ export function safeFilename(name: string): string {
   return cleaned || "anexo";
 }
 
-function addresses(value: AddressObject | AddressObject[] | undefined): Address[] {
-  const list = Array.isArray(value) ? value : value ? [value] : [];
-  return list.flatMap((a) => a.value).map((v) => ({ name: v.name ?? "", address: v.address ?? "" }));
+function addresses(value: unknown): Address[] {
+  const list = (Array.isArray(value) ? value : value ? [value] : []) as AddressObject[];
+  return list.flatMap((a) => a.value ?? []).map((v) => ({ name: v.name ?? "", address: v.address ?? "" }));
 }
 
-async function inlineImages(attachments: { contentId?: string; contentType: string; content: Buffer; size: number }[]) {
-  const map = new Map<string, string>();
-  let total = 0;
-  for (const a of attachments) {
-    if (!a.contentId || !INLINE_IMAGE_TYPES.has(a.contentType.toLowerCase())) continue;
-    if (a.size > MAX_INLINE_IMAGE_BYTES || total + a.size > MAX_INLINE_TOTAL_BYTES) continue;
-    total += a.size;
-    const id = a.contentId.replace(/^<|>$/g, "").toLowerCase();
-    map.set(id, `data:${a.contentType.toLowerCase()};base64,${a.content.toString("base64")}`);
-  }
-  return map;
+/** Data em ISO, ou null se ausente/inválida (Date inválida em toISOString lança RangeError). */
+export function isoDate(value: unknown): string | null {
+  if (value === undefined || value === null || value === "") return null;
+  const d = value instanceof Date ? value : new Date(value as string);
+  return Number.isNaN(d.getTime()) ? null : d.toISOString();
 }
 
-/** Analisa a mensagem crua: charset, HTML limpo, imagens embutidas. */
-export async function parseMessage(source: Buffer, allowRemoteImages: boolean) {
-  const parsed = await simpleParser(await fixMissingCharsets(source), {
-    skipHtmlToText: false,
-    skipTextToHtml: true,
-    skipTextLinks: true,
-    skipImageLinks: true,
+export interface ParsedMessage {
+  subject: string;
+  from: Address | null;
+  to: Address[];
+  cc: Address[];
+  replyTo: Address[];
+  date: string | null;
+  text: string;
+  /** HTML cru (ainda não limpo), com os cid: originais. */
+  html: string | null;
+  /** Imagens embutidas por Content-ID (minúsculo, sem < >), já como data: URI. */
+  inlineImages: Map<string, string>;
+}
+
+/**
+ * Analisa a mensagem crua em fluxo: o conteúdo dos anexos é descartado à medida que passa (só imagens
+ * embutidas pequenas viram data: URI); o texto e o HTML ficam. Corrige charset ausente antes.
+ */
+export async function parseMessage(source: Buffer): Promise<ParsedMessage> {
+  const fixed = await fixMissingCharsets(source);
+  const parser = new MailParser({ skipHtmlToText: false, skipTextToHtml: true, skipTextLinks: true, skipImageLinks: true });
+  const inlineImages = new Map<string, string>();
+  let inlineTotal = 0;
+  let headers: Map<string, unknown> = new Map();
+  let html: string | null = null;
+  let text = "";
+
+  let rawDate: string | null = null;
+  parser.on("headers", (h: Map<string, unknown>) => {
+    headers = h;
   });
-  const html = typeof parsed.html === "string" ? parsed.html : null;
-  const cleaned = html
-    ? sanitizeEmailHtml(html, { allowRemoteImages, inlineImages: await inlineImages(parsed.attachments) })
-    : null;
+  // O mailparser troca Date ausente/inválida pela hora atual; a data vem da linha crua para mostrar "sem data".
+  parser.on("headerLines", (lines: ReadonlyArray<{ key: string; line: string }>) => {
+    const line = lines.find((l) => l.key === "date")?.line;
+    rawDate = line ? line.replace(/^date:\s*/i, "").replace(/\s+/g, " ").trim() : null;
+  });
+  const done = new Promise<void>((resolve, reject) => {
+    parser.on("error", reject);
+    parser.on("end", () => resolve());
+  });
+  parser.on("data", (data: AttachmentStream | MessageText) => {
+    if (data.type === "text") {
+      html = typeof data.html === "string" ? data.html : null;
+      text = data.text ?? "";
+      return;
+    }
+    const type = data.contentType.toLowerCase();
+    const keep = Boolean(data.cid) && INLINE_IMAGE_TYPES.has(type);
+    const chunks: Buffer[] = [];
+    let size = 0;
+    data.content.on("data", (chunk: Buffer) => {
+      size += chunk.length;
+      if (keep && size <= MAX_INLINE_IMAGE_BYTES && inlineTotal + size <= MAX_INLINE_TOTAL_BYTES) chunks.push(chunk);
+    });
+    data.content.on("end", () => {
+      if (keep && size <= MAX_INLINE_IMAGE_BYTES && inlineTotal + size <= MAX_INLINE_TOTAL_BYTES) {
+        inlineTotal += size;
+        inlineImages.set(data.cid!.toLowerCase(), `data:${type};base64,${Buffer.concat(chunks).toString("base64")}`);
+      }
+      data.release?.();
+    });
+  });
+  parser.end(fixed);
+  await done;
+
+  const subject = headers.get("subject");
   return {
-    subject: parsed.subject ?? "",
-    from: addresses(parsed.from)[0] ?? null,
-    to: addresses(parsed.to),
-    cc: addresses(parsed.cc),
-    replyTo: addresses(parsed.replyTo),
-    date: parsed.date ? parsed.date.toISOString() : null,
-    text: parsed.text ?? "",
-    html: cleaned?.html ?? null,
-    blockedImages: cleaned?.blockedImages ?? 0,
+    subject: typeof subject === "string" ? subject : "",
+    from: addresses(headers.get("from"))[0] ?? null,
+    to: addresses(headers.get("to")),
+    cc: addresses(headers.get("cc")),
+    replyTo: addresses(headers.get("reply-to")),
+    date: isoDate(rawDate),
+    text,
+    html,
+    inlineImages,
   };
 }
 
-/** Lê uma mensagem e marca como lida. */
-export async function readMessage(client: ImapFlow, ref: MessageRef, allowRemoteImages: boolean): Promise<ReadMessage> {
-  return withFolder(client, ref, false, async () => {
-    const meta = await client.fetchOne(String(ref.uid), { uid: true, size: true, flags: true, bodyStructure: true, envelope: true }, { uid: true });
-    if (!meta) throw new MessageNotFoundError();
-    const attachments = meta.bodyStructure ? collectAttachments(meta.bodyStructure) : [];
+/** HTML limpo de uma mensagem já analisada. */
+export function cleanHtml(parsed: ParsedMessage, allowRemoteImages: boolean) {
+  return parsed.html === null
+    ? null
+    : sanitizeEmailHtml(parsed.html, { allowRemoteImages, inlineImages: parsed.inlineImages });
+}
+
+interface Loaded {
+  meta: FetchMessageObject;
+  attachments: AttachmentInfo[];
+  /** null quando a mensagem é grande demais para analisar. */
+  parsed: ParsedMessage | null;
+}
+
+/** Busca estrutura e, se couber no limite, o conteúdo (com BODY.PEEK: não marca como lida). */
+async function loadMessage(client: ImapFlow, ref: MessageRef): Promise<Loaded> {
+  const meta = await client.fetchOne(
+    String(ref.uid),
+    { uid: true, size: true, flags: true, bodyStructure: true, envelope: true },
+    { uid: true },
+  );
+  if (!meta) throw new MessageNotFoundError();
+  const attachments = meta.bodyStructure ? collectAttachments(meta.bodyStructure) : [];
+  if ((meta.size ?? 0) > MAX_MESSAGE_BYTES) return { meta, attachments, parsed: null };
+  const full = await client.fetchOne(String(ref.uid), { uid: true, source: true }, { uid: true });
+  if (!full || !full.source) throw new MessageNotFoundError();
+  return { meta, attachments, parsed: await parseMessage(full.source) };
+}
+
+/**
+ * Lê os dados da mensagem (sem o HTML, que vem pela rota do corpo). Não marca como lida: a tela faz isso
+ * com um POST, assim um GET não altera nada no servidor.
+ */
+export async function readMessage(client: ImapFlow, ref: MessageRef): Promise<ReadMessage> {
+  return withFolder(client, ref, true, async () => {
+    const { meta, attachments, parsed } = await loadMessage(client, ref);
     const base = {
       uid: meta.uid,
       uidValidity: ref.uidValidity,
+      seen: meta.flags?.has("\\Seen") ?? false,
       flagged: meta.flags?.has("\\Flagged") ?? false,
       attachments,
     };
-    if ((meta.size ?? 0) > MAX_MESSAGE_BYTES) {
+    if (!parsed) {
       const from = meta.envelope?.from?.[0];
       return {
         ...base,
@@ -159,20 +238,38 @@ export async function readMessage(client: ImapFlow, ref: MessageRef, allowRemote
         to: [],
         cc: [],
         replyTo: [],
-        date: meta.envelope?.date ? new Date(meta.envelope.date).toISOString() : null,
-        seen: meta.flags?.has("\\Seen") ?? false,
+        date: isoDate(meta.envelope?.date),
         text: "",
-        html: null,
+        hasHtml: false,
         blockedImages: 0,
         tooLarge: true,
       };
     }
-    // BODY.PEEK (o imapflow usa PEEK para `source`): a marcação de lida é explícita, logo abaixo.
-    const full = await client.fetchOne(String(ref.uid), { uid: true, source: true }, { uid: true });
-    if (!full || !full.source) throw new MessageNotFoundError();
-    const parsed = await parseMessage(full.source, allowRemoteImages);
-    if (!meta.flags?.has("\\Seen")) await client.messageFlagsAdd(String(ref.uid), ["\\Seen"], { uid: true });
-    return { ...base, ...parsed, seen: true, tooLarge: false };
+    const cleaned = cleanHtml(parsed, false);
+    return {
+      ...base,
+      subject: parsed.subject,
+      from: parsed.from,
+      to: parsed.to,
+      cc: parsed.cc,
+      replyTo: parsed.replyTo,
+      date: parsed.date,
+      // Com HTML, o texto não vai junto (a tela mostra o HTML pela rota do corpo).
+      text: cleaned ? "" : parsed.text,
+      hasHtml: cleaned !== null,
+      blockedImages: cleaned?.blockedImages ?? 0,
+      tooLarge: false,
+    };
+  });
+}
+
+/** HTML limpo do corpo, para a rota que o serve dentro do iframe. */
+export async function readMessageBody(client: ImapFlow, ref: MessageRef, allowRemoteImages: boolean): Promise<string> {
+  return withFolder(client, ref, true, async () => {
+    const { parsed } = await loadMessage(client, ref);
+    const cleaned = parsed ? cleanHtml(parsed, allowRemoteImages) : null;
+    if (!cleaned) throw new MailError("sem_html", "Este e-mail não tem conteúdo HTML.");
+    return cleaned.html;
   });
 }
 
@@ -205,7 +302,21 @@ export async function findTrash(client: ImapFlow): Promise<string | null> {
   return byName?.path ?? null;
 }
 
-export type DeleteResult = { result: "movida"; trash: string } | { result: "excluida" };
+export type DeleteResult =
+  | { result: "movida"; trash: string }
+  /** Sem MOVE nem UIDPLUS: copiada para a Lixeira e marcada \Deleted, sem EXPUNGE (o original some na próxima limpeza). */
+  | { result: "copiada"; trash: string }
+  | { result: "excluida" };
+
+export class DeleteNotSupportedError extends MailError {
+  constructor() {
+    super(
+      "exclusao_nao_suportada",
+      "Este servidor não permite excluir só uma mensagem com segurança (falta a extensão UIDPLUS). " +
+        "Exclua pelo webmail do provedor ou crie uma pasta Lixeira.",
+    );
+  }
+}
 
 export class ConfirmPermanentDeleteError extends MailError {
   constructor() {
@@ -222,11 +333,24 @@ export async function deleteMessage(client: ImapFlow, ref: MessageRef, permanent
   return withFolder(client, ref, false, async () => {
     const exists = await client.fetchOne(String(ref.uid), { uid: true }, { uid: true });
     if (!exists) throw new MessageNotFoundError();
+    // Sem UIDPLUS, o imapflow apagaria com EXPUNGE geral, levando junto toda mensagem da pasta que já
+    // estivesse marcada \Deleted por outro cliente. Por isso: MOVE (atômico) ou UIDPLUS (UID EXPUNGE só desta);
+    // sem nenhum dos dois, só copia e marca, sem EXPUNGE; exclusão definitiva é recusada.
+    const caps = client.capabilities;
+    const hasMove = caps.has("MOVE");
+    const hasUidPlus = caps.has("UIDPLUS");
     if (trash && trash !== ref.folder) {
+      if (!hasMove && !hasUidPlus) {
+        const copied = await client.messageCopy(String(ref.uid), trash, { uid: true });
+        if (!copied) throw new MailError("falha_servidor", "O servidor não conseguiu copiar a mensagem para a Lixeira.");
+        await client.messageFlagsAdd(String(ref.uid), ["\\Deleted"], { uid: true });
+        return { result: "copiada", trash };
+      }
       const moved = await client.messageMove(String(ref.uid), trash, { uid: true });
       if (!moved) throw new MailError("falha_servidor", "O servidor não conseguiu mover a mensagem para a Lixeira.");
       return { result: "movida", trash };
     }
+    if (!hasUidPlus) throw new DeleteNotSupportedError();
     if (!permanent) throw new ConfirmPermanentDeleteError();
     const deleted = await client.messageDelete(String(ref.uid), { uid: true });
     if (!deleted) throw new MailError("falha_servidor", "O servidor não conseguiu excluir a mensagem.");

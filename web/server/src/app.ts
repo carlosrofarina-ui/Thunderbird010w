@@ -63,15 +63,16 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
 
   app.addHook("onSend", async (_req, reply) => {
     reply.header("X-Content-Type-Options", "nosniff");
-    reply.header("X-Frame-Options", "DENY");
     reply.header("Referrer-Policy", "no-referrer");
-    reply.header(
-      "Content-Security-Policy",
-      // img-src https: só serve às imagens externas de e-mail que o usuário pediu para mostrar (o HTML do
-      // e-mail fica num iframe sandbox sem scripts, com CSP própria; o servidor só deixa https quando pedido).
-      "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; " +
-        "base-uri 'none'; form-action 'self'; object-src 'none'",
-    );
+    // Rotas com política própria (o corpo do e-mail, emoldurado pelo painel) definem a sua; o resto usa esta.
+    if (!reply.hasHeader("X-Frame-Options")) reply.header("X-Frame-Options", "DENY");
+    if (!reply.hasHeader("Content-Security-Policy")) {
+      reply.header(
+        "Content-Security-Policy",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; " +
+          "base-uri 'none'; form-action 'self'; object-src 'none'",
+      );
+    }
   });
 
   app.addHook("onRequest", async (req: FastifyRequest, reply: FastifyReply) => {

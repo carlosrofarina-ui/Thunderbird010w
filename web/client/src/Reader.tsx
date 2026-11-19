@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   ApiError,
   attachmentUrl,
+  bodyUrl,
   deleteMessage,
   describeError,
   readMessage,
@@ -10,26 +11,6 @@ import {
   type MessageRef,
   type ReadMessage,
 } from "./api";
-
-/**
- * Página que envolve o HTML do e-mail dentro do iframe. O HTML já vem limpo do servidor; o iframe ainda
- * fica em sandbox sem scripts e sem mesma origem, e esta CSP só deixa imagens embutidas (data:) e, se o
- * usuário pediu, imagens https. Links abrem em outra aba.
- */
-function frameDocument(html: string, showImages: boolean): string {
-  const img = showImages ? "data: https:" : "data:";
-  return (
-    "<!doctype html><html><head><meta charset=\"utf-8\">" +
-    `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${img}; style-src 'unsafe-inline'; font-src data:">` +
-    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-    '<base target="_blank">' +
-    "<style>body{margin:0;padding:16px;font:15px/1.5 system-ui,sans-serif;color:#1c1d22;background:#fff;" +
-    "word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}" +
-    "pre{white-space:pre-wrap}</style></head><body>" +
-    html +
-    "</body></html>"
-  );
-}
 
 function formatAddress(a: Address): string {
   return a.name ? `${a.name} <${a.address}>` : a.address;
@@ -55,18 +36,23 @@ export interface ReaderProps {
 
 export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChanged }: ReaderProps) {
   const [showImages, setShowImages] = useState(false);
-  const key = `${messageRef.accountId}|${messageRef.folder}|${messageRef.uid}|${showImages}`;
+  const key = `${messageRef.accountId}|${messageRef.folder}|${messageRef.uid}`;
   const [result, setResult] = useState<{ key: string; message?: ReadMessage; error?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    readMessage(messageRef, showImages)
+    readMessage(messageRef)
       .then((message) => {
         if (!alive) return;
-        setResult({ key, message });
-        if (message.seen) onFlags(message.uid, { seen: true });
+        // Abrir marca como lida (POST; o GET não altera nada no servidor).
+        if (!message.seen) {
+          setMessageFlags(messageRef, { seen: true })
+            .then(() => onFlags(message.uid, { seen: true }))
+            .catch(() => undefined);
+        }
+        setResult({ key, message: { ...message, seen: true } });
       })
       .catch((e) => {
         if (!alive) return;
@@ -94,6 +80,7 @@ export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChange
       onFlags(message.uid, { [flag]: value });
       if (flag === "seen" && !value) onClose();
     } catch (e) {
+      if (e instanceof ApiError && e.code === "pasta_mudou") return onFolderChanged();
       setActionError(describeError(e, "Não foi possível atualizar o e-mail."));
     } finally {
       setBusy(false);
@@ -114,8 +101,16 @@ export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChange
         }
         res = await deleteMessage(messageRef, true);
       }
-      onRemoved(messageRef.uid, res.result === "movida" ? `E-mail movido para ${res.trash}.` : "E-mail excluído.");
+      onRemoved(
+        messageRef.uid,
+        res.result === "movida"
+          ? `E-mail movido para ${res.trash}.`
+          : res.result === "copiada"
+            ? `E-mail copiado para ${res.trash} e marcado para exclusão (o servidor não tem MOVE).`
+            : "E-mail excluído.",
+      );
     } catch (e) {
+      if (e instanceof ApiError && e.code === "pasta_mudou") return onFolderChanged();
       setActionError(describeError(e, "Não foi possível excluir o e-mail."));
     } finally {
       setBusy(false);
@@ -197,13 +192,14 @@ export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChange
 
           {message.tooLarge ? (
             <p className="hint">Este e-mail é grande demais para exibir aqui. Os anexos continuam disponíveis abaixo.</p>
-          ) : message.html !== null ? (
+          ) : message.hasHtml ? (
+            // Documento servido pelo próprio painel com CSP própria; sandbox sem scripts nem mesma origem.
             <iframe
               className="reader-body"
               title="Conteúdo do e-mail"
               sandbox="allow-popups allow-popups-to-escape-sandbox"
               referrerPolicy="no-referrer"
-              srcDoc={frameDocument(message.html, showImages)}
+              src={bodyUrl(messageRef, showImages)}
             />
           ) : (
             <pre className="reader-text">{message.text || "(sem conteúdo)"}</pre>

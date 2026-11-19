@@ -188,9 +188,10 @@ export interface ReadMessage {
   date: string | null;
   seen: boolean;
   flagged: boolean;
+  /** Texto puro; vazio quando há HTML. */
   text: string;
-  /** HTML já limpo pelo servidor; null quando a mensagem é só texto. */
-  html: string | null;
+  /** Tem corpo HTML, servido limpo por bodyUrl() (num iframe sandbox). */
+  hasHtml: boolean;
   blockedImages: number;
   attachments: AttachmentInfo[];
   tooLarge: boolean;
@@ -205,17 +206,23 @@ export interface MessageRef {
 
 const messagePath = (ref: MessageRef) => `/api/accounts/${ref.accountId}/messages/${ref.uid}`;
 
-export const readMessage = (ref: MessageRef, showImages: boolean) => {
-  const params = new URLSearchParams({ folder: ref.folder, uidValidity: ref.uidValidity });
+const refQuery = (ref: MessageRef) => new URLSearchParams({ folder: ref.folder, uidValidity: ref.uidValidity });
+
+export const readMessage = (ref: MessageRef) =>
+  request<{ message: ReadMessage }>("GET", `${messagePath(ref)}?${refQuery(ref).toString()}`).then((r) => r.message);
+
+/** URL do corpo HTML (documento próprio, com CSP própria); images=1 libera imagens https. */
+export const bodyUrl = (ref: MessageRef, showImages: boolean) => {
+  const params = refQuery(ref);
   if (showImages) params.set("images", "1");
-  return request<{ message: ReadMessage }>("GET", `${messagePath(ref)}?${params.toString()}`).then((r) => r.message);
+  return `${messagePath(ref)}/body?${params.toString()}`;
 };
 
 export const setMessageFlags = (ref: MessageRef, flags: { seen?: boolean; flagged?: boolean }) =>
   request("POST", `${messagePath(ref)}/flags`, { folder: ref.folder, uidValidity: ref.uidValidity, ...flags });
 
 export const deleteMessage = (ref: MessageRef, permanent = false) =>
-  request<{ result: "movida"; trash: string } | { result: "excluida" }>("POST", `${messagePath(ref)}/delete`, {
+  request<{ result: "movida" | "copiada"; trash: string } | { result: "excluida" }>("POST", `${messagePath(ref)}/delete`, {
     folder: ref.folder,
     uidValidity: ref.uidValidity,
     permanent,

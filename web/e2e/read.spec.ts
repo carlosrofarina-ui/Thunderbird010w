@@ -62,8 +62,13 @@ test("ler um e-mail HTML com anexo, estrela e exclusão (com prints)", async ({ 
   const reader = page.getByRole("article", { name: "Leitura do e-mail" });
   await expect(reader.getByRole("heading", { name: "Promoção de verão ☀️" })).toBeVisible();
   await expect(reader.getByRole("status")).toContainText("2 imagens externas foram bloqueadas");
+  // O iframe carrega o corpo pela rota autenticada (navegação same-site: o cookie SameSite=Strict vai junto;
+  // sem ele a rota daria 401 em JSON e o texto abaixo não apareceria).
   const body = page.frameLocator('iframe[title="Conteúdo do e-mail"]');
   await expect(body.getByText("40% de desconto")).toBeVisible();
+  await expect(body.locator('img[src^="https:"]')).toHaveCount(0);
+  // Abrir marca como lida (POST de flags depois do GET).
+  await expect(page.getByRole("button", { name: /Promoção de verão/ })).not.toHaveClass(/unread/);
   await expect(body.getByText("invadido")).toHaveCount(0);
   await expect(reader.getByRole("link", { name: /catálogo\.pdf/ })).toBeVisible();
   await page.screenshot({ path: "screenshots/11-leitura.png", fullPage: true });
@@ -82,6 +87,7 @@ test("ler um e-mail HTML com anexo, estrela e exclusão (com prints)", async ({ 
 
   await reader.getByRole("button", { name: "Mostrar imagens" }).click();
   await expect(reader.getByRole("status")).toHaveCount(0);
+  await expect(body.locator('img[src="https://loja.example/banner.png"]')).toHaveCount(1);
 
   await reader.getByRole("button", { name: "☆ Estrela" }).click();
   await expect(reader.getByRole("button", { name: "★ Com estrela" })).toBeVisible();

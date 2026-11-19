@@ -3,7 +3,7 @@ import { AccountStore, sameConnectionTarget, validateAccountInput, type MailAcco
 import { listFolders, listMessages, MailError, testConnection, withImap, type MailOptions } from "./client.js";
 import { ConnectionSlots, DEFAULT_MAIL_LIMITS, WindowCounter, type MailLimitConfig } from "./limits.js";
 import { PRESETS } from "./presets.js";
-import { deleteMessage, downloadAttachment, readMessage, setFlags, type MessageRef } from "./read.js";
+import { deleteMessage, downloadAttachment, readMessage, readMessageBody, setFlags, type MessageRef } from "./read.js";
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
@@ -31,6 +31,8 @@ const FIELD_MESSAGES: Record<string, string> = {
 const ERROR_STATUS: Record<string, number> = {
   pasta_mudou: 409,
   confirmar_exclusao: 409,
+  exclusao_nao_suportada: 409,
+  sem_html: 404,
   mensagem_nao_encontrada: 404,
   anexo_nao_encontrado: 404,
   anexo_grande: 413,
@@ -59,6 +61,31 @@ export function contentDisposition(filename: string): string {
     .replace(/["\\]/g, "_");
   const encoded = encodeURIComponent(filename).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
   return `attachment; filename="${ascii || "anexo"}"; filename*=UTF-8''${encoded}`;
+}
+
+/**
+ * CSP do corpo do e-mail: nada de scripts (sandbox também no cabeçalho, caso a URL seja aberta fora do
+ * iframe), só imagens embutidas e, se pedido, https; só pode ser emoldurado pelo próprio painel.
+ */
+export function bodyCsp(images: boolean): string {
+  return (
+    `default-src 'none'; img-src data:${images ? " https:" : ""}; style-src 'unsafe-inline'; font-src data:; ` +
+    "frame-ancestors 'self'; base-uri 'none'; form-action 'none'; sandbox allow-popups allow-popups-to-escape-sandbox"
+  );
+}
+
+const BODY_STYLE =
+  "body{margin:0;padding:16px;font:15px/1.5 system-ui,sans-serif;color:#1c1d22;background:#fff;" +
+  "word-wrap:break-word;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}";
+
+/** Documento do corpo: o HTML limpo, links em outra aba. */
+function bodyDocument(html: string): string {
+  return (
+    '<!doctype html><html><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+    '<meta name="referrer" content="no-referrer"><base target="_blank">' +
+    `<style>${BODY_STYLE}</style></head><body>${html}</body></html>`
+  );
 }
 
 export interface MailRouteOptions {
@@ -236,17 +263,35 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
       );
     });
 
-    // Leitura: marca como lida. `images=1` mostra imagens externas (por mensagem, a pedido do usuário).
+    // Dados da mensagem (cabeçalhos, texto, anexos). Não altera nada: marcar como lida é um POST da tela.
     scope.get("/api/accounts/:id/messages/:uid", async (req, reply) => {
       const account = loadAccount(req);
       if (!account) return reply.code(404).send({ error: "nao_encontrado" });
       const q = req.query as Record<string, string | undefined>;
       const ref = parseMessageRef((req.params as { uid: string }).uid, q.folder, q.uidValidity);
       if ("field" in ref) return reply.code(400).send({ error: "dados_invalidos", field: ref.field });
-      const images = q.images === "1";
       return withSlots(req, reply, 1, async () => ({
-        message: await withImap(account, mail, (client) => readMessage(client, ref, images)),
+        message: await withImap(account, mail, (client) => readMessage(client, ref)),
       }));
+    });
+
+    // Corpo HTML (já limpo) como documento próprio, carregado num iframe sandbox. A CSP desta resposta é a
+    // única que libera imagens https (só com images=1); a CSP do painel continua sem imagens externas.
+    scope.get("/api/accounts/:id/messages/:uid/body", async (req, reply) => {
+      const account = loadAccount(req);
+      if (!account) return reply.code(404).send({ error: "nao_encontrado" });
+      const q = req.query as Record<string, string | undefined>;
+      const ref = parseMessageRef((req.params as { uid: string }).uid, q.folder, q.uidValidity);
+      if ("field" in ref) return reply.code(400).send({ error: "dados_invalidos", field: ref.field });
+      const images = q.images === "1";
+      return withSlots(req, reply, 1, async () => {
+        const html = await withImap(account, mail, (client) => readMessageBody(client, ref, images));
+        reply.header("Content-Type", "text/html; charset=utf-8");
+        reply.header("Content-Security-Policy", bodyCsp(images));
+        reply.header("X-Frame-Options", "SAMEORIGIN");
+        reply.header("Cache-Control", "private, no-store");
+        return reply.send(bodyDocument(html));
+      });
     });
 
     scope.post("/api/accounts/:id/messages/:uid/flags", async (req, reply) => {
