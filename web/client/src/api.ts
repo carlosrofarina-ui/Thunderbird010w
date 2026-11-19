@@ -271,6 +271,7 @@ export interface OutgoingMessage {
   forwardAttachments: boolean;
   original?: ServerRef;
   draft?: ServerRef | null;
+  clientId: string;
 }
 
 export interface SendResult {

@@ -65,3 +65,68 @@ export class WindowCounter {
     return 0;
   }
 }
+
+/**
+ * Cota por janela fixa com peso (ex.: envios e destinatários por hora). A reserva é síncrona (sem corrida entre
+ * pedidos simultâneos) e pode ser devolvida se a ação não chegou a acontecer.
+ */
+export class QuotaWindow {
+  private readonly used = new Map<string, { start: number; amount: number }>();
+
+  constructor(
+    private readonly max: number,
+    private readonly windowMs: number,
+    private readonly now: () => number = Date.now,
+  ) {}
+
+  /** Reserva `amount`: { wait: 0, refund } se coube; { wait: segundos até liberar } se não. */
+  reserve(key: string, amount = 1): { wait: number; refund: () => void } {
+    const t = this.now();
+    let entry = this.used.get(key);
+    if (!entry || t - entry.start >= this.windowMs) {
+      entry = { start: t, amount: 0 };
+      this.used.set(key, entry);
+    }
+    if (entry.amount + amount > this.max) {
+      return { wait: Math.max(1, Math.ceil((entry.start + this.windowMs - t) / 1000)), refund: () => undefined };
+    }
+    entry.amount += amount;
+    const reserved = entry;
+    let refunded = false;
+    return {
+      wait: 0,
+      refund: () => {
+        if (refunded) return;
+        refunded = true;
+        reserved.amount = Math.max(0, reserved.amount - amount);
+      },
+    };
+  }
+}
+
+/** Semáforo simples sem fila: tenta pegar uma vaga; devolve a função de liberar ou null. */
+export class Semaphore {
+  private total = 0;
+  private readonly byKey = new Map<number, number>();
+
+  constructor(
+    private readonly perKey: number,
+    private readonly global: number,
+  ) {}
+
+  tryAcquire(key: number): (() => void) | null {
+    const used = this.byKey.get(key) ?? 0;
+    if (used >= this.perKey || this.total >= this.global) return null;
+    this.byKey.set(key, used + 1);
+    this.total += 1;
+    let released = false;
+    return () => {
+      if (released) return;
+      released = true;
+      this.total -= 1;
+      const left = (this.byKey.get(key) ?? 1) - 1;
+      if (left <= 0) this.byKey.delete(key);
+      else this.byKey.set(key, left);
+    };
+  }
+}

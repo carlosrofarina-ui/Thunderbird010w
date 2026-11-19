@@ -258,6 +258,12 @@ function AccountEditor({
           Usuário
           <input value={form.username} placeholder="Igual ao e-mail" onChange={(e) => set("username", e.target.value)} />
         </label>
+        {form.username.trim() && form.email.trim() && form.username.trim().toLowerCase() !== form.email.trim().toLowerCase() && (
+          <p className="muted small" role="note">
+            O usuário é diferente do e-mail. As mensagens saem com o remetente {form.email.trim()}; alguns servidores
+            recusam ou marcam como suspeito um remetente diferente da conta que faz login.
+          </p>
+        )}
         <label>
           Senha
           <input

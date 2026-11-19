@@ -42,6 +42,8 @@ export interface AppDeps {
   now?: () => number;
   /** Envios de e-mail por hora por usuário (substituível nos testes). */
   sendsPerHour?: number;
+  /** Destinatários por hora por usuário (substituível nos testes). */
+  recipientsPerHour?: number;
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -114,6 +116,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     limits: deps.mailLimits,
     now: deps.now,
     sendsPerHour: deps.sendsPerHour,
+    recipientsPerHour: deps.recipientsPerHour,
   });
 
   app.get("/api/health", async () => ({ status: "ok" }));

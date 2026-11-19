@@ -68,6 +68,10 @@ export function Composer({ request, onClose, onSent, onFolderChanged }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  // Identifica esta composição: reenviar (ex.: depois de uma queda de rede) não manda duas vezes.
+  const [clientId] = useState(() =>
+    Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join(""),
+  );
   const textArea = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -118,6 +122,7 @@ export function Composer({ request, onClose, onSent, onFolderChanged }: Props) {
       forwardAttachments: mode === "forward" && forwardAttachments,
       original: original ? { folder: original.folder, uid: original.uid, uidValidity: original.uidValidity } : undefined,
       draft,
+      clientId,
     };
   }
 

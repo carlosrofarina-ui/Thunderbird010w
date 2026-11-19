@@ -4,7 +4,7 @@ import addressparser from "nodemailer/lib/addressparser/index.js";
 import MailComposer from "nodemailer/lib/mail-composer/index.js";
 import type Mail from "nodemailer/lib/mailer/index.js";
 import type { MailAccountSecret } from "./accounts.js";
-import { MailError, toMailError, withImap, type Address, type MailOptions } from "./client.js";
+import { MailError, toMailError, type Address, type MailOptions } from "./client.js";
 import { resolveMailHost } from "./hosts.js";
 import {
   collectAttachments,
@@ -160,22 +160,29 @@ export function prepareFromOriginal(
     ];
     return { to: [], cc: [], subject: forwardSubject(original.subject), text: [...header, quote].join("\n"), attachments };
   }
-  const replyTarget = original.replyTo.length > 0 ? original.replyTo : original.from ? [original.from] : [];
-  let to = replyTarget;
+  // Original enviada por mim (ex.: aberta em Enviados): a resposta vai para quem a recebeu, não para mim.
+  const fromMe = original.from !== null && same(original.from.address, ownEmail);
+  const replyTarget = fromMe
+    ? original.to
+    : original.replyTo.length > 0
+      ? original.replyTo
+      : original.from
+        ? [original.from]
+        : [];
+  const seen = new Set<string>(fromMe ? [] : [ownEmail.toLowerCase()]);
+  const uniq = (list: Address[]) =>
+    list.filter((a) => {
+      const k = a.address.toLowerCase();
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  let to = uniq(replyTarget);
   let cc: Address[] = [];
   if (mode === "replyAll") {
-    const seen = new Set<string>([ownEmail.toLowerCase()]);
-    const uniq = (list: Address[]) =>
-      list.filter((a) => {
-        const k = a.address.toLowerCase();
-        if (!k || seen.has(k)) return false;
-        seen.add(k);
-        return true;
-      });
-    to = uniq([...replyTarget, ...original.to]);
+    if (fromMe) seen.add(ownEmail.toLowerCase());
+    to = [...to, ...uniq(original.to)];
     cc = uniq(original.cc);
-    // Se a única pessoa em "Para" era eu (respondendo a algo que enviei), mantém o destinatário original.
-    if (to.length === 0 && original.to.length > 0) to = original.to.filter((a) => !same(a.address, ownEmail));
   }
   const intro = `Em ${formatDate(original.date)}, ${original.from ? formatAddress(original.from) : "alguém"} escreveu:`;
   const quoted = quote
@@ -203,7 +210,11 @@ export interface ComposeInput {
   forwardAttachments: boolean;
   /** Rascunho anterior a substituir/apagar. */
   draft?: MessageRef;
+  /** Identificador da composição (gerado pela tela): repetir o envio não envia de novo. */
+  clientId?: string;
 }
+
+export const CLIENT_ID_RE = /^[A-Za-z0-9-]{16,64}$/;
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; field: string };
 
@@ -253,6 +264,10 @@ export function validateComposeInput(body: unknown, forSend: boolean): ParseResu
   if (mode !== "new" && !original) return { ok: false, field: "original" };
   const draft = parseRef(b.draft);
   if (draft === "invalid") return { ok: false, field: "draft" };
+  const clientId = b.clientId;
+  if (clientId !== undefined && (typeof clientId !== "string" || !CLIENT_ID_RE.test(clientId))) {
+    return { ok: false, field: "clientId" };
+  }
   if (b.forwardAttachments !== undefined && typeof b.forwardAttachments !== "boolean") {
     return { ok: false, field: "forwardAttachments" };
   }
@@ -263,7 +278,8 @@ export function validateComposeInput(body: unknown, forSend: boolean): ParseResu
       ...lists,
       subject,
       text,
-      uploads: uploads as string[],
+      uploads: [...new Set(uploads as string[])],
+      clientId: clientId as string | undefined,
       forwardAttachments: mode === "forward" && b.forwardAttachments === true,
       original: original ?? undefined,
       draft: draft ?? undefined,
@@ -338,17 +354,43 @@ export async function findOrCreateSpecial(client: ImapFlow, kind: "\\Sent" | "\\
   return name;
 }
 
-/** Gmail já guarda uma cópia em "Enviados" de tudo que passa pelo SMTP dele: não duplicar. */
+/**
+ * Servidores que já guardam em Enviados tudo o que passa pelo SMTP deles (Gmail; Outlook.com/Microsoft 365):
+ * não acrescentar outra cópia.
+ */
+const SAVES_SENT_HOSTS = new Set([
+  "imap.gmail.com",
+  "smtp.gmail.com",
+  "outlook.office365.com",
+  "smtp.office365.com",
+  "smtp-mail.outlook.com",
+]);
+
 export function serverSavesSent(account: Pick<MailAccountSecret, "imap" | "smtp">): boolean {
   const hosts = [account.imap.host, account.smtp.host].map((h) => h.toLowerCase());
-  return hosts.some((h) => h === "imap.gmail.com" || h === "smtp.gmail.com" || h.endsWith(".googlemail.com"));
+  return hosts.some((h) => SAVES_SENT_HOSTS.has(h) || h.endsWith(".googlemail.com"));
 }
 
-/** Remove um rascunho antigo sem EXPUNGE geral (sem UIDPLUS, só marca \Deleted). */
-async function removeDraft(client: ImapFlow, ref: MessageRef): Promise<void> {
-  await withFolder(client, ref, false, async () => {
+/** UIDs (não marcados \Deleted) com este Message-ID na pasta já aberta. */
+async function uidsByMessageId(client: ImapFlow, messageId: string): Promise<number[]> {
+  const found = await client.search({ header: { "message-id": messageId }, deleted: false }, { uid: true });
+  return Array.isArray(found) ? found : [];
+}
+
+/**
+ * Remove um rascunho antigo. Só apaga se a referência estiver na pasta Rascunhos E a mensagem tiver a flag
+ * \Draft: a referência vem da tela, então não pode servir para apagar outra mensagem qualquer.
+ * Sem UIDPLUS só marca \Deleted (sem EXPUNGE geral).
+ */
+export async function removeDraft(client: ImapFlow, ref: MessageRef): Promise<boolean> {
+  const drafts = await findOrCreateSpecial(client, "\\Drafts");
+  if (ref.folder !== drafts) return false;
+  return withFolder(client, ref, false, async () => {
+    const msg = await client.fetchOne(String(ref.uid), { uid: true, flags: true }, { uid: true });
+    if (!msg || !msg.flags?.has("\\Draft")) return false;
     if (client.capabilities.has("UIDPLUS")) await client.messageDelete(String(ref.uid), { uid: true });
     else await client.messageFlagsAdd(String(ref.uid), ["\\Deleted"], { uid: true });
+    return true;
   });
 }
 
@@ -374,7 +416,13 @@ export interface BuiltMessage {
 export function buildMailOptions(
   account: Pick<MailAccountSecret, "email" | "label">,
   input: Pick<ComposeInput, "to" | "cc" | "bcc" | "subject" | "text">,
-  extra: { inReplyTo?: string | null; references?: string[]; attachments?: OutgoingAttachment[]; date?: Date },
+  extra: {
+    inReplyTo?: string | null;
+    references?: string[];
+    attachments?: OutgoingAttachment[];
+    date?: Date;
+    messageId?: string;
+  },
 ): Mail.Options {
   const toNodemailer = (list: Address[]) => list.map((a) => ({ name: a.name, address: a.address }));
   return {
@@ -386,6 +434,7 @@ export function buildMailOptions(
     text: input.text,
     html: htmlDocument(input.text),
     date: extra.date ?? new Date(),
+    messageId: extra.messageId,
     inReplyTo: extra.inReplyTo ?? undefined,
     references: extra.references && extra.references.length > 0 ? extra.references.join(" ") : undefined,
     attachments: (extra.attachments ?? []).map((a) => ({
@@ -413,6 +462,20 @@ export async function buildMessage(options: Mail.Options): Promise<BuiltMessage>
     messageId: node.messageId(),
     envelope: { from: envelope.from || "", to: envelope.to },
   };
+}
+
+/** Falha ao abrir a conexão (nenhum comando SMTP enviado ainda): seguro tentar o próximo IP. */
+export function isConnectPhaseFailure(err: unknown): boolean {
+  const e = (err ?? {}) as { code?: string; command?: string };
+  const code = e.code ?? "";
+  if (["ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH"].includes(code)) return true;
+  return ["ESOCKET", "ECONNECTION", "ETIMEDOUT"].includes(code) && e.command === "CONN";
+}
+
+/** Message-ID estável de uma composição: o mesmo clientId gera sempre o mesmo ID. */
+export function messageIdFor(clientId: string, email: string): string {
+  const domain = email.split("@")[1]?.toLowerCase().replace(/[^a-z0-9.-]/g, "") || "mandai.local";
+  return `<mandai-${clientId}@${domain}>`;
 }
 
 /** Envia o conteúdo cru pelo SMTP da conta, com as mesmas regras do teste de conexão (DNS fixado, TLS verificado). */
@@ -445,9 +508,9 @@ export async function sendRaw(
         return;
       } catch (err) {
         lastError = err;
-        // Só tenta outro IP se nem conectou; depois de conectar, repetir poderia enviar duas vezes.
-        const code = (err as { code?: string } | null)?.code ?? "";
-        if (!["ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH"].includes(code)) break;
+        // Só tenta outro IP se a falha foi na fase de conexão (antes de qualquer comando SMTP):
+        // depois disso, repetir poderia enviar duas vezes.
+        if (!isConnectPhaseFailure(err)) break;
       } finally {
         transport.close();
       }
@@ -474,11 +537,6 @@ export interface DraftResult {
   draft: MessageRef | null;
 }
 
-/** Busca os dados da original (para cabeçalhos e anexos encaminhados). */
-export async function originalFor(account: MailAccountSecret, ref: MessageRef, opts: MailOptions): Promise<OriginalInfo> {
-  return withImap(account, opts, (client) => loadOriginal(client, ref));
-}
-
 /** Depois do envio: cópia em Enviados, \Answered na original, rascunho antigo removido. Falhas aqui não desfazem o envio. */
 export async function afterSend(
   client: ImapFlow,
@@ -492,7 +550,15 @@ export async function afterSend(
   } else {
     try {
       const folder = await findOrCreateSpecial(client, "\\Sent");
-      await client.append(folder, built.rawWithBcc, ["\\Seen"]);
+      // Já guardada (ex.: envio repetido depois de uma queda)? Não duplica.
+      const lock = await client.getMailboxLock(folder, { readOnly: true });
+      let exists = false;
+      try {
+        exists = (await uidsByMessageId(client, built.messageId)).length > 0;
+      } finally {
+        lock.release();
+      }
+      if (!exists) await client.append(folder, built.rawWithBcc, ["\\Seen"]);
       sent = { saved: true, folder, byServer: false };
     } catch {
       // A mensagem já foi enviada; só não ficou a cópia.
@@ -512,10 +578,17 @@ export async function afterSend(
 export async function saveDraft(client: ImapFlow, built: BuiltMessage, previous?: MessageRef): Promise<MessageRef | null> {
   const folder = await findOrCreateSpecial(client, "\\Drafts");
   const appended = await client.append(folder, built.rawWithBcc, ["\\Draft", "\\Seen"]);
-  if (previous) await removeDraft(client, previous).catch(() => undefined);
+  if (previous) await removeDraft(client, previous).catch(() => false);
   if (appended && appended.uid && appended.uidValidity) {
     return { folder, uid: appended.uid, uidValidity: String(appended.uidValidity) };
   }
-  // Sem UIDPLUS o servidor não diz o UID: o rascunho existe, mas o próximo salvamento cria outro.
-  return null;
+  // Sem UIDPLUS o servidor não diz o UID: procura pelo Message-ID (o antigo já foi removido/marcado).
+  const lock = await client.getMailboxLock(folder, { readOnly: true });
+  try {
+    const uids = await uidsByMessageId(client, built.messageId);
+    if (uids.length === 0 || !client.mailbox) return null;
+    return { folder, uid: Math.max(...uids), uidValidity: String(client.mailbox.uidValidity) };
+  } finally {
+    lock.release();
+  }
 }

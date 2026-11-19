@@ -1,6 +1,9 @@
 import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
-import { unlink, writeFile } from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { unlink } from "node:fs/promises";
+import { Transform, type Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { safeFilename } from "./read.js";
@@ -26,6 +29,8 @@ interface Entry extends UploadInfo {
   userId: number;
   path: string;
   createdAt: number;
+  /** Reservado e ainda sendo gravado: conta na cota, mas não pode ser usado. */
+  pending: boolean;
 }
 
 const CONTENT_TYPE_RE = /^[a-z0-9][a-z0-9!#$&^_.+-]{0,63}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,127}$/;
@@ -63,31 +68,65 @@ export class UploadStore {
     return [...this.entries.values()].filter((e) => e.userId === userId);
   }
 
-  async add(userId: number, filename: string, contentType: string, content: Buffer): Promise<UploadInfo> {
-    await this.sweep();
-    if (content.length === 0) throw new UploadError("anexo_vazio", "O arquivo está vazio.", 400);
+  /**
+   * Reserva espaço (síncrono, antes de qualquer await: pedidos simultâneos não furam a cota) e grava o fluxo no
+   * arquivo, contando os bytes. Em qualquer falha a reserva é desfeita e o arquivo apagado.
+   */
+  async addStream(
+    userId: number,
+    filename: string,
+    contentType: string,
+    declaredSize: number,
+    stream: Readable,
+  ): Promise<UploadInfo> {
+    if (!Number.isInteger(declaredSize) || declaredSize <= 0) throw new UploadError("anexo_vazio", "O arquivo está vazio.", 400);
     const mine = this.userEntries(userId);
     if (mine.length >= this.limits.maxFilesPerUser) {
       throw new UploadError("muitos_anexos", "Muitos anexos pendentes. Envie ou descarte a mensagem atual.", 413);
     }
     const used = mine.reduce((sum, e) => sum + e.size, 0);
-    if (used + content.length > this.limits.maxBytesPerUser) {
+    if (used + declaredSize > this.limits.maxBytesPerUser) {
       throw new UploadError("anexos_grandes", "Os anexos passam de 20 MB no total.", 413);
     }
     const id = randomBytes(16).toString("hex");
     const path = join(this.dir, id);
-    await writeFile(path, content, { mode: 0o600 });
     const entry: Entry = {
       id,
       userId,
       path,
       filename: safeFilename(filename) || "anexo",
       contentType: safeContentType(contentType),
-      size: content.length,
+      size: declaredSize,
       createdAt: this.now(),
+      pending: true,
     };
     this.entries.set(id, entry);
-    return { id, filename: entry.filename, contentType: entry.contentType, size: entry.size };
+    let written = 0;
+    const counter = new Transform({
+      transform(chunk: Buffer, _enc, done) {
+        written += chunk.length;
+        if (written > declaredSize) done(new UploadError("tamanho_divergente", "O arquivo é maior que o informado.", 400));
+        else done(null, chunk);
+      },
+    });
+    try {
+      await pipeline(stream, counter, createWriteStream(path, { mode: 0o600 }));
+      if (written === 0) throw new UploadError("anexo_vazio", "O arquivo está vazio.", 400);
+    } catch (err) {
+      this.entries.delete(id);
+      await unlink(path).catch(() => undefined);
+      if (err instanceof UploadError) throw err;
+      throw new UploadError("falha_upload", "Não foi possível receber o arquivo.", 400);
+    }
+    entry.size = written;
+    entry.pending = false;
+    void this.sweep();
+    return { id, filename: entry.filename, contentType: entry.contentType, size: written };
+  }
+
+  /** Bytes ainda livres na cota do usuário (para recusar cedo pelo Content-Length). */
+  remaining(userId: number): number {
+    return this.limits.maxBytesPerUser - this.userEntries(userId).reduce((sum, e) => sum + e.size, 0);
   }
 
   /** Anexos do usuário pelos ids; outro usuário (ou id expirado) = null. */
@@ -95,7 +134,7 @@ export class UploadStore {
     const out: (UploadInfo & { path: string })[] = [];
     for (const id of ids) {
       const e = this.entries.get(id);
-      if (!e || e.userId !== userId || this.now() - e.createdAt > this.limits.ttlMs) return null;
+      if (!e || e.pending || e.userId !== userId || this.now() - e.createdAt > this.limits.ttlMs) return null;
       out.push({ id: e.id, filename: e.filename, contentType: e.contentType, size: e.size, path: e.path });
     }
     return out;
@@ -112,7 +151,7 @@ export class UploadStore {
   async sweep(): Promise<void> {
     const t = this.now();
     for (const e of [...this.entries.values()]) {
-      if (t - e.createdAt > this.limits.ttlMs) {
+      if (!e.pending && t - e.createdAt > this.limits.ttlMs) {
         this.entries.delete(e.id);
         await unlink(e.path).catch(() => undefined);
       }

@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildApp, CSRF_HEADER, SESSION_COOKIE } from "../src/app.js";
 import { AuthService } from "../src/auth.js";
 import { loadConfig } from "../src/config.js";
+import { buildMessage, buildMailOptions, removeDraft, saveDraft } from "../src/mail/compose.js";
 import { openDatabase, type Db } from "../src/db.js";
 
 /**
@@ -257,6 +258,70 @@ describe.skipIf(!HOST)("escrita e envio com GreenMail", () => {
     expect(live).toHaveLength(1);
     expect(live[0].mail.text).toContain("versão 2");
     expect(live[0].flags?.has("\\Draft")).toBe(true);
+  });
+
+  it("não apaga mensagem fora de Rascunhos nem sem a flag \\Draft", async () => {
+    // Referência a uma mensagem da Caixa de entrada passada como "rascunho anterior": nada é apagado.
+    const res = await call("POST", `/api/accounts/${accountId}/drafts`, { subject: "Fora", text: "x", draft: ref() });
+    expect(res.statusCode).toBe(200);
+    const inbox = await fetchAll(SENDER, SENDER_PASSWORD, "INBOX");
+    expect(inbox.some((m) => m.uid === originalUid && !m.flags?.has("\\Deleted"))).toBe(true);
+
+    // Mensagem em Drafts sem \Draft (ex.: movida para lá): também fica.
+    const c = imap(SENDER, SENDER_PASSWORD);
+    await c.connect();
+    let plainUid: number;
+    let validity: string;
+    try {
+      const r = await c.append("Drafts", "From: a@b.com\r\nSubject: sem flag\r\nMessage-ID: <semflag@x>\r\n\r\ncorpo\r\n", ["\\Seen"]);
+      plainUid = r!.uid!;
+      validity = String(r!.uidValidity);
+      expect(await removeDraft(c, { folder: "Drafts", uid: plainUid, uidValidity: validity })).toBe(false);
+      expect(await removeDraft(c, { folder: "INBOX", uid: originalUid, uidValidity: inboxValidity })).toBe(false);
+    } finally {
+      await c.logout();
+    }
+    const drafts = await fetchAll(SENDER, SENDER_PASSWORD, "Drafts");
+    expect(drafts.some((d) => d.uid === plainUid && !d.flags?.has("\\Deleted"))).toBe(true);
+  });
+
+  it("sem UIDPLUS, acha o UID do rascunho pelo Message-ID", async () => {
+    const built = await buildMessage(
+      buildMailOptions({ email: SENDER, label: "Envio Teste" }, { to: [], cc: [], bcc: [], subject: "Sem UIDPLUS", text: "t" }, {
+        messageId: "<sem-uidplus-1@exemplo.com.br>",
+      }),
+    );
+    const c = imap(SENDER, SENDER_PASSWORD);
+    await c.connect();
+    try {
+      const real = c.append.bind(c);
+      // Simula servidor sem UIDPLUS: o APPEND não devolve o UID.
+      c.append = (async (...args: Parameters<typeof real>) => {
+        await real(...args);
+        return { destination: "Drafts" };
+      }) as typeof c.append;
+      const draft = await saveDraft(c, built);
+      expect(draft).toMatchObject({ folder: "Drafts", uid: expect.any(Number) });
+      const live = (await fetchAll(SENDER, SENDER_PASSWORD, "Drafts")).find((d) => d.uid === draft!.uid)!;
+      expect(live.mail.messageId).toBe("<sem-uidplus-1@exemplo.com.br>");
+    } finally {
+      await c.logout();
+    }
+  });
+
+  it("envio repetido com o mesmo clientId devolve o resultado anterior, sem enviar nem guardar de novo", async () => {
+    const payload = { to: RECIPIENT, subject: "Idempotente", text: "uma vez só", clientId: "abcdef0123456789abcdef0123456789" };
+    const first = await call("POST", `/api/accounts/${accountId}/send`, payload);
+    expect(first.statusCode).toBe(200);
+    expect(first.json().messageId).toBe("<mandai-abcdef0123456789abcdef0123456789@exemplo.com.br>");
+    const second = await call("POST", `/api/accounts/${accountId}/send`, payload);
+    expect(second.statusCode).toBe(200);
+    expect(second.json()).toEqual(first.json());
+    await waitFor(() => fetchAll(RECIPIENT, RECIPIENT_PASSWORD, "INBOX"), 1);
+    const got = (await fetchAll(RECIPIENT, RECIPIENT_PASSWORD, "INBOX")).filter((m) => m.mail.subject === "Idempotente");
+    expect(got).toHaveLength(1);
+    const sent = (await fetchAll(SENDER, SENDER_PASSWORD, "Sent")).filter((m) => m.mail.subject === "Idempotente");
+    expect(sent).toHaveLength(1);
   });
 
   it("destinatário inválido não chega ao SMTP", async () => {
