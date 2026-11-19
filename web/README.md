@@ -1,0 +1,63 @@
+# MandAI Web
+
+Cliente de e-mail web com IA do MandAI. Plano completo em [`docs/fork/plano-web.md`](../docs/fork/plano-web.md).
+
+Estado atual (W2): base do servidor, login do painel, banco SQLite, Docker e CI. Contas de e-mail, leitura, envio e IA
+chegam nos próximos PRs (W3 a W6).
+
+## Estrutura
+
+|          Pasta / arquivo           |                                   O que é                                   |
+|------------------------------------|-----------------------------------------------------------------------------|
+| `server/src/`                      | Servidor Fastify (TypeScript): login, sessões, banco, criptografia.         |
+| `server/test/`                     | Testes do servidor (vitest).                                                |
+| `client/`                          | Tela em React + Vite. O build vai para `dist/client` e é servido pelo Fastify. |
+| `e2e/`                             | Testes de tela (Playwright) que também tiram os prints do CI.               |
+| `Dockerfile`, `docker-compose.yml` | Imagem de produção e o conjunto para a VPS (com Caddy e HTTPS automático).  |
+
+## Variáveis de ambiente
+
+|         Variável          | Obrigatória |                                     Para que serve                                      |
+|---------------------------|-------------|-----------------------------------------------------------------------------------------|
+| `MANDAI_SECRET`           | sim         | Chave mestra (mín. 32 caracteres). Protege as senhas guardadas. `openssl rand -base64 48` |
+| `MANDAI_ADMIN_USER`       | 1º início   | Usuário do primeiro administrador (só com o banco vazio).                               |
+| `MANDAI_ADMIN_PASSWORD`   | 1º início   | Senha do primeiro administrador (mín. 12 caracteres).                                   |
+| `MANDAI_DATA_DIR`         | não         | Pasta do banco (padrão `./data`; no Docker, `/data`).                                   |
+| `PORT`                    | não         | Porta HTTP (padrão 8080).                                                               |
+| `MANDAI_TRUST_PROXY`      | não         | `true` atrás de proxy (Caddy), para o limite de tentativas usar o IP real.              |
+| `MANDAI_COOKIE_SECURE`    | não         | `false` só para testes locais sem HTTPS fora de `localhost`.                            |
+| `MANDAI_SESSION_TTL_HOURS`| não         | Duração da sessão (padrão 12 h).                                                        |
+
+## Rodar no computador
+
+```bash
+cd web
+npm ci
+npm run build
+MANDAI_SECRET=$(openssl rand -base64 48) MANDAI_ADMIN_USER=admin MANDAI_ADMIN_PASSWORD=troque-esta-senha npm start
+# abrir http://localhost:8080
+```
+
+Desenvolvimento com recarga automática: `npm run dev:server` (com as mesmas variáveis) e, em outro terminal,
+`npm run dev:client` (abre em http://localhost:5173).
+
+Verificações: `npm run typecheck`, `npm run lint`, `npm test`, `npx playwright test`.
+
+## Subir na VPS
+
+1. Instale Docker na VPS e aponte o domínio para o IP dela.
+2. Copie a pasta `web/`, crie `.env` a partir de `.env.example` e preencha.
+3. `docker compose up -d --build`.
+4. Abra `https://<seu domínio>` e entre com o administrador.
+
+O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do container **e** guardar o `MANDAI_SECRET`.
+
+## Segurança já implementada
+
+- Senha do painel com Argon2id; sessão em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, guardada no banco só como hash.
+- Token CSRF obrigatório em todo pedido que altera estado com sessão aberta; login só aceita JSON e checa a origem.
+- Limite de tentativas: 5 erros em 15 minutos bloqueiam por 15 minutos, contados por IP e por usuário.
+- Mesma resposta (e tempo parecido) para usuário inexistente e senha errada.
+- Cabeçalhos CSP, `X-Frame-Options`, `nosniff`, `Referrer-Policy`; HSTS pelo Caddy.
+- `SecretBox` (AES-256-GCM, chave derivada de `MANDAI_SECRET` por HKDF) pronto para as senhas de e-mail do W3.
+- Container roda como usuário sem privilégios.

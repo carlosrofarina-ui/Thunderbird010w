@@ -1,0 +1,49 @@
+import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
+
+const ALGORITHM = "aes-256-gcm";
+const KEY_LENGTH = 32;
+const IV_LENGTH = 12;
+const TAG_LENGTH = 16;
+const VERSION = "v1";
+
+/**
+ * Criptografia de segredos guardados no banco (senhas de e-mail, chave da OpenRouter).
+ * A chave é derivada de MANDAI_SECRET, que nunca vai para o banco.
+ * Formato: "v1:<iv base64>:<tag base64>:<dados base64>".
+ */
+export class SecretBox {
+  private readonly key: Buffer;
+
+  constructor(masterSecret: string) {
+    if (masterSecret.length === 0) {
+      throw new Error("masterSecret vazio");
+    }
+    this.key = Buffer.from(hkdfSync("sha256", masterSecret, "mandai-web", "secret-box-v1", KEY_LENGTH));
+  }
+
+  encrypt(plaintext: string, associatedData = ""): string {
+    const iv = randomBytes(IV_LENGTH);
+    const cipher = createCipheriv(ALGORITHM, this.key, iv, { authTagLength: TAG_LENGTH });
+    cipher.setAAD(Buffer.from(associatedData, "utf8"));
+    const data = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
+    const tag = cipher.getAuthTag();
+    return [VERSION, iv.toString("base64"), tag.toString("base64"), data.toString("base64")].join(":");
+  }
+
+  decrypt(payload: string, associatedData = ""): string {
+    const parts = payload.split(":");
+    if (parts.length !== 4 || parts[0] !== VERSION) {
+      throw new Error("Formato de segredo inválido");
+    }
+    const iv = Buffer.from(parts[1], "base64");
+    const tag = Buffer.from(parts[2], "base64");
+    const data = Buffer.from(parts[3], "base64");
+    if (iv.length !== IV_LENGTH || tag.length !== TAG_LENGTH) {
+      throw new Error("Formato de segredo inválido");
+    }
+    const decipher = createDecipheriv(ALGORITHM, this.key, iv, { authTagLength: TAG_LENGTH });
+    decipher.setAAD(Buffer.from(associatedData, "utf8"));
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+  }
+}
