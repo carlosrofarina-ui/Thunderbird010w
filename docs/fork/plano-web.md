@@ -66,6 +66,19 @@ Código na pasta `web/` deste repositório, com workflow próprio (`.github/work
 
 Cada PR passa no CI (testes + prints) antes do merge, igual ao app.
 
+### Fluxo de cada PR (com revisor crítico)
+
+1. **Implementar**: o código é escrito numa branch isolada.
+2. **Revisão crítica antes de publicar**: um subagente revisor, separado de quem escreveu, recebe só o diff e o
+   objetivo do PR e procura defeitos: bugs, falhas de segurança (senhas, HTML de e-mail, sessão), casos de borda
+   (acentos, anexos grandes, conexão caída), testes faltando e desvios deste plano. Ele não recebe a opinião de quem
+   implementou, para não ser influenciado.
+3. **Corrigir**: todo defeito confirmado é corrigido; o que for descartado fica justificado na descrição do PR.
+   Se houve correção relevante, o revisor roda de novo.
+4. **Publicar**: só então o PR vai para o GitHub como pronto, com a lista "Revisão crítica: o que foi achado e
+   corrigido" na descrição.
+5. **CI** (testes, prints, imagem Docker) verde → merge.
+
 ## 6. Decisões do dono (podem esperar até o W8)
 
 1. Domínio para a VPS (ex.: `mail.suaempresa.com.br`).
