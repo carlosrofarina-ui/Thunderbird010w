@@ -67,7 +67,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     reply.header("Referrer-Policy", "no-referrer");
     reply.header(
       "Content-Security-Policy",
-      "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; " +
+      // img-src https: só serve às imagens externas de e-mail que o usuário pediu para mostrar (o HTML do
+      // e-mail fica num iframe sandbox sem scripts, com CSP própria; o servidor só deixa https quando pedido).
+      "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; " +
         "base-uri 'none'; form-action 'self'; object-src 'none'",
     );
   });

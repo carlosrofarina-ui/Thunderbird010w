@@ -164,3 +164,65 @@ export const listMessages = (id: number, folder: string, q: string, cursor?: { b
   }
   return request<MessagePage>("GET", `/api/accounts/${id}/messages?${params.toString()}`);
 };
+
+export interface Address {
+  name: string;
+  address: string;
+}
+
+export interface AttachmentInfo {
+  part: string;
+  filename: string;
+  contentType: string;
+  size: number | null;
+}
+
+export interface ReadMessage {
+  uid: number;
+  uidValidity: string;
+  subject: string;
+  from: Address | null;
+  to: Address[];
+  cc: Address[];
+  replyTo: Address[];
+  date: string | null;
+  seen: boolean;
+  flagged: boolean;
+  text: string;
+  /** HTML já limpo pelo servidor; null quando a mensagem é só texto. */
+  html: string | null;
+  blockedImages: number;
+  attachments: AttachmentInfo[];
+  tooLarge: boolean;
+}
+
+export interface MessageRef {
+  accountId: number;
+  folder: string;
+  uid: number;
+  uidValidity: string;
+}
+
+const messagePath = (ref: MessageRef) => `/api/accounts/${ref.accountId}/messages/${ref.uid}`;
+
+export const readMessage = (ref: MessageRef, showImages: boolean) => {
+  const params = new URLSearchParams({ folder: ref.folder, uidValidity: ref.uidValidity });
+  if (showImages) params.set("images", "1");
+  return request<{ message: ReadMessage }>("GET", `${messagePath(ref)}?${params.toString()}`).then((r) => r.message);
+};
+
+export const setMessageFlags = (ref: MessageRef, flags: { seen?: boolean; flagged?: boolean }) =>
+  request("POST", `${messagePath(ref)}/flags`, { folder: ref.folder, uidValidity: ref.uidValidity, ...flags });
+
+export const deleteMessage = (ref: MessageRef, permanent = false) =>
+  request<{ result: "movida"; trash: string } | { result: "excluida" }>("POST", `${messagePath(ref)}/delete`, {
+    folder: ref.folder,
+    uidValidity: ref.uidValidity,
+    permanent,
+  });
+
+export const attachmentUrl = (ref: MessageRef, part: string) =>
+  `${messagePath(ref)}/attachments/${encodeURIComponent(part)}?${new URLSearchParams({
+    folder: ref.folder,
+    uidValidity: ref.uidValidity,
+  }).toString()}`;
