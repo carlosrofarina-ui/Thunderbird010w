@@ -17,7 +17,8 @@ export default defineConfig({
     launchOptions: process.env.PW_CHROMIUM_PATH ? { executablePath: process.env.PW_CHROMIUM_PATH } : {},
   },
   webServer: {
-    command: "rm -rf .e2e-data && node dist/server/main.js",
+    // tsx: o servidor de teste (e2e/server.ts) é o de produção com uma OpenRouter falsa injetada.
+    command: "rm -rf .e2e-data && npx tsx e2e/server.ts",
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,
     timeout: 30_000,
@@ -28,6 +29,7 @@ export default defineConfig({
       MANDAI_ADMIN_USER: "admin",
       MANDAI_ADMIN_PASSWORD: "senha-e2e-1234",
       MANDAI_DATA_DIR: ".e2e-data",
+      MANDAI_CLIENT_DIR: "dist/client",
       // Só no teste: o GreenMail roda em 127.0.0.1, sem TLS e em portas não padrão.
       MANDAI_ALLOW_PRIVATE_MAIL_HOSTS: "true",
       MANDAI_ALLOW_INSECURE_MAIL: "true",

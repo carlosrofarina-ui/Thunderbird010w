@@ -20,6 +20,7 @@ import {
   type MessageRef,
   type Security,
 } from "./api";
+import { AiSettingsPage, AssistAi } from "./Ai";
 import { Composer, type ComposeRequest } from "./Composer";
 import { Reader } from "./Reader";
 
@@ -37,7 +38,7 @@ const SECURITY_LABEL: Record<Security, string> = { tls: "SSL/TLS", starttls: "ST
 /** Área logada: lista de e-mails ou cadastro de contas. */
 export function MailHome() {
   const [accounts, setAccounts] = useState<MailAccount[] | null>(null);
-  const [view, setView] = useState<"mail" | "accounts">("mail");
+  const [view, setView] = useState<"mail" | "accounts" | "ai">("mail");
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -56,6 +57,7 @@ export function MailHome() {
 
   if (error) return <main className="empty"><p className="error">{error}</p></main>;
   if (!accounts) return <main className="empty muted">Carregando contas…</main>;
+  if (view === "ai") return <AiSettingsPage onBack={() => setView("mail")} />;
   if (accounts.length === 0 || view === "accounts") {
     return (
       <AccountsPage
@@ -65,7 +67,7 @@ export function MailHome() {
       />
     );
   }
-  return <MailView accounts={accounts} onManageAccounts={() => setView("accounts")} />;
+  return <MailView accounts={accounts} onManageAccounts={() => setView("accounts")} onAiSettings={() => setView("ai")} />;
 }
 
 function AccountsPage({
@@ -351,7 +353,15 @@ function AccountEditor({
   );
 }
 
-function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onManageAccounts: () => void }) {
+function MailView({
+  accounts,
+  onManageAccounts,
+  onAiSettings,
+}: {
+  accounts: MailAccount[];
+  onManageAccounts: () => void;
+  onAiSettings: () => void;
+}) {
   const [accountId, setAccountId] = useState(accounts[0].id);
   const [folder, setFolder] = useState("INBOX");
   const [search, setSearch] = useState("");
@@ -361,6 +371,7 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<MessageRef | null>(null);
   const [composing, setComposing] = useState<ComposeRequest | null>(null);
+  const [assist, setAssist] = useState(false);
 
   // Resultados guardados com a chave do pedido: o que não bate com a chave atual está "carregando".
   const [folderResult, setFolderResult] = useState<{ key: number; folders?: Folder[]; error?: string } | null>(null);
@@ -423,6 +434,7 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
     setFolder(nextFolder);
     setNotice(null);
     setOpen(null);
+    setAssist(false);
   }
 
   /** Atualiza uma linha da lista sem recarregar (lida/estrela). */
@@ -462,6 +474,9 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
         >
           ✎ Escrever
         </button>
+        <button className={`secondary assist-button ${assist ? "active" : ""}`} aria-pressed={assist} onClick={() => setAssist((v) => !v)}>
+          ✨ AssistAI
+        </button>
         <select
           aria-label="Conta"
           value={accountId}
@@ -489,9 +504,25 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
         <button className="secondary" onClick={onManageAccounts}>
           Gerenciar contas
         </button>
+        <button className="secondary" onClick={onAiSettings}>
+          Configurar IA
+        </button>
       </aside>
 
-      <section className="list">
+      {assist && (
+        <AssistAi
+          key={accountId}
+          accountId={accountId}
+          onClose={() => setAssist(false)}
+          onOpen={(ref) => {
+            setNotice(null);
+            setOpen(ref);
+          }}
+          onOpenSettings={onAiSettings}
+        />
+      )}
+
+      <section className="list" hidden={assist}>
         <form
           className="search"
           onSubmit={(e) => {
@@ -592,7 +623,8 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
 
       {open && !composing && (
         <Reader
-          onCompose={(mode) => setComposing({ accountId: open.accountId, mode, original: open })}
+          onCompose={(mode, aiDraft) => setComposing({ accountId: open.accountId, mode, original: open, aiDraft })}
+          onOpenAiSettings={onAiSettings}
           key={`${open.accountId}|${open.folder}|${open.uid}`}
           messageRef={open}
           onClose={() => setOpen(null)}

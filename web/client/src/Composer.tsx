@@ -20,6 +20,8 @@ export interface ComposeRequest {
   accountId: number;
   mode: ComposeMode;
   original?: MessageRef;
+  /** Resposta sugerida pela IA: vai no começo do texto, acima da citação. Nunca é enviada sozinha. */
+  aiDraft?: string;
 }
 
 const MAX_TOTAL = 20 * 1024 * 1024;
@@ -84,7 +86,8 @@ export function Composer({ request, onClose, onSent, onFolderChanged }: Props) {
         setCc(formatAddresses(p.cc));
         if (p.cc.length > 0) setShowCc(true);
         setSubject(p.subject);
-        setText(p.text);
+        // O texto da IA entra como texto comum no campo (nunca como HTML) e o usuário revisa antes de enviar.
+        setText(request.aiDraft ? `${request.aiDraft.trimEnd()}${p.text}` : p.text);
         setOriginalAttachments(p.attachments);
         setLoading(false);
         // Cursor no começo, acima da citação.
@@ -222,6 +225,11 @@ export function Composer({ request, onClose, onSent, onFolderChanged }: Props) {
         </div>
 
         {loading && <p className="muted">Carregando a mensagem original…</p>}
+        {request.aiDraft && !loading && (
+          <p className="hint" role="note">
+            ✨ Rascunho sugerido pela IA. Revise antes de enviar: nada é enviado sem o seu clique em Enviar.
+          </p>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}

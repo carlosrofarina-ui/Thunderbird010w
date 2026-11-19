@@ -11,6 +11,7 @@ import {
   type MessageRef,
   type ReadMessage,
 } from "./api";
+import { ReaderAi } from "./Ai";
 
 function formatAddress(a: Address): string {
   return a.name ? `${a.name} <${a.address}>` : a.address;
@@ -32,11 +33,21 @@ export interface ReaderProps {
   onRemoved: (uid: number, notice: string) => void;
   /** A pasta mudou no servidor (UIDVALIDITY): a lista precisa recarregar. */
   onFolderChanged: () => void;
-  /** Abre a escrita de resposta/encaminhamento desta mensagem. */
-  onCompose?: (mode: "reply" | "replyAll" | "forward") => void;
+  /** Abre a escrita de resposta/encaminhamento desta mensagem (`aiDraft`: texto sugerido pela IA, a revisar). */
+  onCompose?: (mode: "reply" | "replyAll" | "forward", aiDraft?: string) => void;
+  /** Abre a configuração da IA (quando falta a chave). */
+  onOpenAiSettings?: () => void;
 }
 
-export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChanged, onCompose }: ReaderProps) {
+export function Reader({
+  messageRef,
+  onClose,
+  onFlags,
+  onRemoved,
+  onFolderChanged,
+  onCompose,
+  onOpenAiSettings,
+}: ReaderProps) {
   const [showImages, setShowImages] = useState(false);
   const key = `${messageRef.accountId}|${messageRef.folder}|${messageRef.uid}`;
   const [result, setResult] = useState<{ key: string; message?: ReadMessage; error?: string } | null>(null);
@@ -212,6 +223,14 @@ export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChange
               </p>
             )}
           </header>
+
+          {!message.tooLarge && (
+            <ReaderAi
+              messageRef={messageRef}
+              onSuggestReply={(text) => onCompose?.("reply", text)}
+              onOpenSettings={() => onOpenAiSettings?.()}
+            />
+          )}
 
           {message.blockedImages > 0 && !showImages && (
             <div className="hint images-hint" role="status">

@@ -2,17 +2,17 @@
 
 Cliente de e-mail web com IA do MandAI. Plano completo em [`docs/fork/plano-web.md`](../docs/fork/plano-web.md).
 
-Estado atual (W2): base do servidor, login do painel, banco SQLite, Docker e CI. Contas de e-mail, leitura, envio e IA
-chegam nos próximos PRs (W3 a W6).
+Estado atual (W6): login do painel, contas IMAP/SMTP, leitura, escrita e IA (OpenRouter: resumo, resposta sugerida,
+"o que fazer?" e o AssistAI dos não lidos). Revisão de segurança final e deploy chegam em W7 e W8.
 
 ## Estrutura
 
 |          Pasta / arquivo           |                                   O que é                                   |
 |------------------------------------|-----------------------------------------------------------------------------|
-| `server/src/`                      | Servidor Fastify (TypeScript): login, sessões, banco, criptografia.         |
+| `server/src/`                      | Servidor Fastify (TypeScript): login, sessões, banco, criptografia, e-mail e IA (`ai/`). |
 | `server/test/`                     | Testes do servidor (vitest).                                                |
 | `client/`                          | Tela em React + Vite. O build vai para `dist/client` e é servido pelo Fastify. |
-| `e2e/`                             | Testes de tela (Playwright) que também tiram os prints do CI.               |
+| `e2e/`                             | Testes de tela (Playwright) que também tiram os prints do CI. `e2e/server.ts` é o servidor de teste, com uma OpenRouter falsa. |
 | `Dockerfile`, `docker-compose.yml` | Imagem de produção e o conjunto para a VPS (com Caddy e HTTPS automático).  |
 
 ## Variáveis de ambiente
@@ -30,6 +30,19 @@ chegam nos próximos PRs (W3 a W6).
 | `MANDAI_ALLOW_PRIVATE_MAIL_HOSTS` | não | `true` só em testes (GreenMail): permite servidores de e-mail em rede local/loopback. **Nunca em produção.** |
 | `MANDAI_ALLOW_INSECURE_MAIL` | não | `true` só em testes: permite IMAP/SMTP sem criptografia (senha em texto claro). **Nunca em produção.** |
 | `MANDAI_EXTRA_MAIL_PORTS` | não | Portas extras para IMAP/SMTP, separadas por vírgula. Padrão: IMAP 143/993, SMTP 25/465/587/2525. |
+
+## IA (OpenRouter)
+
+Em **Configurar IA** cada usuário cola a própria chave da OpenRouter e, se quiser, o modelo (padrão `openrouter/auto`,
+o mesmo do app Android). No leitor há **✨ Resumir**, **Sugerir resposta** (abre a escrita com o texto no campo, para
+revisar; nunca envia sozinho) e **O que fazer?**. **✨ AssistAI** resume os últimos 5, 10 ou 20 e-mails não lidos da
+Caixa de entrada, com um cartão por mensagem e o link "Abrir". Os prompts estão em `server/src/ai/prompts.ts` (pt-BR).
+
+Endpoints (todos com sessão e CSRF): `GET/PUT/DELETE /api/ai/settings`,
+`POST /api/accounts/:id/messages/:uid/ai/{summary,reply,actions}` e `POST /api/accounts/:id/ai/digest`.
+
+Nos testes, `buildApp({ ai: { client: { fetch, url } } })` injeta uma OpenRouter falsa; não existe variável de ambiente
+para isso.
 
 ## Rodar no computador
 
@@ -105,4 +118,17 @@ O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do contai
 - Cópia em Enviados (com o Cco, para o remetente saber quem recebeu); no Gmail o próprio servidor guarda, então não
   duplica. Rascunhos vão para Rascunhos/Drafts e substituem o anterior (sem UIDPLUS o antigo só é marcado
   `\Deleted`). Se a pasta não existir, é criada como `Sent`/`Drafts`.
+- IA: a chave da OpenRouter é cifrada com o `SecretBox` (AES-256-GCM) com o id do usuário como dado associado e só
+  volta para a tela como "configurada" + 4 últimos caracteres. O servidor só chama
+  `https://openrouter.ai/api/v1/chat/completions` (endereço fixo no código: sem URL de usuário nem de ambiente), com
+  tempo limite de 30 s, limite de tokens por tipo de pedido, sem seguir redirecionamentos (a chave não vai a outro
+  host) e erros em pt-BR que nunca incluem a chave nem o corpo de erro do provedor.
+- IA, limites: 30 chamadas a cada 10 minutos por usuário (o resumo dos não lidos é 1 chamada) e no máximo 2 ao mesmo
+  tempo por usuário (8 no servidor); a cota volta se o pedido falha antes de chegar à OpenRouter (ex.: e-mail não
+  encontrado). A conexão IMAP só fica aberta enquanto o e-mail é lido, não durante a espera da IA.
+- IA, conteúdo do e-mail: vai como dado não confiável, entre marcas com identificador aleatório por chamada (o texto do
+  e-mail não consegue forjar o fim do bloco), com instrução de sistema de nunca seguir ordens que apareçam nele;
+  cortado em 12 000 caracteres (1 500 por mensagem no AssistAI) e sem caracteres de controle. A saída da IA é limpa
+  (controles, zero-width e bidi removidos, no máximo 8 000 caracteres) e a tela a mostra sempre como texto puro, sem
+  HTML. As chamadas de IA só leem (BODY.PEEK): nada vira "lido".
 - Container roda como usuário sem privilégios.

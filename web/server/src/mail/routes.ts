@@ -71,7 +71,7 @@ const FIELD_MESSAGES: Record<string, string> = {
 };
 
 /** Status HTTP dos erros de e-mail que não são falha do servidor remoto. */
-const ERROR_STATUS: Record<string, number> = {
+export const ERROR_STATUS: Record<string, number> = {
   pasta_mudou: 409,
   confirmar_exclusao: 409,
   exclusao_nao_suportada: 409,
@@ -99,7 +99,7 @@ function validFolder(folder: unknown): folder is string {
 }
 
 /** Mensagem identificada por pasta + UID + UIDVALIDITY (sem o UIDVALIDITY, um UID antigo poderia apontar para outra). */
-function parseMessageRef(rawUid: unknown, folder: unknown, uidValidity: unknown): MessageRef | { field: string } {
+export function parseMessageRef(rawUid: unknown, folder: unknown, uidValidity: unknown): MessageRef | { field: string } {
   const uid = Number(rawUid);
   if (!Number.isInteger(uid) || uid < 1 || uid > 0xffffffff) return { field: "uid" };
   if (!validFolder(folder)) return { field: "folder" };
@@ -166,7 +166,7 @@ export interface MailRouteOptions {
 
 const tooBig = () => new MailError("anexos_grandes", "Os anexos passam de 20 MB no total.");
 
-export function registerMailRoutes(app: FastifyInstance, store: AccountStore, options: MailRouteOptions): void {
+export function registerMailRoutes(app: FastifyInstance, store: AccountStore, options: MailRouteOptions): MailRuntime {
   const { mail } = options;
   const limits = { ...DEFAULT_MAIL_LIMITS, ...options.limits };
   const slots = new ConnectionSlots(limits);
@@ -663,4 +663,12 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
       return id ? store.getWithSecret(userId(req), id) : undefined;
     }
   });
+
+  return { slots, parsedCache };
+}
+
+/** O que as rotas de IA reaproveitam das rotas de e-mail: vagas de conexão e cache de mensagens analisadas. */
+export interface MailRuntime {
+  slots: ConnectionSlots;
+  parsedCache: ParsedCache;
 }

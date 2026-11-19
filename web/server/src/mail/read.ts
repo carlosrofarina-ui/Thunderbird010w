@@ -58,7 +58,7 @@ export interface MessageRef {
 }
 
 /** Abre a pasta (com trava) e confere que o UIDVALIDITY ainda é o que o cliente conhece. */
-async function withFolder<T>(client: ImapFlow, ref: MessageRef, readOnly: boolean, fn: () => Promise<T>): Promise<T> {
+export async function withFolder<T>(client: ImapFlow, ref: MessageRef, readOnly: boolean, fn: () => Promise<T>): Promise<T> {
   const lock = await client.getMailboxLock(ref.folder, { readOnly });
   try {
     const mailbox = client.mailbox;
@@ -224,7 +224,7 @@ export interface CacheSlot {
   key: string;
 }
 
-async function loadMessage(client: ImapFlow, ref: MessageRef, slot?: CacheSlot): Promise<Loaded> {
+export async function loadMessage(client: ImapFlow, ref: MessageRef, slot?: CacheSlot): Promise<Loaded> {
   const meta = await client.fetchOne(
     String(ref.uid),
     { uid: true, size: true, flags: true, bodyStructure: true, envelope: true },
