@@ -53,7 +53,7 @@ export interface AppDeps {
    * IA: só os testes mexem aqui (fetch/endereço falsos da OpenRouter, limites menores). Em produção a OpenRouter
    * é sempre https://openrouter.ai/api/v1/chat/completions, sem configuração por ambiente ou por usuário.
    */
-  ai?: Partial<Pick<AiRouteOptions, "client" | "callsPerWindow" | "windowMs" | "concurrency">>;
+  ai?: Partial<Pick<AiRouteOptions, "client" | "source" | "callsPerWindow" | "mailFailuresPerWindow" | "windowMs" | "concurrency">>;
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);

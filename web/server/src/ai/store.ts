@@ -5,7 +5,7 @@ import type { SecretBox } from "../crypto.js";
 export const DEFAULT_AI_MODEL = "openrouter/auto";
 
 const MODEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:~/-]{0,99}$/;
-const KEY_PATTERN = /^[\x21-\x7e]{8,300}$/;
+const KEY_PATTERN = /^[\x21-\x7e]{20,300}$/;
 
 export interface AiSettingsPublic {
   configured: boolean;

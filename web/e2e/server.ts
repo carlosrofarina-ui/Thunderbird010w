@@ -18,7 +18,7 @@ function fakeOpenRouter(): typeof fetch {
     let content: string;
     if (system.includes("A entrada traz mensagens numeradas")) {
       const items = [...user.matchAll(/\[(\d+)]\n<<<EMAIL-[0-9a-f]+>>>\nDe: .*\nAssunto: (.*)/g)];
-      content = items.map((m) => `[${m[1]}] Resumo da IA: ${m[2]}.`).join("\n");
+      content = JSON.stringify(Object.fromEntries(items.map((m) => [m[1], `Resumo da IA: ${m[2]}.`])));
     } else if (system.includes("respostas de e-mail")) {
       content = "Boa tarde,\n\nObrigada pelo envio. Vou analisar e retorno até sexta.\n\nAtenciosamente";
     } else if (system.includes("ações que o usuário precisa tomar")) {

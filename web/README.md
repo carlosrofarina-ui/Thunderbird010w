@@ -125,7 +125,11 @@ O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do contai
   host) e erros em pt-BR que nunca incluem a chave nem o corpo de erro do provedor.
 - IA, limites: 30 chamadas a cada 10 minutos por usuário (o resumo dos não lidos é 1 chamada) e no máximo 2 ao mesmo
   tempo por usuário (8 no servidor); a cota volta se o pedido falha antes de chegar à OpenRouter (ex.: e-mail não
-  encontrado). A conexão IMAP só fica aberta enquanto o e-mail é lido, não durante a espera da IA.
+  encontrado), mas as falhas de e-mail têm teto próprio (30 a cada 10 minutos); tempo esgotado na OpenRouter também
+  devolve a cota. **As cotas ficam só em memória: reiniciar o servidor zera as janelas.** O resumo dos não lidos
+  pede JSON `{"1": "…"}` e só aceita chaves de 1 ao número de mensagens (resto vira "Sem resumo disponível."), com
+  tempo limite de 60 s; o corpo da resposta da OpenRouter é lido em fluxo e abortado acima de 1 MB. A chave da
+  OpenRouter precisa ter pelo menos 20 caracteres. A conexão IMAP só fica aberta enquanto o e-mail é lido, não durante a espera da IA.
 - IA, conteúdo do e-mail: vai como dado não confiável, entre marcas com identificador aleatório por chamada (o texto do
   e-mail não consegue forjar o fim do bloco), com instrução de sistema de nunca seguir ordens que apareçam nele;
   cortado em 12 000 caracteres (1 500 por mensagem no AssistAI) e sem caracteres de controle. A saída da IA é limpa

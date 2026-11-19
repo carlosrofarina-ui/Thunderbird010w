@@ -2,7 +2,7 @@
 export const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 export const AI_TIMEOUT_MS = 30_000;
 /** Maior resposta aceita do provedor (texto). */
-const MAX_RESPONSE_CHARS = 1_000_000;
+const MAX_RESPONSE_BYTES = 1_000_000;
 /** Maior texto devolvido ao navegador. */
 export const MAX_OUTPUT_CHARS = 8_000;
 
@@ -29,6 +29,8 @@ export interface ChatRequest {
   system: string;
   user: string;
   maxTokens: number;
+  /** Tempo limite desta chamada (padrão: o do cliente, 30 s). */
+  timeoutMs?: number;
 }
 
 /** Remove caracteres de controle (menos \n e \t) e os que escondem ou invertem texto (zero-width, bidi). */
@@ -38,6 +40,9 @@ export function cleanText(text: string): string {
       // eslint-disable-next-line no-control-regex -- remover caracteres de controle é o objetivo
       .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "")
       .replace(/[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g, "")
+      // Caracteres "tag" (U+E0000-E007F, usados para esconder texto) e seletores de variação.
+      // eslint-disable-next-line no-misleading-character-class -- remover estes caracteres é o objetivo
+      .replace(/[\u{e0000}-\u{e007f}\u{fe00}-\u{fe0f}\u{e0100}-\u{e01ef}]/gu, "")
       .replace(/\r\n?/g, "\n")
   );
 }
@@ -81,7 +86,7 @@ export class OpenRouterClient {
         }),
         // Um redirecionamento levaria o cabeçalho com a chave para outro lugar.
         redirect: "error",
-        signal: AbortSignal.timeout(this.timeoutMs),
+        signal: AbortSignal.timeout(req.timeoutMs ?? this.timeoutMs),
       });
     } catch (err) {
       const name = (err as { name?: string } | null)?.name;
@@ -91,14 +96,11 @@ export class OpenRouterClient {
       throw new AiError("ia_indisponivel", 502, "Não foi possível falar com a OpenRouter. Tente de novo em instantes.");
     }
 
-    let raw: string;
-    try {
-      raw = await res.text();
-    } catch {
-      throw new AiError("ia_indisponivel", 502, "A resposta da OpenRouter foi interrompida. Tente de novo.");
+    if (!res.ok) {
+      await res.body?.cancel().catch(() => undefined);
+      throw httpError(res.status);
     }
-    if (!res.ok) throw httpError(res.status);
-    if (raw.length > MAX_RESPONSE_CHARS) throw new AiError("ia_resposta_invalida", 502, "A OpenRouter devolveu uma resposta inválida.");
+    const raw = await readCapped(res);
 
     let content: unknown;
     try {
@@ -111,6 +113,35 @@ export class OpenRouterClient {
     if (!text) throw new AiError("ia_resposta_vazia", 502, "A IA não devolveu texto. Tente de novo ou troque o modelo.");
     return text;
   }
+}
+
+/** Lê o corpo em fluxo e aborta ao passar de 1 MB (não deixa o provedor encher a memória). */
+async function readCapped(res: Response): Promise<string> {
+  const invalid = () => new AiError("ia_resposta_invalida", 502, "A OpenRouter devolveu uma resposta inválida.");
+  if (!res.body) throw invalid();
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_RESPONSE_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw invalid();
+      }
+      chunks.push(value);
+    }
+  } catch (err) {
+    if (err instanceof AiError) throw err;
+    const name = (err as { name?: string } | null)?.name;
+    if (name === "TimeoutError" || name === "AbortError") {
+      throw new AiError("ia_demorou", 504, "A IA demorou demais para responder. Tente de novo.");
+    }
+    throw new AiError("ia_indisponivel", 502, "A resposta da OpenRouter foi interrompida. Tente de novo.");
+  }
+  return Buffer.concat(chunks).toString("utf8");
 }
 
 function httpError(status: number): AiError {

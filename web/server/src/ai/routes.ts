@@ -1,9 +1,10 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import type { AccountStore } from "../mail/accounts.js";
+import type { AccountStore, MailAccountSecret } from "../mail/accounts.js";
+import type { MessageRef } from "../mail/read.js";
 import { MailError, withImap, type MailOptions } from "../mail/client.js";
 import { parsedCacheKey } from "../mail/cache.js";
 import { QuotaWindow, Semaphore } from "../mail/limits.js";
-import { readMessageForAi, readUnreadForDigest } from "./source.js";
+import { readMessageForAi, readUnreadForDigest, type MessageForAi, type UnreadDigestSources } from "./source.js";
 import { ERROR_STATUS, parseMessageRef, type MailRuntime } from "../mail/routes.js";
 import { AiError, OpenRouterClient, type AiClientOptions } from "./openrouter.js";
 import {
@@ -22,16 +23,28 @@ import { AiStore, validApiKey, validModel } from "./store.js";
 export const AI_CALLS_PER_WINDOW = 30;
 export const AI_WINDOW_MS = 10 * 60_000;
 export const AI_CONCURRENCY = 2;
+export const AI_MAIL_FAILURES_PER_WINDOW = 30;
+/** O resumo dos não lidos manda muito texto: mais tempo que os 30 s dos outros pedidos. */
+const DIGEST_TIMEOUT_MS = 60_000;
 const AI_GLOBAL_CONCURRENCY = 8;
 const DIGEST_SIZES = new Set([5, 10, 20]);
 const DIGEST_FOLDER = "INBOX";
+
+export interface AiSource {
+  message(account: MailAccountSecret, ref: MessageRef): Promise<MessageForAi>;
+  digest(account: MailAccountSecret, folder: string, count: number): Promise<UnreadDigestSources>;
+}
 
 export interface AiRouteOptions {
   mail: MailOptions;
   runtime: MailRuntime;
   /** Só os testes trocam o fetch/endereço da OpenRouter (por AppDeps, nunca por variável de ambiente). */
   client?: AiClientOptions;
+  /** Leitura do e-mail (os testes sem GreenMail injetam uma falsa). Padrão: IMAP real. */
+  source?: AiSource;
   callsPerWindow?: number;
+  /** Falhas de e-mail por usuário na janela: devolvem a cota de IA, mas têm teto próprio. */
+  mailFailuresPerWindow?: number;
   windowMs?: number;
   concurrency?: number;
   now?: () => number;
@@ -49,6 +62,23 @@ export function registerAiRoutes(app: FastifyInstance, accounts: AccountStore, s
   const quota = new QuotaWindow(options.callsPerWindow ?? AI_CALLS_PER_WINDOW, options.windowMs ?? AI_WINDOW_MS, now);
   const concurrent = new Semaphore(options.concurrency ?? AI_CONCURRENCY, AI_GLOBAL_CONCURRENCY);
   const { mail, runtime } = options;
+  // As cotas ficam em memória: reiniciar o servidor zera as janelas.
+  const failures = new QuotaWindow(
+    options.mailFailuresPerWindow ?? AI_MAIL_FAILURES_PER_WINDOW,
+    options.windowMs ?? AI_WINDOW_MS,
+    now,
+  );
+  const source: AiSource = options.source ?? {
+    message: (account, ref) =>
+      withImap(account, mail, (imap) =>
+        readMessageForAi(imap, ref, {
+          cache: runtime.parsedCache,
+          key: parsedCacheKey(account.id, ref.folder, ref.uidValidity, ref.uid),
+        }),
+      ),
+    digest: (account, folder, count) =>
+      withImap(account, mail, (imap) => readUnreadForDigest(imap, folder, count, account.id, runtime.parsedCache)),
+  };
 
   const userId = (req: FastifyRequest) => req.session!.user.id;
   const invalid = (reply: FastifyReply, field: string) =>
@@ -96,14 +126,7 @@ export function registerAiRoutes(app: FastifyInstance, accounts: AccountStore, s
       const timeZone = validTimeZone(body.timeZone) ? body.timeZone : DEFAULT_TIME_ZONE;
 
       return runAi(req, reply, async (secret) => {
-        const message = await withMailSlot(req, () =>
-          withImap(account, mail, (imap) =>
-            readMessageForAi(imap, ref, {
-              cache: runtime.parsedCache,
-              key: parsedCacheKey(account.id, ref.folder, ref.uidValidity, ref.uid),
-            }),
-          ),
-        );
+        const message = await withMailSlot(req, () => source.message(account, ref));
         const extra = kind === "reply" ? localTimeContext(new Date(now()), timeZone) : undefined;
         const input = singleInput(message, extra);
         const text = await client.complete({
@@ -130,11 +153,7 @@ export function registerAiRoutes(app: FastifyInstance, accounts: AccountStore, s
       if (!DIGEST_SIZES.has(count)) return reply.code(400).send({ error: "dados_invalidos", field: "count" });
 
       return runAi(req, reply, async (secret) => {
-        const sources = await withMailSlot(req, () =>
-          withImap(account, mail, (imap) =>
-            readUnreadForDigest(imap, DIGEST_FOLDER, count, account.id, runtime.parsedCache),
-          ),
-        );
+        const sources = await withMailSlot(req, () => source.digest(account, DIGEST_FOLDER, count));
         if (sources.messages.length === 0) {
           return { items: [], totalUnread: sources.totalUnread, folder: DIGEST_FOLDER, uidValidity: sources.uidValidity };
         }
@@ -145,6 +164,7 @@ export function registerAiRoutes(app: FastifyInstance, accounts: AccountStore, s
           system: systemFor("digest", input.id),
           user: input.user,
           maxTokens: MAX_TOKENS.digest,
+          timeoutMs: DIGEST_TIMEOUT_MS,
         });
         const summaries = parseDigest(output, sources.messages.length);
         return {
@@ -189,8 +209,18 @@ export function registerAiRoutes(app: FastifyInstance, accounts: AccountStore, s
           message: "Configure sua chave da OpenRouter em Configurar IA para usar os recursos de IA.",
         });
       }
+      // Falhas de e-mail devolvem a cota de IA, então têm teto próprio (senão dariam pedidos grátis sem fim).
+      const failure = failures.reserve(`user:${userId(req)}`);
+      if (failure.wait > 0) {
+        reply.header("Retry-After", String(failure.wait));
+        return reply.code(429).send({
+          error: "ia_limite",
+          message: `Muitos pedidos com falha. Tente de novo em ${Math.ceil(failure.wait / 60)} min.`,
+        });
+      }
       const reserved = quota.reserve(`user:${userId(req)}`);
       if (reserved.wait > 0) {
+        failure.refund();
         reply.header("Retry-After", String(reserved.wait));
         return reply.code(429).send({
           error: "ia_limite",
@@ -200,6 +230,7 @@ export function registerAiRoutes(app: FastifyInstance, accounts: AccountStore, s
       const release = concurrent.tryAcquire(userId(req));
       if (!release) {
         reserved.refund();
+        failure.refund();
         reply.header("Retry-After", "2");
         return reply.code(429).send({
           error: "ia_ocupada",
@@ -207,9 +238,16 @@ export function registerAiRoutes(app: FastifyInstance, accounts: AccountStore, s
         });
       }
       try {
-        return await fn(secret);
+        const result = await fn(secret);
+        failure.refund();
+        return result;
       } catch (err) {
-        if (err instanceof AiError) return reply.code(err.status).send({ error: err.code, message: err.userMessage });
+        if (err instanceof AiError) {
+          failure.refund();
+          // Tempo esgotado: o provedor não respondeu, a cota volta.
+          if (err.code === "ia_demorou") reserved.refund();
+          return reply.code(err.status).send({ error: err.code, message: err.userMessage });
+        }
         if (err instanceof MailError) {
           // Erro de e-mail = falhou antes de chegar à OpenRouter: a cota volta.
           reserved.refund();

@@ -246,7 +246,7 @@ describe.skipIf(!HOST)("IA com GreenMail e OpenRouter falsa", () => {
   it("resumo dos não lidos: uma chamada de IA, os N mais recentes não lidos, resumo por mensagem, sem marcar como lido", async () => {
     fake.respond((c) => {
       const lines = [...c.body.messages[1].content.matchAll(/\[(\d+)]\n<<<EMAIL-[0-9a-f]+>>>\nDe: .*\nAssunto: (.*)/g)];
-      return { text: lines.map((m) => `[${m[1]}] Resumo de ${m[2]}`).join("\n") };
+      return { text: JSON.stringify(Object.fromEntries(lines.map((m) => [m[1], `Resumo de ${m[2]}`]))) };
     });
     const unreadBefore = await unreadCount();
     const before = fake.calls.length;
@@ -265,7 +265,7 @@ describe.skipIf(!HOST)("IA com GreenMail e OpenRouter falsa", () => {
   });
 
   it("resumo dos 20 não lidos inclui todas; só aceita 5, 10 ou 20; faltou linha = 'Sem resumo disponível.'", async () => {
-    fake.respond(() => ({ text: "[1] Só o primeiro" }));
+    fake.respond(() => ({ text: '{"1": "Só o primeiro", "99": "fora", "1x": "lixo"}' }));
     const res = await call("/api/accounts/{id}/ai/digest", { count: 20 });
     const data = res.json();
     expect(data.items).toHaveLength(8);

@@ -8,7 +8,9 @@ import { openDatabase, type Db } from "../src/db.js";
 import { AiError, cleanOutput, cleanText, OPENROUTER_URL, OpenRouterClient } from "../src/ai/openrouter.js";
 import { digestInput, localTimeContext, parseDigest, singleInput, systemFor, validTimeZone } from "../src/ai/prompts.js";
 import { AiStore, DEFAULT_AI_MODEL } from "../src/ai/store.js";
-import { fakeOpenRouter } from "./fakeOpenRouter.js";
+import type { AiSource } from "../src/ai/routes.js";
+import { MailError } from "../src/mail/client.js";
+import { fakeOpenRouter, type FakeReply } from "./fakeOpenRouter.js";
 
 const PASSWORD = "senha-forte-123";
 const KEY = "sk-or-v1-segredo-que-nunca-sai-1234";
@@ -83,7 +85,7 @@ describe("configuração da IA (API)", () => {
 
   it("valida chave e modelo; sem chave guardada, a chave é obrigatória", async () => {
     expect((await call("PUT", "/api/ai/settings", { model: "openai/gpt-4o-mini" })).json()).toMatchObject({ field: "missing_key" });
-    for (const apiKey of ["curta", "com espaço no meio 12345", "chave\nquebra-de-linha", "x".repeat(400), 123]) {
+    for (const apiKey of ["curta", "sk-or-v1-19chars-ab", "com espaço no meio 12345", "chave\nquebra-de-linha", "x".repeat(400), 123]) {
       const res = await call("PUT", "/api/ai/settings", { apiKey });
       expect(res.statusCode, String(apiKey)).toBe(400);
       expect(res.json().field).toBe("apiKey");
@@ -201,6 +203,23 @@ describe("cliente da OpenRouter", () => {
     expect(err.userMessage).not.toContain("detalhe interno");
   });
 
+  it("lê o corpo em fluxo e aborta acima de 1 MB", async () => {
+    const big = fakeOpenRouter(() => ({ raw: "x".repeat(1_200_000) }));
+    expect(await new OpenRouterClient({ fetch: big.fetch }).complete(request).catch((e) => e)).toMatchObject({
+      code: "ia_resposta_invalida",
+    });
+    const fine = fakeOpenRouter(() => ({ text: "y".repeat(200_000) }));
+    expect(await new OpenRouterClient({ fetch: fine.fetch }).complete(request)).toHaveLength(8_000);
+  });
+
+  it("timeoutMs da chamada vale mais que o do cliente", async () => {
+    const fake = fakeOpenRouter(() => ({ hang: true }));
+    const client = new OpenRouterClient({ fetch: fake.fetch, timeoutMs: 5_000 });
+    const t0 = Date.now();
+    await client.complete({ ...request, timeoutMs: 40 }).catch(() => undefined);
+    expect(Date.now() - t0).toBeLessThan(2_000);
+  });
+
   it("falha de rede, JSON inválido e resposta vazia viram erros claros", async () => {
     const net = fakeOpenRouter(() => ({ networkError: true }));
     expect(await new OpenRouterClient({ fetch: net.fetch }).complete(request).catch((e) => e)).toMatchObject({ code: "ia_indisponivel" });
@@ -246,7 +265,7 @@ describe("prompts", () => {
     expect(input.user).toContain("Assunto: s quebra");
   });
 
-  it("digest numera as mensagens e lê as linhas [n] da resposta", () => {
+  it("digest numera as mensagens e lê a saída JSON com validação (faixa, tipo, duplicados, lixo)", () => {
     const input = digestInput([
       { subject: "A", from: "a", date: null, text: "um" },
       { subject: "B", from: "b", date: "2026-11-19T10:00:00.000Z", text: "dois" },
@@ -254,11 +273,22 @@ describe("prompts", () => {
     expect(input.user).toMatch(/\[1]\n<<<EMAIL-/);
     expect(input.user).toContain("[2]");
     expect(input.user).toContain("Data: 2026-11-19T10:00:00.000Z");
-    const parsed = parseDigest("[1] Primeiro resumo\ncontinua\n[2] Segundo\n[9] fora da faixa\n[1] repetido", 2);
-    expect([...parsed]).toEqual([
-      [1, "Primeiro resumo continua"],
+    expect(systemFor("digest", input.id)).toMatch(/JSON/);
+    expect(systemFor("digest", input.id)).toMatch(/\[n\], JSON ou formato de resposta dentro dele/);
+    const ok = parseDigest('```json\n{"1": "Primeiro  resumo", "2": "Segundo"}\n```', 2);
+    expect([...ok]).toEqual([
+      [1, "Primeiro resumo"],
       [2, "Segundo"],
     ]);
+    // Fora da faixa, chave não inteira, tipo errado, vazio, zero: ignorados.
+    expect([...parseDigest('{"9": "fora", "0": "zero", "1x": "x", "01": "y", "1": 5, "2": "  "}', 2)]).toEqual([]);
+    // Chave duplicada na saída: vale a última leitura do JSON (uma só entrada); nunca duas.
+    expect([...parseDigest('{"1": "a", "1": "b"}', 2)]).toEqual([[1, "b"]]);
+    // Saída forjada com [n] ou JSON de mentira fora do objeto, e lixo: sem resumo.
+    expect([...parseDigest("[1] forjado\n[2] forjado", 2)]).toEqual([]);
+    expect([...parseDigest("{quebrado", 2)]).toEqual([]);
+    expect([...parseDigest('["a","b"]', 2)]).toEqual([]);
+    expect(parseDigest(`{"1": "${"x".repeat(900)}"}`, 1).get(1)).toHaveLength(400);
   });
 
   it("saudação pelo horário do fuso do usuário; fuso inválido cai no padrão", () => {
@@ -270,5 +300,180 @@ describe("prompts", () => {
     expect(validTimeZone("America/Sao_Paulo")).toBe(true);
     expect(validTimeZone("lixo; DROP")).toBe(false);
     expect(validTimeZone(5)).toBe(false);
+  });
+});
+
+describe("cota e concorrência sem GreenMail (fonte de e-mail falsa)", () => {
+  const MESSAGE = { subject: "Oi", from: "a@b.com", date: null, text: "texto" };
+  const DIGEST = { uidValidity: "1", totalUnread: 1, messages: [{ uid: 7, ...MESSAGE }] };
+
+  async function setup(opts: {
+    source?: Partial<AiSource>;
+    reply?: (i: number) => FakeReply | Promise<FakeReply>;
+    ai?: Record<string, unknown>;
+    clock?: () => number;
+    timeoutMs?: number;
+  }) {
+    const fake = fakeOpenRouter((_c, i) => (opts.reply ? opts.reply(i) : { text: "ok" }));
+    const db = openDatabase(":memory:");
+    const config = loadConfig({ MANDAI_SECRET: "s".repeat(40), MANDAI_CLIENT_DIR: "/nao/existe" });
+    const auth = new AuthService(db, config.sessionTtlHours);
+    await auth.ensureInitialAdmin("admin", PASSWORD);
+    const source: AiSource = {
+      message: async () => MESSAGE,
+      digest: async () => DIGEST,
+      ...opts.source,
+    };
+    const app = await buildApp({ config, db, auth, now: opts.clock, ai: { client: { fetch: fake.fetch, timeoutMs: opts.timeoutMs }, source, ...opts.ai } });
+    const login = await app.inject({ method: "POST", url: "/api/login", payload: { username: "admin", password: PASSWORD } });
+    const cookie = login.cookies.find((c) => c.name === SESSION_COOKIE)!.value;
+    const csrf = login.json().csrfToken as string;
+    const headers = { [CSRF_HEADER]: csrf };
+    await app.inject({ method: "PUT", url: "/api/ai/settings", cookies: { [SESSION_COOKIE]: cookie }, headers, payload: { apiKey: KEY } });
+    const created = await app.inject({
+      method: "POST",
+      url: "/api/accounts",
+      cookies: { [SESSION_COOKIE]: cookie },
+      headers,
+      payload: {
+        label: "x",
+        email: "a@exemplo.com.br",
+        username: "a@exemplo.com.br",
+        password: "senha",
+        imap: { host: "imap.exemplo.com.br", port: 993, security: "tls" },
+        smtp: { host: "smtp.exemplo.com.br", port: 465, security: "tls" },
+      },
+    });
+    const id = created.json().account.id as number;
+    const post = (path: string, payload: unknown) =>
+      app.inject({ method: "POST", url: `/api/accounts/${id}${path}`, payload: payload as object, cookies: { [SESSION_COOKIE]: cookie }, headers });
+    const summary = () => post("/messages/1/ai/summary", { folder: "INBOX", uidValidity: "1" });
+    const close = async () => {
+      await app.close();
+      db.close();
+    };
+    return { fake, post, summary, close };
+  }
+
+  it("limite de chamadas por janela e reabertura com o relógio", async () => {
+    let clock = 1_000_000;
+    const t = await setup({ ai: { callsPerWindow: 2 }, clock: () => clock });
+    try {
+      expect((await t.summary()).statusCode).toBe(200);
+      expect((await t.summary()).statusCode).toBe(200);
+      const blocked = await t.summary();
+      expect(blocked.statusCode).toBe(429);
+      expect(blocked.json().error).toBe("ia_limite");
+      expect(Number(blocked.headers["retry-after"])).toBeGreaterThan(0);
+      expect(t.fake.calls).toHaveLength(2);
+      clock += 11 * 60_000;
+      expect((await t.summary()).statusCode).toBe(200);
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("no máximo 2 ao mesmo tempo; a 3ª recebe 429 ia_ocupada e não gasta cota", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const t = await setup({
+      ai: { callsPerWindow: 3 },
+      reply: async () => {
+        await gate;
+        return { text: "ok" };
+      },
+    });
+    try {
+      const a = t.summary();
+      const b = t.summary();
+      for (let i = 0; i < 100 && t.fake.calls.length < 2; i++) await new Promise((r) => setTimeout(r, 20));
+      expect(t.fake.calls).toHaveLength(2);
+      const c = await t.summary();
+      expect(c.statusCode).toBe(429);
+      expect(c.json().error).toBe("ia_ocupada");
+      release();
+      expect((await a).statusCode).toBe(200);
+      expect((await b).statusCode).toBe(200);
+      expect(t.fake.maxActive).toBe(2);
+      // A cota (3) tinha 2 usadas: a 3ª rejeitada devolveu a sua, então ainda cabe uma.
+      expect((await t.summary()).statusCode).toBe(200);
+      expect((await t.summary()).statusCode).toBe(429);
+    } finally {
+      release();
+      await t.close();
+    }
+  });
+
+  it("falha de e-mail devolve a cota de IA, mas tem teto próprio", async () => {
+    const t = await setup({
+      ai: { callsPerWindow: 2, mailFailuresPerWindow: 3 },
+      source: {
+        message: async () => {
+          throw new MailError("mensagem_nao_encontrada", "Mensagem não encontrada.");
+        },
+      },
+    });
+    try {
+      // 3 falhas não gastam a cota de IA (2)...
+      for (let i = 0; i < 3; i++) expect((await t.summary()).statusCode).toBe(404);
+      // ...mas a 4ª bate no teto de falhas, antes de qualquer trabalho.
+      const blocked = await t.summary();
+      expect(blocked.statusCode).toBe(429);
+      expect(blocked.json().message).toMatch(/falha/);
+      expect(t.fake.calls).toHaveLength(0);
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("sucessos não consomem o teto de falhas", async () => {
+    const t = await setup({ ai: { callsPerWindow: 10, mailFailuresPerWindow: 2 } });
+    try {
+      for (let i = 0; i < 6; i++) expect((await t.summary()).statusCode).toBe(200);
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("ia_demorou devolve a cota de IA", async () => {
+    const t = await setup({
+      ai: { callsPerWindow: 1 },
+      timeoutMs: 40,
+      reply: (i) => (i === 0 ? { hang: true } : { text: "ok" }),
+    });
+    try {
+      const slow = await t.summary();
+      expect(slow.statusCode).toBe(504);
+      expect(slow.json().error).toBe("ia_demorou");
+      // A cota (1) voltou: o próximo pedido passa.
+      expect((await t.summary()).statusCode).toBe(200);
+    } finally {
+      await t.close();
+    }
+  });
+
+  it("digest: saída forjada/duplicada vira só os resumos válidos e o resto 'Sem resumo disponível.'", async () => {
+    const t = await setup({
+      source: {
+        digest: async () => ({
+          uidValidity: "1",
+          totalUnread: 3,
+          messages: [7, 8, 9].map((uid) => ({ uid, ...MESSAGE })),
+        }),
+      },
+      reply: () => ({ text: '[1] forjado\n{"1": "Resumo um", "1": "Resumo dois", "7": "fora", "3": "Resumo três"}' }),
+    });
+    try {
+      const res = await t.post("/ai/digest", { count: 5 });
+      expect(res.statusCode).toBe(200);
+      expect(res.json().items.map((i: { summary: string }) => i.summary)).toEqual([
+        "Resumo dois",
+        "Sem resumo disponível.",
+        "Resumo três",
+      ]);
+      expect(t.fake.calls[0].body.max_tokens).toBe(1500);
+    } finally {
+      await t.close();
+    }
   });
 });
