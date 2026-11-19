@@ -486,3 +486,103 @@ button.folder.active {
     grid-template-columns: 1fr;
   }
 }
+
+/* Escrita (W5) */
+.compose-button {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  min-width: 0;
+  border-left: 1px solid var(--border);
+}
+
+.composer form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.composer-title {
+  margin: 0;
+  font-size: 18px;
+}
+
+.composer-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.composer-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.composer-fields input,
+.composer-fields textarea {
+  width: 100%;
+  box-sizing: border-box;
+  color: var(--text);
+}
+
+.composer-fields textarea {
+  min-height: 260px;
+  resize: vertical;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.composer-attachments {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.composer-attachments ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.composer-attachments li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+
+.composer .check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+button.link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  align-self: flex-start;
+  font: inherit;
+}
+
+@media (max-width: 700px) {
+  .composer {
+    border-left: none;
+    padding: 12px;
+  }
+}

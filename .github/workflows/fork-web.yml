@@ -52,7 +52,7 @@ jobs:
         env:
           GREENMAIL_OPTS: >-
             -Dgreenmail.setup.test.all -Dgreenmail.hostname=0.0.0.0
-            -Dgreenmail.users=vitest:senha-vitest@exemplo.com.br,e2e:senha-e2e@exemplo.com.br,leitura:senha-leitura@exemplo.com.br
+            -Dgreenmail.users=vitest:senha-vitest@exemplo.com.br,e2e:senha-e2e@exemplo.com.br,leitura:senha-leitura@exemplo.com.br,envio:senha-envio@exemplo.com.br,destino:senha-destino@exemplo.com.br
             -Dgreenmail.users.login=email -Dgreenmail.verbose
 
     steps:

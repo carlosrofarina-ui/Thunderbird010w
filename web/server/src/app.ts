@@ -40,6 +40,8 @@ export interface AppDeps {
   mailLimits?: Partial<MailLimitConfig>;
   /** Relógio das janelas de limite (substituível nos testes). */
   now?: () => number;
+  /** Envios de e-mail por hora por usuário (substituível nos testes). */
+  sendsPerHour?: number;
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -111,6 +113,7 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     extraPorts: config.extraMailPorts,
     limits: deps.mailLimits,
     now: deps.now,
+    sendsPerHour: deps.sendsPerHour,
   });
 
   app.get("/api/health", async () => ({ status: "ok" }));
