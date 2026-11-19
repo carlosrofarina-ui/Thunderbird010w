@@ -19,14 +19,12 @@ calendário, vários usuários com planos pagos, aplicativo instalável (PWA).
 
 ## 2. Tecnologia
 
-|  Parte   |                                      Escolha                                       |                                    Motivo                                    |
-|----------|------------------------------------------------------------------------------------|------------------------------------------------------------------------------|
-| Servidor | Node.js 22 + TypeScript + Fastify                                                  | Bibliotecas maduras de e-mail; leve para VPS pequena.                        |
-| E-mail   | `imapflow` (IMAP), `nodemailer` (SMTP), `mailparser` (MIME, charsets)              | Padrão de mercado, mantidas, tratam acentos e anexos.                        |
-| Banco    | SQLite (arquivo único, `better-sqlite3`)                                           | Sem servidor de banco; backup = copiar um arquivo.                           |
-| Tela     | React + Vite + TypeScript                                                          | Rápido de desenvolver; gera arquivos estáticos servidos pelo próprio Fastify. |
-| IA       | OpenRouter (mesmo modelo/configuração do app), chamado **pelo servidor**           | A chave nunca vai para o navegador.                                          |
-| Entrega  | Uma imagem Docker + `docker-compose.yml` com Caddy (HTTPS automático) na VPS       | Um comando para subir; certificado grátis e renovado sozinho.                |
+- **Servidor**: Node.js 22 + TypeScript + Fastify — Bibliotecas maduras de e-mail; leve para VPS pequena.
+- **E-mail**: `imapflow` (IMAP), `nodemailer` (SMTP), `mailparser` (MIME, charsets) — Padrão de mercado, mantidas, tratam acentos e anexos.
+- **Banco**: SQLite (arquivo único, `better-sqlite3`) — Sem servidor de banco; backup = copiar um arquivo.
+- **Tela**: React + Vite + TypeScript — Rápido de desenvolver; gera arquivos estáticos servidos pelo próprio Fastify.
+- **IA**: OpenRouter (mesmo modelo/configuração do app), chamado **pelo servidor** — A chave nunca vai para o navegador.
+- **Entrega**: Uma imagem Docker + `docker-compose.yml` com Caddy (HTTPS automático) na VPS — Um comando para subir; certificado grátis e renovado sozinho.
 
 Código na pasta `web/` deste repositório, com workflow próprio (`.github/workflows/fork-web.yml`) que só roda quando
 `web/` muda. Não interfere no app Android.
@@ -53,16 +51,14 @@ Código na pasta `web/` deste repositório, com workflow próprio (`.github/work
 
 ## 5. PRs
 
-| PR  |           Branch            |                                         Entrega                                         |
-|-----|-----------------------------|-----------------------------------------------------------------------------------------|
-| W1  | `feat/49-web-plan`          | Este plano.                                                                             |
-| W2  | `feat/50-web-base`          | Esqueleto servidor + tela, login do painel, SQLite, Docker, CI com GreenMail.           |
-| W3  | `feat/51-web-accounts`      | Cadastro de contas IMAP/SMTP (com teste de conexão), pastas e lista de e-mails.         |
-| W4  | `feat/52-web-read`          | Leitura de e-mail: HTML seguro, texto, acentos, anexos, marcar lido/estrela/excluir.    |
-| W5  | `feat/53-web-compose`       | Escrever, responder, responder a todos, encaminhar, rascunho.                           |
-| W6  | `feat/54-web-ai`            | IA: resumo, resposta sugerida, ações, resumo dos não lidos (AssistAI Web).              |
-| W7  | `feat/55-web-security`      | Revisão de segurança, limites, cabeçalhos, auditoria de dependências.                   |
-| W8  | `feat/56-web-deploy`        | Codespaces pronto + guia de migração para a VPS (Docker Compose + Caddy + backup).      |
+- **W1**: `feat/49-web-plan` — Este plano.
+- **W2**: `feat/50-web-base` — Esqueleto servidor + tela, login do painel, SQLite, Docker, CI com GreenMail.
+- **W3**: `feat/51-web-accounts` — Cadastro de contas IMAP/SMTP (com teste de conexão), pastas e lista de e-mails.
+- **W4**: `feat/52-web-read` — Leitura de e-mail: HTML seguro, texto, acentos, anexos, marcar lido/estrela/excluir.
+- **W5**: `feat/53-web-compose` — Escrever, responder, responder a todos, encaminhar, rascunho.
+- **W6**: `feat/54-web-ai` — IA: resumo, resposta sugerida, ações, resumo dos não lidos (AssistAI Web).
+- **W7**: `feat/55-web-security` — Revisão de segurança, limites, cabeçalhos, auditoria de dependências.
+- **W8**: `feat/56-web-deploy` — Codespaces pronto + guia de migração para a VPS (Docker Compose + Caddy + backup).
 
 Cada PR passa no CI (testes + prints) antes do merge, igual ao app.
 
