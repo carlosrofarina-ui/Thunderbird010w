@@ -1,9 +1,32 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { AccountStore, sameConnectionTarget, validateAccountInput, type MailAccountSecret } from "./accounts.js";
 import { listFolders, listMessages, MailError, testConnection, withImap, type MailOptions } from "./client.js";
-import { ConnectionSlots, DEFAULT_MAIL_LIMITS, WindowCounter, type MailLimitConfig } from "./limits.js";
+import type { Readable } from "node:stream";
+import {
+  ConnectionSlots,
+  DEFAULT_MAIL_LIMITS,
+  QuotaWindow,
+  Semaphore,
+  WindowCounter,
+  type MailLimitConfig,
+} from "./limits.js";
 import { PRESETS } from "./presets.js";
 import { ParsedCache, parsedCacheKey } from "./cache.js";
+import {
+  afterSend,
+  buildMailOptions,
+  buildMessage,
+  loadOriginal,
+  MAX_TOTAL_ATTACHMENTS,
+  messageIdFor,
+  prepareFromOriginal,
+  saveDraft,
+  sendRaw,
+  validateComposeInput,
+  type ComposeMode,
+  type OutgoingAttachment,
+} from "./compose.js";
+import { MAX_UPLOAD_BYTES, UploadError, UploadStore } from "./uploads.js";
 import {
   bodyHtml,
   deleteMessage,
@@ -34,6 +57,17 @@ const FIELD_MESSAGES: Record<string, string> = {
   imap_port: `Porta IMAP não permitida. Use ${IMAP_PORTS.join(" ou ")}.`,
   smtp_port: `Porta SMTP não permitida. Use ${SMTP_PORTS.join(", ")}.`,
   security: "Conexão sem criptografia não é permitida. Use SSL/TLS ou STARTTLS.",
+  to: "Confira os endereços em Para.",
+  cc: "Confira os endereços em Cc.",
+  bcc: "Confira os endereços em Cco.",
+  recipients: "Informe pelo menos um destinatário.",
+  recipients_limit: "Destinatários demais (máximo 100).",
+  subject: "Assunto inválido ou longo demais.",
+  text: "Texto longo demais.",
+  uploads: "Anexo não encontrado ou expirado. Anexe o arquivo de novo.",
+  original: "Mensagem original inválida.",
+  clientId: "Identificador da mensagem inválido.",
+  filename: "Nome de arquivo inválido.",
 };
 
 /** Status HTTP dos erros de e-mail que não são falha do servidor remoto. */
@@ -45,7 +79,19 @@ const ERROR_STATUS: Record<string, number> = {
   mensagem_nao_encontrada: 404,
   anexo_nao_encontrado: 404,
   anexo_grande: 413,
+  original_grande: 413,
+  anexos_grandes: 413,
+  destinatario_recusado: 400,
 };
+
+/** Envios por usuário a cada hora (protege a reputação da conta e evita uso como disparador de spam). */
+const SENDS_PER_HOUR = 30;
+/** Destinatários (Para + Cc + Cco) por usuário a cada hora. */
+const RECIPIENTS_PER_HOUR = 300;
+const HOUR_MS = 60 * 60 * 1000;
+/** Por quanto tempo um envio repetido com o mesmo clientId devolve o resultado anterior. */
+const IDEMPOTENCY_TTL_MS = HOUR_MS;
+const COMPOSE_BODY_LIMIT = 2 * 1024 * 1024;
 
 /** Pasta: texto sem quebra de linha nem caractere nulo. */
 function validFolder(folder: unknown): folder is string {
@@ -110,7 +156,15 @@ export interface MailRouteOptions {
   now?: () => number;
   /** Cache das mensagens analisadas (testes injetam um próprio). */
   parsedCache?: ParsedCache;
+  /** Anexos enviados antes do envio (testes injetam um próprio). */
+  uploads?: UploadStore;
+  /** Envios por hora por usuário. */
+  sendsPerHour?: number;
+  /** Destinatários por hora por usuário. */
+  recipientsPerHour?: number;
 }
+
+const tooBig = () => new MailError("anexos_grandes", "Os anexos passam de 20 MB no total.");
 
 export function registerMailRoutes(app: FastifyInstance, store: AccountStore, options: MailRouteOptions): void {
   const { mail } = options;
@@ -118,6 +172,20 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
   const slots = new ConnectionSlots(limits);
   const parsedCache = options.parsedCache ?? new ParsedCache();
   const testCounter = new WindowCounter(limits.testsPerWindow, limits.testWindowMs, options.now);
+  const now = options.now ?? Date.now;
+  const sendsPerHour = options.sendsPerHour ?? SENDS_PER_HOUR;
+  const recipientsPerHour = options.recipientsPerHour ?? RECIPIENTS_PER_HOUR;
+  const sendCounter = new QuotaWindow(sendsPerHour, HOUR_MS, now);
+  const recipientCounter = new QuotaWindow(recipientsPerHour, HOUR_MS, now);
+  const uploadSlots = new Semaphore(2, 8);
+  /** Resultado dos envios por usuário + clientId ("pending" enquanto envia). */
+  const sentResults = new Map<string, { pending: true; expires: number } | { pending?: false; result: unknown; expires: number }>();
+  const pruneSentResults = () => {
+    const t = now();
+    for (const [k, v] of sentResults) if (v.expires <= t) sentResults.delete(k);
+  };
+  const uploads = options.uploads ?? new UploadStore(options.now);
+  app.addHook("onClose", async () => uploads.close());
   const imapPorts = new Set([...IMAP_PORTS, ...options.extraPorts]);
   const smtpPorts = new Set([...SMTP_PORTS, ...options.extraPorts]);
 
@@ -397,6 +465,197 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
         reply.header("Cache-Control", "private, no-store");
         return reply.send(file.content);
       });
+    });
+
+    // ---------- Escrita (W5) ----------
+
+    // Anexo: corpo cru (application/octet-stream) gravado em fluxo direto no arquivo (sem guardar tudo em memória);
+    // nome no cabeçalho X-Filename (codificado com encodeURIComponent). O Content-Length é obrigatório.
+    scope.addContentTypeParser("application/octet-stream", (_req, payload, done) => done(null, payload));
+
+    scope.post("/api/uploads", async (req, reply) => {
+      const declared = Number(req.headers["content-length"]);
+      if (!Number.isInteger(declared) || declared <= 0) {
+        return reply.code(411).send({ error: "tamanho_obrigatorio", message: "Envie o tamanho do arquivo." });
+      }
+      if (declared > MAX_UPLOAD_BYTES || declared > uploads.remaining(userId(req))) {
+        return reply.code(413).send({ error: "anexos_grandes", message: "Os anexos passam de 20 MB no total." });
+      }
+      let filename = "anexo";
+      const rawName = req.headers["x-filename"];
+      if (typeof rawName === "string") {
+        try {
+          filename = decodeURIComponent(rawName);
+        } catch {
+          return invalid(reply, "filename");
+        }
+      }
+      const release = uploadSlots.tryAcquire(userId(req));
+      if (!release) {
+        reply.header("Retry-After", "2");
+        return reply.code(429).send({ error: "muitos_uploads", message: "Aguarde os outros anexos terminarem de enviar." });
+      }
+      try {
+        const upload = await uploads.addStream(
+          userId(req),
+          filename,
+          String(req.headers["x-content-type"] ?? ""),
+          declared,
+          req.body as Readable,
+        );
+        return reply.code(201).send({ upload });
+      } catch (err) {
+        if (err instanceof UploadError) return reply.code(err.status).send({ error: err.code, message: err.userMessage });
+        throw err;
+      } finally {
+        release();
+      }
+    });
+
+    scope.delete("/api/uploads/:upload", async (req, reply) => {
+      const id = (req.params as { upload: string }).upload;
+      if (!/^[a-f0-9]{32}$/.test(id) || !(await uploads.remove(userId(req), id))) {
+        return reply.code(404).send({ error: "nao_encontrado" });
+      }
+      return { ok: true };
+    });
+
+    // Preenche a tela de responder/encaminhar: destinatários, assunto e citação da original.
+    scope.get("/api/accounts/:id/compose", async (req, reply) => {
+      const account = loadAccount(req);
+      if (!account) return reply.code(404).send({ error: "nao_encontrado" });
+      const q = req.query as Record<string, string | undefined>;
+      const mode = q.mode as ComposeMode;
+      if (mode !== "reply" && mode !== "replyAll" && mode !== "forward") return invalid(reply, "mode");
+      const ref = parseMessageRef(q.uid, q.folder, q.uidValidity);
+      if ("field" in ref) return reply.code(400).send({ error: "dados_invalidos", field: ref.field });
+      return withSlots(req, reply, 1, async () => {
+        const original = await withImap(account, mail, (client) => loadOriginal(client, ref));
+        const attachments = original.attachments.map((a) => ({ part: a.part, filename: a.filename, size: a.size }));
+        return { draft: prepareFromOriginal(mode, original.parsed, account.email, attachments) };
+      });
+    });
+
+    scope.post("/api/accounts/:id/send", { bodyLimit: COMPOSE_BODY_LIMIT }, async (req, reply) => {
+      const account = loadAccount(req);
+      if (!account) return reply.code(404).send({ error: "nao_encontrado" });
+      const input = validateComposeInput(req.body, true);
+      if (!input.ok) return invalid(reply, input.field);
+      const v = input.value;
+      const uid = userId(req);
+
+      // Idempotência: a mesma composição (clientId) enviada de novo devolve o resultado anterior.
+      const idemKey = v.clientId ? `${uid}:${v.clientId}` : null;
+      if (idemKey) {
+        const previous = sentResults.get(idemKey);
+        if (previous?.pending) {
+          return reply.code(409).send({ error: "envio_em_andamento", message: "Esta mensagem já está sendo enviada." });
+        }
+        if (previous) return (previous as { result: unknown }).result;
+      }
+
+      const files = uploads.resolve(uid, v.uploads);
+      if (!files) return invalid(reply, "uploads");
+      const recipients = v.to.length + v.cc.length + v.bcc.length;
+      const sendQuota = sendCounter.reserve(`user:${uid}`, 1);
+      const recipientQuota = sendQuota.wait > 0 ? sendQuota : recipientCounter.reserve(`user:${uid}`, recipients);
+      if (sendQuota.wait > 0 || recipientQuota.wait > 0) {
+        sendQuota.refund();
+        reply.header("Retry-After", String(Math.max(sendQuota.wait, recipientQuota.wait)));
+        return reply.code(429).send({
+          error: "muitos_envios",
+          message:
+            `Limite de ${sendsPerHour} envios ou ${recipientsPerHour} destinatários por hora atingido. ` +
+            "Tente de novo mais tarde.",
+        });
+      }
+      if (idemKey) sentResults.set(idemKey, { pending: true, expires: now() + HOUR_MS });
+      let delivered = false;
+      let sentMessageId: string | null = null;
+      try {
+        // 2 conexões: IMAP (original, Enviados) + SMTP (envio).
+        const response = await withSlots(req, reply, 2, () =>
+          withImap(account, mail, async (client) => {
+            const attachments: OutgoingAttachment[] = files.map((f) => ({
+              filename: f.filename,
+              contentType: f.contentType,
+              path: f.path,
+            }));
+            let total = files.reduce((sum, f) => sum + f.size, 0);
+            let inReplyTo: string | null = null;
+            let references: string[] = [];
+            if (v.original) {
+              const original = await loadOriginal(client, v.original);
+              if (v.mode === "reply" || v.mode === "replyAll") {
+                inReplyTo = original.messageId;
+                references = original.messageId ? [...original.references, original.messageId] : original.references;
+              }
+              if (v.forwardAttachments) {
+                for (const a of original.attachments) {
+                  if (a.size !== null && total + a.size > MAX_TOTAL_ATTACHMENTS * 1.4) throw tooBig();
+                  const file = await downloadAttachment(client, v.original, a.part);
+                  total += file.content.length;
+                  if (total > MAX_TOTAL_ATTACHMENTS) throw tooBig();
+                  attachments.push({ filename: file.filename, contentType: a.contentType, content: file.content });
+                }
+              }
+            }
+            if (total > MAX_TOTAL_ATTACHMENTS) throw tooBig();
+            const messageId = v.clientId ? messageIdFor(v.clientId, account.email) : undefined;
+            const built = await buildMessage(buildMailOptions(account, v, { inReplyTo, references, attachments, messageId }));
+            await sendRaw(account, built, mail);
+            delivered = true;
+            sentMessageId = built.messageId;
+            const sent = await afterSend(client, account, built, v);
+            for (const f of files) await uploads.remove(uid, f.id);
+            return { ok: true as const, messageId: built.messageId, sent };
+          }),
+        );
+        if (delivered && idemKey && !reply.sent) sentResults.set(idemKey, { result: response, expires: now() + IDEMPOTENCY_TTL_MS });
+        return response;
+      } finally {
+        if (delivered) {
+          // Enviada, mas algo falhou depois (ex.: IMAP): não deixa o clientId preso em "pending".
+          if (idemKey && sentResults.get(idemKey)?.pending) {
+            sentResults.set(idemKey, {
+              result: { ok: true, messageId: sentMessageId, sent: { saved: false, folder: null, byServer: false } },
+              expires: now() + IDEMPOTENCY_TTL_MS,
+            });
+          }
+        } else {
+          // Não chegou a ser enviada: devolve a cota e libera o clientId para tentar de novo.
+          sendQuota.refund();
+          recipientQuota.refund();
+          if (idemKey) sentResults.delete(idemKey);
+        }
+        pruneSentResults();
+      }
+    });
+
+    scope.post("/api/accounts/:id/drafts", { bodyLimit: COMPOSE_BODY_LIMIT }, async (req, reply) => {
+      const account = loadAccount(req);
+      if (!account) return reply.code(404).send({ error: "nao_encontrado" });
+      const input = validateComposeInput(req.body, false);
+      if (!input.ok) return invalid(reply, input.field);
+      const files = uploads.resolve(userId(req), input.value.uploads);
+      if (!files) return invalid(reply, "uploads");
+      const v = input.value;
+      return withSlots(req, reply, 1, () =>
+        withImap(account, mail, async (client) => {
+          let inReplyTo: string | null = null;
+          let references: string[] = [];
+          if (v.original && (v.mode === "reply" || v.mode === "replyAll")) {
+            const original = await loadOriginal(client, v.original);
+            inReplyTo = original.messageId;
+            references = original.messageId ? [...original.references, original.messageId] : original.references;
+          }
+          const attachments = files.map((f) => ({ filename: f.filename, contentType: f.contentType, path: f.path }));
+          const messageId = v.clientId ? messageIdFor(v.clientId, account.email) : undefined;
+          const built = await buildMessage(buildMailOptions(account, v, { inReplyTo, references, attachments, messageId }));
+          const draft = await saveDraft(client, built, v.draft);
+          return { ok: true, draft };
+        }),
+      );
     });
 
     function loadAccount(req: FastifyRequest): MailAccountSecret | undefined {

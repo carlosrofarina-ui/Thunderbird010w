@@ -20,6 +20,7 @@ import {
   type MessageRef,
   type Security,
 } from "./api";
+import { Composer, type ComposeRequest } from "./Composer";
 import { Reader } from "./Reader";
 
 const EMPTY_FORM: AccountForm = {
@@ -257,6 +258,12 @@ function AccountEditor({
           Usuário
           <input value={form.username} placeholder="Igual ao e-mail" onChange={(e) => set("username", e.target.value)} />
         </label>
+        {form.username.trim() && form.email.trim() && form.username.trim().toLowerCase() !== form.email.trim().toLowerCase() && (
+          <p className="muted small" role="note">
+            O usuário é diferente do e-mail. As mensagens saem com o remetente {form.email.trim()}; alguns servidores
+            recusam ou marcam como suspeito um remetente diferente da conta que faz login.
+          </p>
+        )}
         <label>
           Senha
           <input
@@ -353,6 +360,7 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
   const [loadingMore, setLoadingMore] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [open, setOpen] = useState<MessageRef | null>(null);
+  const [composing, setComposing] = useState<ComposeRequest | null>(null);
 
   // Resultados guardados com a chave do pedido: o que não bate com a chave atual está "carregando".
   const [folderResult, setFolderResult] = useState<{ key: number; folders?: Folder[]; error?: string } | null>(null);
@@ -443,8 +451,17 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
   }
 
   return (
-    <div className={`mail ${open ? "reading" : ""}`}>
+    <div className={`mail ${open || composing ? "reading" : ""}`}>
       <aside className="sidebar">
+        <button
+          className="compose-button"
+          onClick={() => {
+            setNotice(null);
+            setComposing({ accountId, mode: "new" });
+          }}
+        >
+          ✎ Escrever
+        </button>
         <select
           aria-label="Conta"
           value={accountId}
@@ -554,8 +571,28 @@ function MailView({ accounts, onManageAccounts }: { accounts: MailAccount[]; onM
         )}
       </section>
 
-      {open && (
+      {composing && (
+        <Composer
+          key={`${composing.accountId}|${composing.mode}|${composing.original?.uid ?? "novo"}`}
+          request={composing}
+          onClose={() => setComposing(null)}
+          onSent={(message) => {
+            setComposing(null);
+            setNotice(message);
+            setReloads((n) => n + 1);
+          }}
+          onFolderChanged={() => {
+            setComposing(null);
+            setOpen(null);
+            setNotice("A pasta mudou no servidor. A lista foi recarregada.");
+            setReloads((n) => n + 1);
+          }}
+        />
+      )}
+
+      {open && !composing && (
         <Reader
+          onCompose={(mode) => setComposing({ accountId: open.accountId, mode, original: open })}
           key={`${open.accountId}|${open.folder}|${open.uid}`}
           messageRef={open}
           onClose={() => setOpen(null)}

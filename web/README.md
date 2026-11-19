@@ -93,4 +93,16 @@ O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do contai
 - Excluir: move para a Lixeira (com MOVE, ou COPY + `UID EXPUNGE` com UIDPLUS). Sem MOVE nem UIDPLUS, copia para a
   Lixeira e só marca `\Deleted`, sem EXPUNGE (um EXPUNGE geral apagaria também mensagens marcadas por outros
   clientes). Sem Lixeira, a exclusão definitiva pede confirmação e exige UIDPLUS; sem ela, é recusada.
+- Escrever/responder/encaminhar: o corpo é sempre texto digitado; o HTML enviado é gerado a partir dele, todo
+  escapado (linhas citadas com `>` viram `blockquote`). Destinatários validados (no máximo 100, sem quebra de linha),
+  assunto sem quebra de linha, `From` sempre o e-mail da conta. Respostas levam `In-Reply-To`/`References` e marcam a
+  original como `\Answered`. O envio usa as mesmas regras do teste de conexão (DNS fixado, TLS verificado, portas
+  permitidas) e não tenta outro IP depois de conectar (para não enviar duas vezes).
+- Limite de 30 envios por hora por usuário (429 depois disso).
+- Anexos: enviados antes, como corpo cru (`POST /api/uploads`, nome em `X-Filename`), guardados em arquivo temporário
+  ligado ao usuário, no máximo 20 MB e 20 arquivos por usuário, apagados após o envio, ao descartar, em 2 h ou quando
+  o servidor fecha. O total da mensagem (enviados + encaminhados da original) não passa de 20 MB.
+- Cópia em Enviados (com o Cco, para o remetente saber quem recebeu); no Gmail o próprio servidor guarda, então não
+  duplica. Rascunhos vão para Rascunhos/Drafts e substituem o anterior (sem UIDPLUS o antigo só é marcado
+  `\Deleted`). Se a pasta não existir, é criada como `Sent`/`Drafts`.
 - Container roda como usuário sem privilégios.

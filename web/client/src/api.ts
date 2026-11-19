@@ -233,3 +233,96 @@ export const attachmentUrl = (ref: MessageRef, part: string) =>
     folder: ref.folder,
     uidValidity: ref.uidValidity,
   }).toString()}`;
+
+// ---- Escrita (W5) ----
+
+export type ComposeMode = "new" | "reply" | "replyAll" | "forward";
+
+export interface ComposePrefill {
+  to: Address[];
+  cc: Address[];
+  subject: string;
+  text: string;
+  attachments: { part: string; filename: string; size: number | null }[];
+}
+
+export interface UploadInfo {
+  id: string;
+  filename: string;
+  contentType: string;
+  size: number;
+}
+
+export interface ServerRef {
+  folder: string;
+  uid: number;
+  uidValidity: string;
+}
+
+/** Mensagem como o servidor espera (destinatários como texto "Nome <a@b>, c@d"). */
+export interface OutgoingMessage {
+  mode: ComposeMode;
+  to: string;
+  cc: string;
+  bcc: string;
+  subject: string;
+  text: string;
+  uploads: string[];
+  forwardAttachments: boolean;
+  original?: ServerRef;
+  draft?: ServerRef | null;
+  clientId: string;
+}
+
+export interface SendResult {
+  ok: true;
+  messageId: string;
+  sent: { saved: boolean; folder: string | null; byServer: boolean };
+}
+
+export const prepareCompose = (ref: MessageRef, mode: Exclude<ComposeMode, "new">) =>
+  request<{ draft: ComposePrefill }>(
+    "GET",
+    `/api/accounts/${ref.accountId}/compose?${new URLSearchParams({
+      mode,
+      folder: ref.folder,
+      uid: String(ref.uid),
+      uidValidity: ref.uidValidity,
+    }).toString()}`,
+  ).then((r) => r.draft);
+
+export const sendMessage = (accountId: number, msg: OutgoingMessage) =>
+  request<SendResult>("POST", `/api/accounts/${accountId}/send`, { ...msg, draft: msg.draft ?? undefined });
+
+export const saveDraft = (accountId: number, msg: OutgoingMessage) =>
+  request<{ ok: true; draft: ServerRef | null }>("POST", `/api/accounts/${accountId}/drafts`, {
+    ...msg,
+    draft: msg.draft ?? undefined,
+  });
+
+/** Envia um arquivo como corpo cru (sem multipart); o nome vai codificado no cabeçalho. */
+export async function uploadFile(file: File): Promise<UploadInfo> {
+  const res = await fetch("/api/uploads", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/octet-stream",
+      "X-Filename": encodeURIComponent(file.name),
+      "X-Content-Type": file.type || "application/octet-stream",
+      "X-CSRF-Token": csrfToken,
+    },
+    body: file,
+    credentials: "same-origin",
+  });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) {
+    throw new ApiError(
+      res.status,
+      String(data.error ?? "erro"),
+      undefined,
+      typeof data.message === "string" ? data.message : undefined,
+    );
+  }
+  return data.upload as UploadInfo;
+}
+
+export const removeUpload = (id: string) => request("DELETE", `/api/uploads/${id}`);

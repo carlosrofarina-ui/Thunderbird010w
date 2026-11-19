@@ -10,6 +10,7 @@ import { DEFAULT_TIMEOUTS, type MailOptions } from "./mail/client.js";
 import { defaultResolver } from "./mail/hosts.js";
 import type { MailLimitConfig } from "./mail/limits.js";
 import { registerMailRoutes } from "./mail/routes.js";
+import type { UploadStore } from "./mail/uploads.js";
 import type { Db } from "./db.js";
 import { LoginRateLimiter } from "./rateLimit.js";
 
@@ -40,6 +41,12 @@ export interface AppDeps {
   mailLimits?: Partial<MailLimitConfig>;
   /** Relógio das janelas de limite (substituível nos testes). */
   now?: () => number;
+  /** Envios de e-mail por hora por usuário (substituível nos testes). */
+  sendsPerHour?: number;
+  /** Destinatários por hora por usuário (substituível nos testes). */
+  recipientsPerHour?: number;
+  /** Anexos enviados antes do envio (testes injetam um próprio). */
+  uploads?: UploadStore;
 }
 
 const UNSAFE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
@@ -111,6 +118,9 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
     extraPorts: config.extraMailPorts,
     limits: deps.mailLimits,
     now: deps.now,
+    sendsPerHour: deps.sendsPerHour,
+    recipientsPerHour: deps.recipientsPerHour,
+    uploads: deps.uploads,
   });
 
   app.get("/api/health", async () => ({ status: "ok" }));

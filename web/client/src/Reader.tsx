@@ -32,9 +32,11 @@ export interface ReaderProps {
   onRemoved: (uid: number, notice: string) => void;
   /** A pasta mudou no servidor (UIDVALIDITY): a lista precisa recarregar. */
   onFolderChanged: () => void;
+  /** Abre a escrita de resposta/encaminhamento desta mensagem. */
+  onCompose?: (mode: "reply" | "replyAll" | "forward") => void;
 }
 
-export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChanged }: ReaderProps) {
+export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChanged, onCompose }: ReaderProps) {
   const [showImages, setShowImages] = useState(false);
   const key = `${messageRef.accountId}|${messageRef.folder}|${messageRef.uid}`;
   const [result, setResult] = useState<{ key: string; message?: ReadMessage; error?: string } | null>(null);
@@ -147,6 +149,19 @@ export function Reader({ messageRef, onClose, onFlags, onRemoved, onFolderChange
         <span className="spacer" />
         {message && (
           <>
+            {onCompose && (
+              <>
+                <button className="secondary" disabled={busy} onClick={() => onCompose("reply")}>
+                  Responder
+                </button>
+                <button className="secondary" disabled={busy} onClick={() => onCompose("replyAll")}>
+                  Responder a todos
+                </button>
+                <button className="secondary" disabled={busy} onClick={() => onCompose("forward")}>
+                  Encaminhar
+                </button>
+              </>
+            )}
             <button className="secondary" disabled={busy} onClick={() => void toggle("seen")}>
               {message.seen ? "Marcar como não lida" : "Marcar como lida"}
             </button>
