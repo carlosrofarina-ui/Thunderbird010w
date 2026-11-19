@@ -852,7 +852,11 @@ class LegacyMessageListFragment :
             toggleMessageSelect(messageListItem)
         } else {
             lastMessageClick = clickTime
-            if (showingThreadedList && messageListItem.threadCount > 1) {
+            val groupKey = messageListItem.automatedGroupKey
+            if (groupKey != null && messageListItem.groupedHiddenCount > 0) {
+                AutomatedGroupExpansion.expand(groupKey)
+                loadMessageList()
+            } else if (showingThreadedList && messageListItem.threadCount > 1) {
                 fragmentListener.showThread(messageListItem.account.id, messageListItem.threadRoot)
             } else {
                 openMessage(messageListItem.messageReference)

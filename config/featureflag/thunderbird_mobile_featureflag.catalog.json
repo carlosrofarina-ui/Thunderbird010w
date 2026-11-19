@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-18.3",
+  "version": "2026-11-18.4",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -100,6 +100,11 @@
       "description": "Enables pinning messages to the top of the message list."
     },
     {
+      "key": "group_automated",
+      "default": false,
+      "description": "Collapses three or more automated (no-reply) messages from the same sender into one row."
+    },
+    {
       "key": "send_later",
       "default": false,
       "description": "Enables scheduling a message to be sent at a later time."
@@ -182,7 +187,8 @@
         "startup_permissions": true,
         "ai_calendar_event": true,
         "calendar_invites": true,
-        "reply_templates": true
+        "reply_templates": true,
+        "group_automated": true
       },
       "daily": {
         "display_in_app_notifications": true,

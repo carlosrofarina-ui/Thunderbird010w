@@ -14,3 +14,4 @@
 :mail:common:test --tests *CharsetSupportTest
 :feature:mail:message:replytemplate:internal:testDebugUnitTest
 :feature:mail:message:invite:api:testDebugUnitTest
+:legacy:ui:legacy:testDebugUnitTest --tests *AutomatedMessageGroupingTest

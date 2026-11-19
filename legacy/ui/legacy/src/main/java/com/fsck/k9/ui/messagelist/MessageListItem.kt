@@ -29,6 +29,8 @@ data class MessageListItem(
     @get:ColorInt
     val contactColor: Int,
     val isPinned: Boolean = false,
+    val automatedGroupKey: String? = null,
+    val groupedHiddenCount: Int = 0,
 ) {
     val messageReference: MessageReference
         get() = MessageReference(account.id, folderId, messageUid)
