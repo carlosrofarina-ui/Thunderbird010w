@@ -80,3 +80,4 @@ Cada PR passa no CI (testes + prints) antes do merge, igual ao app.
 1. Domínio para a VPS (ex.: `mail.suaempresa.com.br`).
 2. Sistema da VPS (recomendado Ubuntu 24.04 com Docker).
 3. Se outras pessoas vão usar: quem cria os acessos.
+
