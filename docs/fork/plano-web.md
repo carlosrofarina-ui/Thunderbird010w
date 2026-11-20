@@ -59,6 +59,9 @@ Código na pasta `web/` deste repositório, com workflow próprio (`.github/work
 - **W6**: `feat/54-web-ai` — IA: resumo, resposta sugerida, ações, resumo dos não lidos (AssistAI Web).
 - **W7**: `feat/55-web-security` — Revisão de segurança, limites, cabeçalhos, auditoria de dependências.
 - **W8**: `feat/56-web-deploy` — Codespaces pronto + guia de migração para a VPS (Docker Compose + Caddy + backup).
+  **Feito** (PR W8): `.devcontainer`, `web/scripts/` (Codespaces, backup, restauração), `docs/fork/web-vps.md`, artefato
+  da imagem Docker no CI (só em push no `develop`). Falta o teste com contas reais e a instalação na VPS (decisões da
+  seção 6).
 
 Cada PR passa no CI (testes + prints) antes do merge, igual ao app.
 

@@ -6,3 +6,6 @@ test-results/
 playwright-report/
 .env
 .e2e-data/
+.codespaces.env
+.codespaces-data/
+backups/

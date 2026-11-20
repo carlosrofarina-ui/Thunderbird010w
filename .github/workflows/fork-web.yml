@@ -9,12 +9,14 @@ on:
       - develop
     paths:
       - 'web/**'
+      - '.devcontainer/**'
       - '.github/workflows/fork-web.yml'
   pull_request:
     branches:
       - develop
     paths:
       - 'web/**'
+      - '.devcontainer/**'
       - '.github/workflows/fork-web.yml'
   workflow_dispatch:
 
@@ -133,3 +135,52 @@ jobs:
           done
           docker logs mandai
           exit 1
+
+      - name: Save Docker image
+        # Só em push no develop (não em PR): a mesma imagem que vai para a VPS (docs/fork/web-vps.md).
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+        run: docker save mandai-web:ci | gzip -9 > mandai-web-image.tar.gz
+
+      - name: Upload Docker image
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/develop' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mandai-web-image-${{ github.run_number }}
+          path: web/mandai-web-image.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy-checks:
+    name: Web - devcontainer e scripts
+    if: ${{ github.repository != 'thunderbird/thunderbird-android' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: .
+
+    steps:
+      - name: Checkout the repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Validate devcontainer JSON
+        run: |
+          jq -e . .devcontainer/devcontainer.json > /dev/null
+          jq -e '.forwardPorts | index(8080)' .devcontainer/devcontainer.json > /dev/null
+          jq -e '.postCreateCommand | contains("npm ci") and contains("npm run build")' .devcontainer/devcontainer.json > /dev/null
+          if grep -q 'ALLOW_PRIVATE_MAIL_HOSTS' .devcontainer/devcontainer.json; then
+            echo "devcontainer não pode habilitar MANDAI_ALLOW_PRIVATE_MAIL_HOSTS"; exit 1
+          fi
+
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends shellcheck
+
+      - name: Shell syntax and shellcheck
+        run: |
+          for f in web/scripts/*.sh; do bash -n "$f"; done
+          shellcheck web/scripts/*.sh

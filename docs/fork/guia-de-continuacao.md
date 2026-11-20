@@ -286,6 +286,31 @@ contam. Tocar na linha expande aquele remetente até o app ser fechado (`Automat
 Limitação: a lista em Compose (flag `use_compose_for_message_list_items`) mostra o endereço, não o nome, então o "+N"
 só aparece na lista clássica.
 
+### MandAI Web (W1 a W8)
+
+Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em
+`docs/fork/plano-web.md`; instruções em `web/README.md`; segurança em `web/SECURITY.md`; migração para a VPS em
+`docs/fork/web-vps.md`. Não interfere no app Android: tem workflow próprio (`.github/workflows/fork-web.yml`, só roda
+quando `web/` muda).
+
+- W1 plano, W2 base (login, SQLite, Docker, CI com GreenMail), W3 contas IMAP/SMTP, W4 leitura segura, W5 escrita,
+  W6 IA (OpenRouter), W7 revisão de segurança (limites persistidos, auditoria, rotação da chave, CSP, Dependabot).
+- W8: `.devcontainer/devcontainer.json` (Codespaces, porta 8080), `web/scripts/codespaces-start.sh` (gera segredo e
+  senha de teste em `web/.codespaces.env`, ignorado pelo git), `web/scripts/backup.sh` e `restore.sh` (usam o CLI
+  `server/src/cli/backup.ts`, API de backup online do `better-sqlite3`, com teste em `server/test/backup.test.ts`),
+  o guia da VPS e, no CI, validação do devcontainer (jq), `shellcheck` dos scripts e o artefato da imagem Docker
+  (`mandai-web-image-<número>`, 7 dias, só em push no `develop`).
+- Rodar os testes: `cd web && npm ci && npm run typecheck && npm run lint && npm test`. Os testes `greenmail-*`
+  precisam do GreenMail (IMAP 3143, SMTP 3025) e das variáveis `GREENMAIL_HOST`, `GREENMAIL_IMAP_PORT`,
+  `GREENMAIL_SMTP_PORT`; os usuários e opções estão no serviço `greenmail` do workflow. Sem Docker, use o jar
+  standalone do GreenMail 2.1.3 com as mesmas opções. As telas: `npx playwright test` (prints no artefato do CI).
+- Documentos em `docs/fork/` passam pelo flexmark do spotless: use títulos e listas, linha final única, sem tabelas
+  que precisem de realinhamento.
+- Pendências do usuário: testar no Codespaces com contas reais (senhas de app) e uma chave real da OpenRouter;
+  decidir domínio e VPS (plano-web.md, seção 6); fazer a primeira instalação seguindo `web-vps.md` e o teste de
+  restauração do backup. Build da imagem, Caddy com domínio e o cron de backup só foram verificados pelo CI (build e
+  teste de fumaça); o resto nunca rodou numa VPS.
+
 ## 4. Armadilhas já encontradas
 
 Cada item abaixo custou pelo menos uma rodada de build ou de teste do usuário.
