@@ -12,9 +12,9 @@ set -euo pipefail
 file="${1:-}"
 confirm="${2:-}"
 [ -n "$file" ] && [ -f "$file" ] || { echo "Uso: $0 <arquivo.db|arquivo.db.gz> [--sim]" >&2; exit 2; }
+# Resolve o caminho a partir de onde o usuário rodou o script, ANTES do cd.
+file="$(realpath -e -- "$file")"
 cd "$(dirname "$0")/.."
-# Depois do cd, caminhos relativos do usuário precisam ser resolvidos antes.
-file="$(realpath -- "$file" 2>/dev/null || echo "$file")"
 
 reader=cat
 case "$file" in *.gz) gzip -t "$file"; reader="gzip -dc" ;; esac

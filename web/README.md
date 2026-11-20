@@ -75,7 +75,7 @@ próprio (o GitHub encaminha a porta por HTTPS) e com credenciais geradas na hor
 2. No terminal do Codespaces: `cd web && ./scripts/codespaces-start.sh`.
 3. Na primeira execução o script gera uma `MANDAI_SECRET` e uma senha de administrador aleatórias, grava em
    `web/.codespaces.env` (fora do git) e **mostra a senha uma vez**. Anote-a.
-4. Abra a porta 8080 na aba **Portas** (a visibilidade fica **Privada**: só você acessa) e entre com o usuário
+4. Abra a porta 8080 na aba **Portas** (no Codespaces a porta já nasce **Privada**, só você acessa: confira a coluna Visibilidade) e entre com o usuário
    `admin` e a senha mostrada.
 5. Cadastre a conta de e-mail:
    - Gmail: ative a verificação em duas etapas, crie uma **senha de app** em

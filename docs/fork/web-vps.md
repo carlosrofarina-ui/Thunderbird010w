@@ -53,7 +53,8 @@ sudo ufw status verbose
 A porta 443/udp é do HTTP/3 (o compose já a publica). Nota: portas publicadas pelo Docker passam por cima das regras
 do `ufw`. Como o compose só publica 80 e 443, isso não abre nada extra; não publique outras portas.
 
-Instale o Docker Engine pelo repositório oficial (o pacote `docker.io` do Ubuntu é mais antigo):
+Instale o Docker Engine pelo repositório oficial (`docker-ce`). Não use o pacote `docker.io` do Ubuntu: ele é mais
+antigo e o Compose dele pode ser anterior à 2.24, que este guia exige (por causa do `!reset` do caminho B):
 
 ```sh
 sudo install -m 0755 -d /etc/apt/keyrings
@@ -179,20 +180,23 @@ cd /opt/mandai/web
 ls -l backups/
 ```
 
-Agende no cron do seu usuário (`crontab -e`), todo dia às 03:17:
+Rode o script à mão uma vez antes (ele cria `backups/`; o cron precisa da pasta para gravar o log). Agende no cron do seu usuário (`crontab -e`), todo dia às 03:17:
 
 ```sh
 17 3 * * * cd /opt/mandai/web && ./scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
 Cópia fora da VPS (obrigatória: backup no mesmo disco não protege contra perda da VPS). Exemplo com `rsync` para outro
-servidor, uma hora depois do backup:
+servidor, uma hora depois do backup, **sem** `--delete`:
 
 ```sh
-17 4 * * * rsync -a --delete-after /opt/mandai/web/backups/ usuario@outro-servidor:/backups/mandai/
+17 4 * * * rsync -a /opt/mandai/web/backups/ usuario@outro-servidor:/backups/mandai/
 ```
 
-Alternativas: `rclone` para um bucket (S3, Backblaze, Drive) ou `scp` agendado no seu computador. O arquivo de backup
+Não use `--delete`, `rclone sync` nem espelho que apague: se a VPS for comprometida ou o diretório local ficar vazio
+por engano, a cópia remota também seria apagada. Prefira `rclone copy`, ou um destino com versionamento/retenção
+(bucket com versionamento, snapshots). Apague cópias antigas no destino por uma regra de retenção própria dele.
+Alternativas: `rclone copy` para um bucket (S3, Backblaze, Drive) ou `scp` agendado no seu computador. **Nunca guarde o backup e a `MANDAI_SECRET` no mesmo destino**: juntos, quem os obtiver lê as senhas de e-mail. O arquivo de backup
 não contém a `MANDAI_SECRET`, mas contém as senhas de e-mail cifradas e o hash das senhas do painel: trate-o como
 sensível e, se for para a nuvem, use um destino privado (ou cifre antes, por exemplo com `age`).
 
@@ -206,6 +210,13 @@ Num ambiente de teste (o Codespaces serve, ou a própria VPS no primeiro dia, an
    `RESTAURAR`. Ele confere o arquivo, para o app, troca o banco (o atual fica no volume como
    `mandai.db.antes-da-restauracao-<data>`), sobe o app e testa o `/api/health`.
 4. Entre no painel e confirme que o usuário de teste sumiu e que as contas de e-mail abrem.
+
+Depois de validar, apague os `mandai.db.antes-da-restauracao-*` que ficaram no volume (têm dados antigos, inclusive
+senhas de e-mail cifradas): `docker compose run --rm --no-deps mandai sh -c 'rm -f /data/mandai.db.antes-da-restauracao-*'`
+(ou, se o contêiner estiver parado, `docker compose run --rm --no-deps --entrypoint sh mandai -c '...'`).
+Sobras de execuções interrompidas (`*.novo`, `*.parcial`, `.tmp-mandai-*`) são limpas pelo próprio script depois de 1 hora.
+A restauração também **encerra todas as sessões** (apaga a tabela `sessions`): todos entram de novo, mesmo que o backup
+tenha sido feito com sessões abertas ou depois de um vazamento.
 
 Se a restauração falhar na conferência do arquivo, o banco atual não é alterado e o app volta a subir.
 
@@ -239,8 +250,9 @@ erro e se está `healthy` (`docker compose ps`). Confira também o login e a abe
 
 Se a versão nova não sobe ou se comporta mal:
 
-1. Volte o código: `git checkout <versão anterior>` (ou carregue a imagem anterior, caminho B) e rode
-   `docker compose build && docker compose up -d`.
+1. Volte o código: `git checkout <versão anterior>` e rode `docker compose build && docker compose up -d` (caminho A).
+   No caminho B, o `build` está desligado pelo override: carregue a imagem anterior (`docker load`) e rode apenas
+   `docker compose up -d`; guarde a imagem da versão anterior antes de carregar a nova (`docker tag mandai-web:ci mandai-web:anterior`, e depois `docker tag mandai-web:anterior mandai-web:ci` para voltar).
 2. Se a versão nova já aplicou migrações e a anterior não abre o banco, restaure o backup feito antes da atualização:
    `./scripts/restore.sh backups/<arquivo anterior à atualização>`. Os dados recebidos depois do backup (contas
    cadastradas, configurações) se perdem; os e-mails em si ficam nos servidores de e-mail, não aqui.

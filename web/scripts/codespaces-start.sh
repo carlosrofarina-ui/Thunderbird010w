@@ -9,7 +9,8 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 env_file=".codespaces.env"
-data_dir="${MANDAI_DATA_DIR:-.codespaces-data}"
+# Pasta fixa de propósito (MANDAI_DATA_DIR do ambiente é ignorada): o --reset faz rm -rf nela.
+data_dir=".codespaces-data"
 
 if [ "${1:-}" = "--reset" ]; then
   rm -rf -- "$env_file" "$data_dir"
@@ -21,15 +22,20 @@ if [ ! -f "$env_file" ]; then
   umask 077
   secret="$(openssl rand -base64 48 | tr -d '\n')"
   admin_user="${MANDAI_ADMIN_USER:-admin}"
+  if ! [[ "$admin_user" =~ ^[A-Za-z0-9._-]{1,64}$ ]]; then
+    echo "MANDAI_ADMIN_USER só pode ter letras, números, ponto, hífen e sublinhado (até 64)." >&2
+    exit 1
+  fi
   admin_pass="${MANDAI_ADMIN_PASSWORD:-$(openssl rand -base64 18 | tr -d '/+=\n')}"
   if [ "${#admin_pass}" -lt 12 ]; then
     echo "A senha do administrador precisa ter pelo menos 12 caracteres." >&2
     exit 1
   fi
+  # %q escapa qualquer caractere, então o arquivo é seguro para ser lido com "."
   {
-    echo "MANDAI_SECRET=$secret"
-    echo "MANDAI_ADMIN_USER=$admin_user"
-    echo "MANDAI_ADMIN_PASSWORD=$admin_pass"
+    printf 'MANDAI_SECRET=%q\n' "$secret"
+    printf 'MANDAI_ADMIN_USER=%q\n' "$admin_user"
+    printf 'MANDAI_ADMIN_PASSWORD=%q\n' "$admin_pass"
   } > "$env_file"
   echo "================================================================"
   echo " Primeiro início: credenciais de teste criadas (mostradas só agora)"
@@ -37,6 +43,9 @@ if [ ! -f "$env_file" ]; then
   echo "   senha:   $admin_pass"
   echo " Ficam em web/$env_file (fora do git). Para zerar: ./scripts/codespaces-start.sh --reset"
   echo "================================================================"
+elif [ -n "${MANDAI_ADMIN_USER:-}${MANDAI_ADMIN_PASSWORD:-}" ]; then
+  echo "Aviso: MANDAI_ADMIN_USER/MANDAI_ADMIN_PASSWORD do ambiente foram IGNORADAS: já existe $env_file." >&2
+  echo "       Para trocar o administrador, rode --reset e inicie de novo." >&2
 fi
 
 set -a

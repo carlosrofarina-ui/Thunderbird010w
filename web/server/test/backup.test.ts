@@ -1,9 +1,12 @@
 import Database from "better-sqlite3";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { backupDatabase, restoreDatabase, verifyDatabaseFile } from "../src/cli/backup.js";
+import { backupDatabase, cleanOrphans, restoreDatabase, runCli, verifyDatabaseFile } from "../src/cli/backup.js";
 import { openDatabase } from "../src/db.js";
 
 let dir: string;
@@ -80,5 +83,106 @@ describe("backup e restauração do SQLite", () => {
 
   it("backup sem banco falha com mensagem clara", async () => {
     await expect(backupDatabase(join(dir, "vazio"), join(dir, "x.db"))).rejects.toThrow(/não encontrado/);
+  });
+
+  it("leva o -wal pendente do banco atual junto na cópia antiga (checkpoint)", async () => {
+    const data = join(dir, "data");
+    seed(data, "ana");
+    const file = join(dir, "b.db");
+    await backupDatabase(data, file);
+    // Banco "atual" com escrita só no -wal (conexão deixada aberta, como num app que caiu).
+    const live = openDatabase(data);
+    live.pragma("wal_autocheckpoint = 0");
+    live.prepare("INSERT INTO users (username, password_hash, is_admin, created_at) VALUES ('dora', 'h', 0, 9)").run();
+    const kept = (await restoreDatabase(data, file)) as string;
+    live.close();
+    const old = new Database(kept, { readonly: true });
+    expect((old.prepare("SELECT username FROM users ORDER BY id").all() as { username: string }[]).map((r) => r.username)).toEqual(["ana", "dora"]);
+    old.close();
+    expect(users(data)).toEqual(["ana"]);
+    expect(readdirSync(data).filter((n) => n.includes(".novo"))).toEqual([]);
+  });
+
+  it("restaurar apaga as sessões abertas", async () => {
+    const data = join(dir, "data");
+    seed(data, "ana");
+    const db = openDatabase(data);
+    db.prepare("INSERT INTO sessions (id_hash, user_id, csrf_token, created_at, expires_at) VALUES ('h1', 1, 'c', 1, 99999999999)").run();
+    db.close();
+    const file = join(dir, "b.db");
+    await backupDatabase(data, file);
+    await restoreDatabase(data, file);
+    const r = new Database(join(data, "mandai.db"), { readonly: true });
+    expect((r.prepare("SELECT count(*) AS n FROM sessions").get() as { n: number }).n).toBe(0);
+    r.close();
+  });
+
+  it("limpa sobras antigas (.novo, .parcial, .tmp-mandai-*) e preserva as recentes", () => {
+    const data = join(dir, "data");
+    mkdirSync(join(data, ".tmp-mandai-backup-x"), { recursive: true });
+    writeFileSync(join(data, "mandai.db.novo"), "x");
+    writeFileSync(join(data, "recente.parcial"), "x");
+    writeFileSync(join(data, "mandai.db"), "x");
+    const old = new Date(Date.now() - 2 * 3600_000);
+    utimesSync(join(data, ".tmp-mandai-backup-x"), old, old);
+    utimesSync(join(data, "mandai.db.novo"), old, old);
+    cleanOrphans(data);
+    expect(readdirSync(data).sort()).toEqual(["mandai.db", "recente.parcial"]);
+  });
+
+  it("CLI: backup para a saída padrão e restore pela entrada padrão, sem sobras", async () => {
+    const data = join(dir, "data");
+    seed(data, "ana");
+    const out = new PassThrough();
+    const chunks: Buffer[] = [];
+    out.on("data", (c: Buffer) => chunks.push(c));
+    expect(await runCli(["backup", "-"], data, undefined, out)).toBe(0);
+    const bytes = Buffer.concat(chunks);
+    expect(bytes.subarray(0, 15).toString()).toBe("SQLite format 3");
+    expect(readdirSync(data).filter((n) => n.startsWith(".tmp"))).toEqual([]);
+
+    const other = join(dir, "other");
+    mkdirSync(other);
+    const input = new PassThrough();
+    input.end(bytes);
+    expect(await runCli(["restore", "-"], other, input)).toBe(0);
+    expect(users(other)).toEqual(["ana"]);
+    expect(readdirSync(other).filter((n) => n.startsWith(".tmp") || n.endsWith(".novo"))).toEqual([]);
+    expect(await runCli(["x"], data)).toBe(2);
+  });
+});
+
+// backup.sh com um "docker" falso que executa o CLI de verdade (tsx) sobre um banco temporário.
+describe("scripts/backup.sh", () => {
+  const root = fileURLToPath(new URL("../..", import.meta.url));
+  it("cria a pasta, resolve caminho relativo, grava .db.gz conferido e aplica a retenção", () => {
+    const data = join(dir, "data");
+    seed(data, "ana");
+    const bin = join(dir, "bin");
+    mkdirSync(bin);
+    writeFileSync(
+      join(bin, "docker"),
+      `#!/usr/bin/env bash
+# docker compose exec -T mandai node dist/server/cli/backup.js backup -
+shift 6
+exec "${root}/node_modules/.bin/tsx" "${root}/server/src/cli/backup.ts" "$@"
+`,
+    );
+    chmodSync(join(bin, "docker"), 0o755);
+    const env = { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, MANDAI_DATA_DIR: data };
+    const work = join(dir, "work");
+    mkdirSync(work);
+    const velho = join(work, "dest", "mandai-20200101T000000Z.db.gz");
+    mkdirSync(join(work, "dest"));
+    writeFileSync(velho, "x");
+    const old = new Date(Date.now() - 30 * 86400_000);
+    utimesSync(velho, old, old);
+    const outp = execFileSync("bash", [join(root, "scripts/backup.sh"), "dest", "14"], { cwd: work, env, encoding: "utf8" });
+    expect(outp).toContain("backup ok");
+    const files = readdirSync(join(work, "dest"));
+    expect(files.length).toBe(1);
+    expect(existsSync(velho)).toBe(false);
+    expect(execFileSync("bash", ["-c", `gzip -dc "${join(work, "dest", files[0] as string)}" | head -c 15`], { encoding: "utf8" })).toBe("SQLite format 3");
+    // pasta padrão (web/backups) não existe no repositório limpo: não é testada para não sujar a árvore.
   });
 });

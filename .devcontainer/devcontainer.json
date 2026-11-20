@@ -5,8 +5,7 @@
   "portsAttributes": {
     "8080": {
       "label": "MandAI Web",
-      "onAutoForward": "openPreview",
-      "visibility": "private"
+      "onAutoForward": "openPreview"
     }
   },
   "postCreateCommand": "cd web && npm ci && npm run build",
