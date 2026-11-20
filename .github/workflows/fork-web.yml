@@ -91,8 +91,12 @@ jobs:
       - name: Unit and integration tests (GreenMail)
         run: npm test
 
-      - name: Dependency audit (produção)
+      - name: Dependency audit (produção, nível alto)
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Dependency audit (tudo, informativo)
+        run: npm audit --audit-level=high
+        continue-on-error: true
 
       - name: Build
         run: npm run build
@@ -119,6 +123,7 @@ jobs:
       - name: Docker smoke test
         run: |
           docker run -d --name mandai -p 18090:8080 \
+            --read-only --tmpfs /tmp:size=256m --security-opt no-new-privileges:true --cap-drop ALL \
             -e MANDAI_SECRET=ci-secret-ci-secret-ci-secret-ci-secret \
             -e MANDAI_ADMIN_USER=admin -e MANDAI_ADMIN_PASSWORD=senha-ci-123456 \
             mandai-web:ci

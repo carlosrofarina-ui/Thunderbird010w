@@ -1,4 +1,5 @@
 import { isIPv4, isIPv6 } from "node:net";
+import type { Db } from "./db.js";
 
 export interface RateLimitOptions {
   /** Erros dentro da janela que bloqueiam IP e IP+usuário. */
@@ -36,6 +37,8 @@ interface Entry {
 export interface AllowedAttempt {
   allowed: true;
   delayMs: number;
+  /** Esta tentativa levou o IP ou o par IP+usuário ao bloqueio (vale se ela errar; se acertar o bloqueio é desfeito). */
+  locked: boolean;
   /** Senha certa: devolve a reserva. */
   succeed: () => void;
   /** Sempre chamar ao terminar (certo ou errado), para liberar as vagas de concorrência. */
@@ -77,11 +80,55 @@ export class LoginRateLimiter {
   private readonly entries = new Map<string, Entry>();
   private readonly userInFlight = new Set<string>();
   private inFlight = 0;
+  /** Chaves mudadas desde o último `flush` (gravadas/removidas no SQLite). */
+  private readonly dirty = new Set<string>();
 
+  /**
+   * Com `db`, o estado (erros e bloqueios por IP, IP+usuário e usuário) é gravado na tabela `login_limits` e
+   * recarregado ao iniciar: reiniciar o servidor não zera bloqueios nem o atraso progressivo.
+   */
   constructor(
     private readonly options: RateLimitOptions = DEFAULT_RATE_LIMIT,
     private readonly now: () => number = Date.now,
-  ) {}
+    private readonly db?: Db,
+  ) {
+    if (db) this.load(db);
+  }
+
+  private load(db: Db): void {
+    const now = this.now();
+    const rows = db
+      .prepare("SELECT key, failures, first_at, locked_until FROM login_limits ORDER BY first_at")
+      .all() as { key: string; failures: number; first_at: number; locked_until: number }[];
+    for (const r of rows) {
+      const entry: Entry = { failures: r.failures, firstAt: r.first_at, lockedUntil: r.locked_until };
+      if (entry.lockedUntil <= now && now - entry.firstAt > this.options.windowMs) {
+        this.dirty.add(r.key); // expirada: some do banco também
+        continue;
+      }
+      this.entries.set(r.key, entry);
+    }
+    this.flush();
+  }
+
+  /** Grava no banco as chaves mudadas (síncrono; o SQLite local é rápido e isto roda uma vez por tentativa). */
+  private flush(): void {
+    if (!this.db || this.dirty.size === 0) return;
+    const upsert = this.db.prepare(
+      `INSERT INTO login_limits (key, failures, first_at, locked_until) VALUES (?, ?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET failures = excluded.failures, first_at = excluded.first_at,
+         locked_until = excluded.locked_until`,
+    );
+    const del = this.db.prepare("DELETE FROM login_limits WHERE key = ?");
+    this.db.transaction(() => {
+      for (const key of this.dirty) {
+        const entry = this.entries.get(key);
+        if (entry) upsert.run(key, entry.failures, entry.firstAt, entry.lockedUntil);
+        else del.run(key);
+      }
+    })();
+    this.dirty.clear();
+  }
 
   begin(ip: string, username: string): Attempt {
     const now = this.now();
@@ -105,9 +152,10 @@ export class LoginRateLimiter {
     if (!this.makeRoom(now)) return { allowed: false, retryAfterSeconds: Math.ceil(this.options.lockMs / 1000) };
 
     const ipReservation = this.addFailure(ipK, now, true, false);
-    this.addFailure(ipUserK, now, true, false);
+    const ipUserReservation = this.addFailure(ipUserK, now, true, false);
     this.addFailure(userK, now, false, true);
 
+    this.flush();
     this.inFlight++;
     if (throttled) this.userInFlight.add(userK);
 
@@ -116,12 +164,14 @@ export class LoginRateLimiter {
     return {
       allowed: true,
       delayMs,
+      locked: ipReservation.lockedNow || ipUserReservation.lockedNow,
       succeed: () => {
         if (succeeded) return;
         succeeded = true;
         // Senha certa: zera o usuário e o par IP+usuário; no IP, só devolve esta tentativa.
         this.entries.delete(ipUserK);
         this.entries.delete(userK);
+        this.dirty.add(ipUserK).add(userK).add(ipK);
         const { entry, lockedNow } = ipReservation;
         if (lockedNow) {
           entry.lockedUntil = 0;
@@ -129,6 +179,7 @@ export class LoginRateLimiter {
         } else {
           entry.failures = Math.max(0, entry.failures - 1);
         }
+        this.flush();
       },
       end: () => {
         if (ended) return;
@@ -147,6 +198,7 @@ export class LoginRateLimiter {
     const entry = this.entries.get(key);
     if (entry && entry.lockedUntil <= now && now - entry.firstAt > this.options.windowMs) {
       this.entries.delete(key);
+      this.dirty.add(key);
       return undefined;
     }
     return entry;
@@ -170,6 +222,7 @@ export class LoginRateLimiter {
       this.entries.delete(key); // reinsere no fim: o Map vira uma fila por uso recente
     }
     this.entries.set(key, entry);
+    this.dirty.add(key);
     entry.failures++;
     if (sliding) entry.firstAt = now;
     if (canLock && entry.failures >= this.options.maxFailures) {
@@ -191,8 +244,12 @@ export class LoginRateLimiter {
     for (const key of [...this.entries.keys()]) this.current(key, now);
     for (const [key, entry] of this.entries) {
       if (this.entries.size <= limit) break;
-      if (entry.lockedUntil <= now) this.entries.delete(key);
+      if (entry.lockedUntil <= now) {
+        this.entries.delete(key);
+        this.dirty.add(key);
+      }
     }
+    this.flush();
     return this.entries.size <= limit;
   }
 }

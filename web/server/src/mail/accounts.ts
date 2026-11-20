@@ -53,7 +53,7 @@ const SECURITY = new Set<Security>(["tls", "starttls", "none"]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LIMITS = { label: 100, email: 254, username: 256, password: 1024, host: 253 };
 
-const aad = (id: number) => `mail_account:${id}`;
+export const aad = (id: number) => `mail_account:${id}`;
 
 export class AccountStore {
   constructor(

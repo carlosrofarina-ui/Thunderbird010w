@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { ApiError, getSession, login, logout, type SessionInfo } from "./api";
 import { MailHome } from "./Mail";
+import { SecurityPanel } from "./Security";
 
 type State = { kind: "loading" } | { kind: "anon" } | { kind: "ready"; session: SessionInfo } | { kind: "error" };
 
@@ -85,6 +86,7 @@ function LoginPage({ onLogin }: { onLogin: (s: SessionInfo) => void }) {
 }
 
 function Home({ session, onLogout }: { session: SessionInfo; onLogout: () => void }) {
+  const [showSecurity, setShowSecurity] = useState(false);
   async function doLogout() {
     await logout().catch(() => undefined);
     onLogout();
@@ -98,11 +100,15 @@ function Home({ session, onLogout }: { session: SessionInfo; onLogout: () => voi
         </strong>
         <span className="spacer" />
         <span className="muted">{session.user.username}</span>
+        <button className="secondary" onClick={() => setShowSecurity(true)}>
+          Segurança
+        </button>
         <button className="secondary" onClick={doLogout}>
           Sair
         </button>
       </header>
       <MailHome />
+      {showSecurity && <SecurityPanel session={session} onClose={() => setShowSecurity(false)} onSignedOut={onLogout} />}
     </div>
   );
 }

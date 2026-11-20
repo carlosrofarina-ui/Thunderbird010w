@@ -47,6 +47,30 @@ const MIGRATIONS: string[] = [
      model TEXT NOT NULL,
      updated_at INTEGER NOT NULL
    );`,
+  // W7: segurança. Tabelas novas (as existentes não mudam): lockout de login que sobrevive a reinício,
+  // metadados das sessões (último uso, IP, navegador) e trilha de auditoria sem segredos.
+  `CREATE TABLE login_limits (
+     key TEXT PRIMARY KEY,
+     failures INTEGER NOT NULL,
+     first_at INTEGER NOT NULL,
+     locked_until INTEGER NOT NULL
+   );
+   CREATE TABLE session_meta (
+     id_hash TEXT PRIMARY KEY REFERENCES sessions(id_hash) ON DELETE CASCADE,
+     last_seen INTEGER NOT NULL,
+     ip TEXT NOT NULL,
+     user_agent TEXT NOT NULL
+   );
+   CREATE TABLE audit_log (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     ts INTEGER NOT NULL,
+     event TEXT NOT NULL,
+     user_id INTEGER,
+     username TEXT,
+     ip TEXT,
+     detail TEXT
+   );
+   CREATE INDEX audit_log_ts ON audit_log(ts);`,
 ];
 
 export function openDatabase(dataDir: string | ":memory:"): Db {

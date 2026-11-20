@@ -7,7 +7,7 @@ describe("SecretBox", () => {
   it("criptografa e descriptografa, inclusive acentos", () => {
     const box = new SecretBox(SECRET);
     const payload = box.encrypt("senha-ção-ü 🔐");
-    expect(payload.startsWith("v1:")).toBe(true);
+    expect(payload.startsWith("v2:k1:")).toBe(true);
     expect(payload).not.toContain("senha");
     expect(box.decrypt(payload)).toBe("senha-ção-ü 🔐");
   });
@@ -41,6 +41,16 @@ describe("SecretBox", () => {
   it("rejeita formato inválido", () => {
     const box = new SecretBox(SECRET);
     expect(() => box.decrypt("lixo")).toThrow("Formato");
+    expect(() => box.decrypt("v3:a:b:c")).toThrow("Formato");
     expect(() => box.decrypt("v2:a:b:c")).toThrow("Formato");
   });
+
+  it("grava o id da chave e recusa outro id", () => {
+    const payload = new SecretBox(SECRET, "k7").encrypt("abc");
+    expect(payload.startsWith("v2:k7:")).toBe(true);
+    expect(new SecretBox(SECRET, "k7").decrypt(payload)).toBe("abc");
+    expect(() => new SecretBox(SECRET, "k8").decrypt(payload)).toThrow("outra chave");
+    expect(() => new SecretBox(SECRET, "k 8")).toThrow();
+  });
+
 });

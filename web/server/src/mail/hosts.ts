@@ -24,6 +24,7 @@ for (const [net, bits] of [
   ["172.16.0.0", 12],
   ["192.0.0.0", 24],
   ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
   ["192.168.0.0", 16],
   ["198.18.0.0", 15],
   ["198.51.100.0", 24],
@@ -114,5 +115,7 @@ export async function resolveMailHost(host: string, allowPrivate: boolean, resol
 const HOSTNAME_RE = /^(?=.{1,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/i;
 
 export function isValidHostSyntax(host: string): boolean {
+  // "%" é escopo de interface IPv6 (fe80::1%eth0): nunca é um destino público válido.
+  if (host.includes("%")) return false;
   return isIP(host) !== 0 || HOSTNAME_RE.test(host);
 }

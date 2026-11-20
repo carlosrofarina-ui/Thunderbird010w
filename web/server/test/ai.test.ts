@@ -70,7 +70,7 @@ describe("configuração da IA (API)", () => {
     // No banco não há a chave em texto claro.
     const row = db.prepare("SELECT * FROM ai_settings").get() as { api_key_enc: string };
     expect(JSON.stringify(row)).not.toContain("segredo");
-    expect(row.api_key_enc.startsWith("v1:")).toBe(true);
+    expect(row.api_key_enc.startsWith("v2:k1:")).toBe(true);
   });
 
   it("trocar só o modelo mantém a chave; chave nova troca; apagar remove", async () => {

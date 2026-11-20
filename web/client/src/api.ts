@@ -61,6 +61,49 @@ export async function logout(): Promise<void> {
   csrfToken = "";
 }
 
+// ---- Segurança (W7): sessões, senha, usuários e auditoria ----
+
+export interface SessionItem {
+  id: string;
+  createdAt: number;
+  lastSeen: number;
+  ip: string;
+  userAgent: string;
+  current: boolean;
+}
+
+export interface UserItem {
+  id: number;
+  username: string;
+  isAdmin: boolean;
+  createdAt: number;
+}
+
+export interface AuditItem {
+  id: number;
+  ts: number;
+  event: string;
+  username: string | null;
+  ip: string | null;
+  detail: string | null;
+}
+
+export const listSessions = () => request<{ sessions: SessionItem[] }>("GET", "/api/sessions");
+export const revokeSession = (id: string) => request("DELETE", `/api/sessions/${encodeURIComponent(id)}`);
+export async function revokeAllSessions(): Promise<void> {
+  await request("POST", "/api/sessions/revoke-all");
+  csrfToken = "";
+}
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const r = await request<{ csrfToken: string }>("POST", "/api/password", { currentPassword, newPassword });
+  csrfToken = r.csrfToken;
+}
+export const listUsers = () => request<{ users: UserItem[] }>("GET", "/api/users");
+export const createUser = (username: string, password: string, isAdmin: boolean) =>
+  request("POST", "/api/users", { username, password, isAdmin });
+export const removeUser = (id: number) => request("DELETE", `/api/users/${id}`);
+export const listAudit = () => request<{ entries: AuditItem[] }>("GET", "/api/audit?limit=100");
+
 // ---- Contas e e-mails (W3) ----
 
 export type Security = "tls" | "starttls" | "none";
