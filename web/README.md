@@ -2,8 +2,11 @@
 
 Cliente de e-mail web com IA do MandAI. Plano completo em [`docs/fork/plano-web.md`](../docs/fork/plano-web.md).
 
-Estado atual (W6): login do painel, contas IMAP/SMTP, leitura, escrita e IA (OpenRouter: resumo, resposta sugerida,
-"o que fazer?" e o AssistAI dos não lidos). Revisão de segurança final e deploy chegam em W7 e W8.
+Estado atual (W8): login do painel, contas IMAP/SMTP, leitura, escrita, IA (OpenRouter: resumo, resposta sugerida,
+"o que fazer?" e o AssistAI dos não lidos), revisão de segurança (W7), Codespaces para teste e guia de migração para a
+VPS (W8, [`docs/fork/web-vps.md`](../docs/fork/web-vps.md)).
+
+[![Abrir no Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/carlosrofarina-ui/Thunderbird010w?quickstart=1)
 
 ## Estrutura
 
@@ -13,6 +16,7 @@ Estado atual (W6): login do painel, contas IMAP/SMTP, leitura, escrita e IA (Ope
 | `server/test/`                     | Testes do servidor (vitest).                                                |
 | `client/`                          | Tela em React + Vite. O build vai para `dist/client` e é servido pelo Fastify. |
 | `e2e/`                             | Testes de tela (Playwright) que também tiram os prints do CI. `e2e/server.ts` é o servidor de teste, com uma OpenRouter falsa. |
+| `scripts/`                         | `codespaces-start.sh` (teste no Codespaces), `backup.sh` e `restore.sh` (VPS). O CLI de banco é `server/src/cli/backup.ts`. |
 | `Dockerfile`, `docker-compose.yml` | Imagem de produção e o conjunto para a VPS (com Caddy e HTTPS automático).  |
 
 ## Variáveis de ambiente
@@ -61,14 +65,60 @@ Desenvolvimento com recarga automática: `npm run dev:server` (com as mesmas var
 
 Verificações: `npm run typecheck`, `npm run lint`, `npm test`, `npx playwright test`.
 
+## Testar no Codespaces (com contas de e-mail reais)
+
+Para testar sem VPS e sem instalar nada no computador. O Codespaces é um ambiente de **teste**: descartável, sem HTTPS
+próprio (o GitHub encaminha a porta por HTTPS) e com credenciais geradas na hora.
+
+1. Clique em **Abrir no Codespaces** (botão acima) e aguarde. O primeiro build roda `npm ci && npm run build`
+   sozinho (alguns minutos).
+2. No terminal do Codespaces: `cd web && ./scripts/codespaces-start.sh`.
+3. Na primeira execução o script gera uma `MANDAI_SECRET` e uma senha de administrador aleatórias, grava em
+   `web/.codespaces.env` (fora do git) e **mostra a senha uma vez**. Anote-a.
+4. Abra a porta 8080 na aba **Portas** (no Codespaces a porta já nasce **Privada**, só você acessa: confira a coluna Visibilidade) e entre com o usuário
+   `admin` e a senha mostrada.
+5. Cadastre a conta de e-mail:
+   - Gmail: ative a verificação em duas etapas, crie uma **senha de app** em
+     https://myaccount.google.com/apppasswords e use `imap.gmail.com` (993, SSL/TLS) e `smtp.gmail.com`
+     (465 SSL/TLS ou 587 STARTTLS).
+   - Outlook/Hotmail: crie uma senha de app na conta Microsoft (segurança, verificação em duas etapas) e use
+     `outlook.office365.com` (993) e `smtp-mail.outlook.com` (587 STARTTLS). Contas corporativas do Microsoft 365 podem
+     ter o IMAP/SMTP básico desativado pelo administrador do tenant.
+   - Outros provedores: senha normal ou senha de app, conforme o provedor.
+6. Em **Configurar IA**, cole uma chave da OpenRouter (de preferência com limite de gasto baixo) e teste Resumir,
+   Sugerir resposta, O que fazer? e AssistAI.
+7. Anote o que não funcionar (sem senhas nem conteúdo de e-mails) para virar correção.
+
+O que **não** fazer:
+
+- Não cole senhas, senhas de app, chaves da OpenRouter, `MANDAI_SECRET` nem o conteúdo de `.codespaces.env` em issues,
+  PRs, comentários ou prints. Se precisar mostrar um erro, apague dados pessoais antes.
+- Não mude a visibilidade da porta para **Pública** e não compartilhe o link da porta.
+- Não ative `MANDAI_ALLOW_PRIVATE_MAIL_HOSTS` nem `MANDAI_ALLOW_INSECURE_MAIL` (o script os mantém desligados).
+- Não use a mesma senha de app depois do teste: **revogue** as senhas de app e a chave da OpenRouter criadas só para
+  testar.
+- Não deixe o Codespaces ligado: ele consome as horas grátis e mantém suas credenciais ativas.
+
+Ao terminar:
+
+1. Pare o servidor (`Ctrl+C`) e apague os dados de teste: `cd web && ./scripts/codespaces-start.sh --reset`.
+2. Revogue as senhas de app (Google/Microsoft) e a chave da OpenRouter usadas.
+3. Pare o Codespaces (menu do Codespaces > **Stop current codespace**) e, se não for reutilizar, apague-o em
+   https://github.com/codespaces. Ele também para sozinho depois de um tempo sem uso (configurável nas
+   configurações do GitHub).
+
 ## Subir na VPS
+
+Guia completo, com DNS, firewall, Docker, HTTPS, backup, atualização e reversão:
+[`docs/fork/web-vps.md`](../docs/fork/web-vps.md). Resumo:
 
 1. Instale Docker na VPS e aponte o domínio para o IP dela.
 2. Copie a pasta `web/`, crie `.env` a partir de `.env.example` e preencha.
 3. `docker compose up -d --build`.
 4. Abra `https://<seu domínio>` e entre com o administrador.
 
-O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do container **e** guardar o `MANDAI_SECRET`.
+O banco fica no volume `mandai-data`. Backup: `./scripts/backup.sh` (cópia consistente com o app ligado, em
+`backups/`) e `./scripts/restore.sh <arquivo>`. Guarde também o `MANDAI_SECRET`, fora da VPS.
 
 ## Segurança já implementada
 

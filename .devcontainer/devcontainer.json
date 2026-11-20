@@ -1,0 +1,24 @@
+{
+  "name": "MandAI Web (teste)",
+  "image": "mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "MandAI Web",
+      "onAutoForward": "openPreview"
+    }
+  },
+  "postCreateCommand": "cd web && npm ci && npm run build",
+  "postStartCommand": "echo 'Para iniciar: cd web && ./scripts/codespaces-start.sh'",
+  "containerEnv": {
+    "MANDAI_COOKIE_SECURE": "false"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": ["dbaeumer.vscode-eslint"]
+    }
+  },
+  "hostRequirements": {
+    "cpus": 2
+  }
+}
