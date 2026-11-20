@@ -18,7 +18,7 @@ services:
     # Escrita só em /data (volume) e em /tmp (memória: anexos em envio, apagados ao reiniciar).
     read_only: true
     tmpfs:
-      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+      - /tmp:size=256m,mode=1777,noexec,nosuid,nodev
     security_opt:
       - no-new-privileges:true
     cap_drop:

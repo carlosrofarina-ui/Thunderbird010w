@@ -37,6 +37,8 @@ export interface AuditInput {
 
 export const AUDIT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 export const MAX_AUDIT_PAGE = 200;
+/** Teto de linhas: acima disso as mais antigas são apagadas (mesmo dentro dos 90 dias). */
+export const MAX_AUDIT_ROWS = 200_000;
 
 const clip = (v: string | null | undefined, max: number): string | null =>
   v === null || v === undefined ? null : v.replace(/[\r\n\0]/g, " ").slice(0, max);
@@ -54,12 +56,29 @@ export class AuditLog {
   record(event: AuditEvent, input: AuditInput = {}): void {
     const userId = input.userId ?? null;
     const ip = clip(input.ip, 64);
+    const ts = this.now();
+    // Muitas falhas de login do mesmo IP/usuário no mesmo minuto viram uma linha só, com a contagem.
+    if (event === "login_fail") {
+      const minute = ts - (ts % 60_000);
+      const row = this.db
+        .prepare("SELECT id, detail FROM audit_log WHERE event = 'login_fail' AND ts >= ? AND ip IS ? AND user_id IS ? LIMIT 1")
+        .get(minute, ip, userId) as { id: number; detail: string | null } | undefined;
+      if (row) {
+        const n = Number(/^(\d+) tentativas$/.exec(row.detail ?? "")?.[1] ?? 1) + 1;
+        this.db.prepare("UPDATE audit_log SET detail = ?, ts = ? WHERE id = ?").run(`${n} tentativas`, ts, row.id);
+        this.log?.(event, { userId, ip });
+        return;
+      }
+    }
     this.db
       .prepare("INSERT INTO audit_log (ts, event, user_id, username, ip, detail) VALUES (?, ?, ?, ?, ?, ?)")
-      .run(this.now(), event, userId, clip(input.username, 64), ip, clip(input.detail, 200));
+      .run(ts, event, userId, clip(input.username, 64), ip, clip(input.detail, 200));
     // O log vai para o stdout do contêiner: só evento, id do usuário e IP (nada de nomes, e-mails ou segredos).
     this.log?.(event, { userId, ip });
+    if (++this.writes % 1000 === 0) this.trim();
   }
+
+  private writes = 0;
 
   list(limit = 100, before?: number): AuditEntry[] {
     const size = Math.min(Math.max(1, Math.floor(limit)), MAX_AUDIT_PAGE);
@@ -89,6 +108,14 @@ export class AuditLog {
   }
 
   purgeOld(): number {
-    return this.db.prepare("DELETE FROM audit_log WHERE ts < ?").run(this.now() - AUDIT_RETENTION_MS).changes;
+    const old = this.db.prepare("DELETE FROM audit_log WHERE ts < ?").run(this.now() - AUDIT_RETENTION_MS).changes;
+    return old + this.trim();
+  }
+
+  /** Mantém no máximo MAX_AUDIT_ROWS linhas (apaga as mais antigas). */
+  trim(max = MAX_AUDIT_ROWS): number {
+    return this.db
+      .prepare("DELETE FROM audit_log WHERE id <= (SELECT MAX(id) FROM audit_log) - ?")
+      .run(max).changes;
   }
 }

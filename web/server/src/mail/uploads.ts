@@ -16,6 +16,8 @@ import { safeFilename } from "./read.js";
 
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 export const MAX_UPLOADS_PER_USER = 20;
+/** Teto global de anexos temporários (todos os usuários): cabe com folga no tmpfs de 256 MB do compose. */
+export const MAX_UPLOAD_TOTAL_BYTES = 200 * 1024 * 1024;
 export const UPLOAD_TTL_MS = 2 * 60 * 60 * 1000;
 
 export interface UploadInfo {
@@ -57,7 +59,17 @@ export class UploadStore {
 
   constructor(
     private readonly now: () => number = Date.now,
-    private readonly limits = { maxBytesPerUser: MAX_UPLOAD_BYTES, maxFilesPerUser: MAX_UPLOADS_PER_USER, ttlMs: UPLOAD_TTL_MS },
+    private readonly limits: {
+      maxBytesPerUser: number;
+      maxFilesPerUser: number;
+      ttlMs: number;
+      maxTotalBytes?: number;
+    } = {
+      maxBytesPerUser: MAX_UPLOAD_BYTES,
+      maxFilesPerUser: MAX_UPLOADS_PER_USER,
+      ttlMs: UPLOAD_TTL_MS,
+      maxTotalBytes: MAX_UPLOAD_TOTAL_BYTES,
+    },
   ) {
     removeStaleUploadDirs(this.limits.ttlMs);
     this.dir = mkdtempSync(join(tmpdir(), "mandai-anexos-"));
@@ -88,6 +100,10 @@ export class UploadStore {
     const used = mine.reduce((sum, e) => sum + e.size, 0);
     if (used + declaredSize > this.limits.maxBytesPerUser) {
       throw new UploadError("anexos_grandes", "Os anexos passam de 20 MB no total.", 413);
+    }
+    const total = [...this.entries.values()].reduce((sum, e) => sum + e.size, 0);
+    if (total + declaredSize > (this.limits.maxTotalBytes ?? MAX_UPLOAD_TOTAL_BYTES)) {
+      throw new UploadError("servidor_cheio", "O servidor está com muitos anexos pendentes. Tente de novo em alguns minutos.", 429);
     }
     const id = randomBytes(16).toString("hex");
     const path = join(this.dir, id);

@@ -18,6 +18,8 @@ export function rotateSecrets(db: Db, oldBox: SecretBox, newBox: SecretBox, dryR
   const result: RotationResult = { mailAccounts: 0, aiKeys: 0 };
   class DryRun extends Error {}
   try {
+    // EXCLUSIVE + busy_timeout 0: se o servidor (ou outro processo) estiver usando o banco, aborta na hora.
+    db.pragma("busy_timeout = 0");
     db.transaction(() => {
       const mail = db.prepare("SELECT id, password_enc FROM mail_accounts").all() as { id: number; password_enc: string }[];
       const updMail = db.prepare("UPDATE mail_accounts SET password_enc = ? WHERE id = ?");
@@ -38,7 +40,7 @@ export function rotateSecrets(db: Db, oldBox: SecretBox, newBox: SecretBox, dryR
         result.aiKeys++;
       }
       if (dryRun) throw new DryRun();
-    })();
+    }).exclusive();
   } catch (err) {
     if (!(err instanceof DryRun)) throw err;
   }
@@ -80,7 +82,12 @@ function main(): void {
     if (!dryRun) console.log(`Agora use MANDAI_SECRET=<chave nova> e MANDAI_SECRET_ID=${newId} no .env.`);
   } catch (err) {
     // Sem detalhes do dado: só o motivo geral.
-    console.error(`Falhou e nada foi alterado: ${err instanceof Error ? err.message : "erro desconhecido"}`);
+    const busy = err instanceof Error && /SQLITE_BUSY|locked/i.test(`${(err as { code?: string }).code} ${err.message}`);
+    console.error(
+      busy
+        ? "Falhou e nada foi alterado: o banco está em uso. Pare o servidor (docker compose stop mandai) e tente de novo."
+        : `Falhou e nada foi alterado: ${err instanceof Error ? err.message : "erro desconhecido"}`,
+    );
     process.exitCode = 1;
   } finally {
     db.close();

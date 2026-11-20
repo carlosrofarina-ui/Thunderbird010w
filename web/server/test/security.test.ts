@@ -4,14 +4,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildApp, CSRF_HEADER, SESSION_COOKIE } from "../src/app.js";
-import { AUDIT_RETENTION_MS, AuditLog } from "../src/audit.js";
+import { AUDIT_RETENTION_MS, AuditLog, MAX_AUDIT_ROWS } from "../src/audit.js";
 import { AuthService, passwordProblem, safeEqual } from "../src/auth.js";
 import { loadConfig, type Config } from "../src/config.js";
-import { SecretBox } from "../src/crypto.js";
+import { foreignKeyIds, SecretBox } from "../src/crypto.js";
+import { createCipheriv, hkdfSync, randomBytes } from "node:crypto";
+import { Readable } from "node:stream";
 import { rotateSecrets } from "../src/cli/rotateSecret.js";
 import { openDatabase, type Db } from "../src/db.js";
 import { isPrivateAddress, isValidHostSyntax, resolveMailHost, HostNotAllowedError } from "../src/mail/hosts.js";
-import { removeStaleUploadDirs } from "../src/mail/uploads.js";
+import { removeStaleUploadDirs, UploadStore } from "../src/mail/uploads.js";
 import { DEFAULT_RATE_LIMIT, LoginRateLimiter } from "../src/rateLimit.js";
 
 const PASSWORD = "senha-forte-123";
@@ -267,6 +269,14 @@ describe("segurança da API", () => {
       expect(res.statusCode).toBe(429);
     });
 
+    it("errar a senha atual não gera atraso no login do mesmo usuário (chave própria pw:)", async () => {
+      const a = await login();
+      await call(a, "POST", "/api/password", { currentPassword: "errada-errada-1", newPassword: NEW_PASSWORD });
+      const keys = (db.prepare("SELECT key FROM login_limits").all() as { key: string }[]).map((r) => r.key);
+      expect(keys).toContain("user:pw:admin");
+      expect(keys).not.toContain("user:admin");
+    });
+
     it("regras de senha", () => {
       expect(passwordProblem("curta", "admin")).toMatch(/12/);
       expect(passwordProblem("aaaaaaaaaaaaaaaa", "admin")).toMatch(/simples/);
@@ -357,6 +367,26 @@ describe("segurança da API", () => {
       expect(dump).not.toContain("senha-do-email-xyz");
       expect(dump).not.toContain("chave-muito-secreta");
       expect(dump).not.toContain("a@exemplo.com.br");
+    });
+
+    it("agrega login_fail do mesmo IP e usuário no mesmo minuto", () => {
+      const log = new AuditLog(db, () => clock);
+      clock = 60_000 * 1000;
+      for (let i = 0; i < 5; i++) log.record("login_fail", { userId: 1, username: "admin", ip: "1.2.3.4" });
+      log.record("login_fail", { userId: 1, username: "admin", ip: "5.6.7.8" });
+      expect(log.list()).toHaveLength(2);
+      expect(log.list().find((e) => e.ip === "1.2.3.4")?.detail).toBe("5 tentativas");
+      clock += 61_000;
+      log.record("login_fail", { userId: 1, username: "admin", ip: "1.2.3.4" });
+      expect(log.list()).toHaveLength(3);
+    });
+
+    it("teto de linhas: apaga as mais antigas acima do limite", () => {
+      const log = new AuditLog(db, () => clock);
+      for (let i = 0; i < 12; i++) log.record("login_ok", { detail: `n${i}` });
+      expect(log.trim(5)).toBe(7);
+      expect(log.list().map((e) => e.detail)).toEqual(["n11", "n10", "n9", "n8", "n7"]);
+      expect(MAX_AUDIT_ROWS).toBe(200_000);
     });
 
     it("retenção de 90 dias", () => {
@@ -457,6 +487,68 @@ describe("segurança da API", () => {
       }
     });
 
+    // Toda rota registrada precisa estar classificada aqui: rota nova sem classificação quebra o teste.
+    const ROUTES: Record<string, "publico" | "sessao" | "admin"> = {
+      "GET /api/health": "publico",
+      "POST /api/login": "publico",
+      "GET /api/session": "sessao",
+      "POST /api/logout": "sessao",
+      "GET /api/sessions": "sessao",
+      "DELETE /api/sessions/:id": "sessao",
+      "POST /api/sessions/revoke-all": "sessao",
+      "POST /api/password": "sessao",
+      "GET /api/users": "admin",
+      "POST /api/users": "admin",
+      "DELETE /api/users/:id": "admin",
+      "GET /api/audit": "admin",
+      "GET /api/accounts": "sessao",
+      "POST /api/accounts": "sessao",
+      "PUT /api/accounts/:id": "sessao",
+      "DELETE /api/accounts/:id": "sessao",
+      "POST /api/accounts/test": "sessao",
+      "GET /api/accounts/:id/compose": "sessao",
+      "GET /api/accounts/:id/folders": "sessao",
+      "GET /api/accounts/:id/messages": "sessao",
+      "GET /api/accounts/:id/messages/:uid": "sessao",
+      "GET /api/accounts/:id/messages/:uid/attachments/:part": "sessao",
+      "GET /api/accounts/:id/messages/:uid/body": "sessao",
+      "POST /api/accounts/:id/messages/:uid/delete": "sessao",
+      "POST /api/accounts/:id/messages/:uid/flags": "sessao",
+      "POST /api/accounts/:id/messages/:uid/ai/actions": "sessao",
+      "POST /api/accounts/:id/messages/:uid/ai/reply": "sessao",
+      "POST /api/accounts/:id/messages/:uid/ai/summary": "sessao",
+      "POST /api/accounts/:id/ai/digest": "sessao",
+      "POST /api/accounts/:id/drafts": "sessao",
+      "POST /api/accounts/:id/send": "sessao",
+      "GET /api/ai/settings": "sessao",
+      "PUT /api/ai/settings": "sessao",
+      "DELETE /api/ai/settings": "sessao",
+      "GET /api/mail/config": "sessao",
+      "GET /api/mail/presets": "sessao",
+      "POST /api/uploads": "sessao",
+      "DELETE /api/uploads/:upload": "sessao",
+    };
+
+    it("toda rota registrada está classificada (nova rota sem classificação falha)", () => {
+      const registered = new Set(
+        app.registeredRoutes.filter((r) => r.url.startsWith("/api/") && !["HEAD", "OPTIONS"].includes(r.method)).map((r) => `${r.method} ${r.url}`),
+      );
+      expect([...registered].sort()).toEqual(Object.keys(ROUTES).sort());
+    });
+
+    it("usuário comum recebe 403 em todas as rotas só de admin (e admin passa da checagem)", async () => {
+      await auth.createUser("joana", "uma-senha-longa-9", false);
+      const joana = await login("joana", "uma-senha-longa-9", "10.0.0.8");
+      const admins = Object.entries(ROUTES).filter(([, v]) => v === "admin");
+      expect(admins.length).toBeGreaterThanOrEqual(4);
+      for (const [key] of admins) {
+        const [method, url] = key.split(" ");
+        const res = await call(joana, method as "GET", fill(url), method === "POST" ? {} : undefined);
+        expect(res.statusCode, key).toBe(403);
+        expect(res.json().error).toBe("somente_admin");
+      }
+    });
+
     it("o login recusa tipos errados no corpo (objetos/listas = 400)", async () => {
       const res = await app.inject({ method: "POST", url: "/api/login", payload: { username: { $ne: "x" }, password: ["a"] } });
       expect(res.statusCode).toBe(400);
@@ -553,5 +645,65 @@ describe("SSRF e temporários", () => {
     expect(existsSync(old)).toBe(false);
     expect(existsSync(recent)).toBe(true);
     expect(existsSync(other)).toBe(true);
+  });
+});
+
+describe("chave mestra: AAD, id divergente e banco em uso", () => {
+  it("o id da chave entra no AAD (v2) e o v1 legado continua legível", () => {
+    const box = new SecretBox("x".repeat(40), "k1");
+    const payload = box.encrypt("abc", "ctx");
+    const parts = payload.split(":");
+    // trocar o id no texto cifrado e abrir com a caixa do outro id não autentica
+    const other = new SecretBox("x".repeat(40), "k2");
+    expect(() => other.decrypt(["v2", "k2", ...parts.slice(2)].join(":"), "ctx")).toThrow();
+    // v1 de verdade (AAD sem id), gerado com a mesma derivação da versão anterior
+    const key = Buffer.from(hkdfSync("sha256", "x".repeat(40), "mandai-web", "secret-box-v1", 32));
+    const iv = randomBytes(12);
+    const c = createCipheriv("aes-256-gcm", key, iv, { authTagLength: 16 });
+    c.setAAD(Buffer.from("ctx"));
+    const data = Buffer.concat([c.update("antigo", "utf8"), c.final()]);
+    const v1 = ["v1", iv.toString("base64"), c.getAuthTag().toString("base64"), data.toString("base64")].join(":");
+    expect(box.decrypt(v1, "ctx")).toBe("antigo");
+  });
+
+  it("detecta segredos cifrados com id diferente do MANDAI_SECRET_ID", () => {
+    const a = new SecretBox("x".repeat(40), "k1").encrypt("a");
+    const b = new SecretBox("y".repeat(40), "k2").encrypt("b");
+    expect(foreignKeyIds([a], "k1")).toEqual([]);
+    expect(foreignKeyIds([a, b], "k1")).toEqual(["k2"]);
+    expect(foreignKeyIds(["v1:a:b:c"], "k9")).toEqual([]);
+  });
+
+  it("a rotação aborta, sem alterar nada, se o banco estiver em uso por outro processo", () => {
+    const dir = mkdtempSync(join(tmpdir(), "mandai-rot-"));
+    const db = openDatabase(dir);
+    const other = openDatabase(dir);
+    other.exec("BEGIN IMMEDIATE");
+    expect(() => rotateSecrets(db, new SecretBox("o".repeat(40), "k1"), new SecretBox("n".repeat(40), "k2"))).toThrow(
+      /locked|BUSY/i,
+    );
+    other.exec("ROLLBACK");
+    expect(rotateSecrets(db, new SecretBox("o".repeat(40), "k1"), new SecretBox("n".repeat(40), "k2"))).toEqual({
+      mailAccounts: 0,
+      aiKeys: 0,
+    });
+    db.close();
+    other.close();
+  });
+});
+
+describe("teto global de anexos temporários", () => {
+  it("recusa com 429 quando o total de todos os usuários passa do teto", async () => {
+    const store = new UploadStore(Date.now, { maxBytesPerUser: 10, maxFilesPerUser: 5, ttlMs: 60_000, maxTotalBytes: 12 });
+    try {
+      await store.addStream(1, "a", "text/plain", 8, Readable.from([Buffer.from("12345678")]));
+      await expect(store.addStream(2, "b", "text/plain", 8, Readable.from([Buffer.from("12345678")]))).rejects.toMatchObject({
+        code: "servidor_cheio",
+        status: 429,
+      });
+      await store.addStream(2, "c", "text/plain", 4, Readable.from([Buffer.from("1234")]));
+    } finally {
+      store.close();
+    }
   });
 });

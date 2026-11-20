@@ -53,10 +53,4 @@ describe("SecretBox", () => {
     expect(() => new SecretBox(SECRET, "k 8")).toThrow();
   });
 
-  it("ainda lê o formato antigo v1 (sem id)", () => {
-    // v1 gerado pela versão anterior: mesma derivação de chave, sem o campo do id.
-    const box = new SecretBox(SECRET);
-    const [, , iv, tag, data] = box.encrypt("antigo", "x").split(":");
-    expect(box.decrypt(["v1", iv, tag, data].join(":"), "x")).toBe("antigo");
-  });
 });

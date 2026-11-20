@@ -308,7 +308,8 @@ export async function buildApp(deps: AppDeps): Promise<FastifyInstance> {
       if (safeEqual(currentPassword, newPassword)) {
         return reply.code(400).send({ error: "senha_fraca", message: "A nova senha precisa ser diferente da atual." });
       }
-      const attempt = limiter.begin(req.ip, user.username.toLowerCase());
+      // Chave própria (pw:<usuário>): errar a senha atual aqui não gera atraso no login do mesmo usuário.
+      const attempt = limiter.begin(req.ip, `pw:${user.username.toLowerCase()}`);
       if (!attempt.allowed) {
         reply.header("Retry-After", String(attempt.retryAfterSeconds));
         return reply.code(429).send({ error: "muitas_tentativas", retryAfter: attempt.retryAfterSeconds });
