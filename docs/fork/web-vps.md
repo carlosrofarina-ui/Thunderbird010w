@@ -14,7 +14,7 @@ Siga o roteiro e anote o que divergir.
 - [ ] Você tem um domínio ou subdomínio (ex.: `mail.suaempresa.com.br`) e acesso ao painel de DNS dele.
 - [ ] As portas 80 e 443 da VPS estão livres (nenhum Apache, Nginx ou outro serviço usando).
 - [ ] O provedor da VPS não bloqueia a saída nas portas 993 (IMAP) e 465/587 (SMTP). Alguns bloqueiam a 25, e o
-      MandAI Web não depende dela.
+  MandAI Web não depende dela.
 - [ ] Um gerenciador de senhas para guardar `MANDAI_SECRET` e a senha do administrador **fora da VPS**.
 - [ ] Um lugar fora da VPS para os backups (outro servidor, bucket, ou o seu computador).
 - [ ] Os testes no Codespaces (README de `web/`) passaram com pelo menos uma conta real.
@@ -285,11 +285,15 @@ mestra". Faça um backup antes e guarde a chave nova fora da VPS.
 
   Depois: `sudo systemctl restart docker` e `docker compose up -d --force-recreate`. O app não registra pedidos, só
   eventos de segurança e erros internos.
+
 - **Disco**: `df -h` e `docker system df` de vez em quando; `docker image prune -f` depois das atualizações.
+
 - **Atualizações do sistema**: `sudo apt install -y unattended-upgrades` e `sudo dpkg-reconfigure -plow unattended-upgrades`.
+
 - **fail2ban (opcional)**: protege o SSH contra tentativas em massa. `sudo apt install -y fail2ban` já ativa a proteção
   do `sshd` com o padrão da distribuição. O login do MandAI Web já tem o próprio limite de tentativas e atraso, então
   não é preciso fail2ban para ele.
+
 - **SSH**: desative login por senha (`PasswordAuthentication no` em `/etc/ssh/sshd_config.d/`) depois de confirmar que
   a chave funciona, e não use `root` direto.
 
@@ -311,3 +315,4 @@ Para tirar o MandAI Web da VPS:
 5. Remova o registro DNS e as regras do `ufw` (`sudo ufw delete allow 80/tcp`, e o mesmo para 443/tcp e 443/udp).
 6. Nos provedores de e-mail, revogue as senhas de app criadas para o MandAI Web e, na OpenRouter, a chave usada.
 7. Remova o cron (`crontab -e`).
+
