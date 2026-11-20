@@ -16,8 +16,11 @@ confirm="${2:-}"
 file="$(realpath -e -- "$file")"
 cd "$(dirname "$0")/.."
 
-reader=cat
-case "$file" in *.gz) gzip -t "$file"; reader="gzip -dc" ;; esac
+case "$file" in *.gz) gzip -t "$file"; is_gz=1 ;; *) is_gz=0 ;; esac
+
+read_file() {
+  if [ "$is_gz" = 1 ]; then gzip -dc -- "$file"; else cat -- "$file"; fi
+}
 
 echo "Arquivo:  $file"
 echo "Ação:     parar o app, trocar o banco do volume por este arquivo, subir o app."
@@ -32,8 +35,7 @@ echo "Parando o app..."
 docker compose stop mandai
 
 # O CLI confere o arquivo (integrity_check + tabela users) ANTES de mexer no banco atual.
-# shellcheck disable=SC2086 # $reader é "cat" ou "gzip -dc", de propósito sem aspas
-if ! $reader "$file" | docker compose run --rm --no-deps -T mandai node dist/server/cli/backup.js restore -; then
+if ! read_file | docker compose run --rm --no-deps -T mandai node dist/server/cli/backup.js restore -; then
   echo "Restauração falhou; o banco atual não foi alterado. Subindo o app de novo." >&2
   docker compose up -d mandai
   exit 1
