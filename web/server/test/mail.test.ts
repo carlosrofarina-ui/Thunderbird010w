@@ -153,7 +153,7 @@ describe("AccountStore", () => {
     const acc = store.create(1, sampleInput());
     expect(JSON.stringify(acc)).not.toContain("segredo-do-email");
     const raw = db.prepare("SELECT password_enc FROM mail_accounts WHERE id = ?").get(acc.id) as { password_enc: string };
-    expect(raw.password_enc).toMatch(/^v1:/);
+    expect(raw.password_enc).toMatch(/^v2:k1:/);
     expect(raw.password_enc).not.toContain("segredo");
     expect(store.getWithSecret(1, acc.id)?.password).toBe("segredo-do-email");
   });

@@ -19,6 +19,7 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/package.json ./
 RUN mkdir -p /data && chown node:node /data
+# Sem root. O compose ainda usa sistema de arquivos só de leitura (escreve apenas em /data e /tmp).
 USER node
 VOLUME ["/data"]
 EXPOSE 8080

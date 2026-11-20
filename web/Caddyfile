@@ -1,8 +1,19 @@
 {$MANDAI_DOMAIN} {
 	encode zstd gzip
-	header {
-		Strict-Transport-Security "max-age=31536000; includeSubDomains"
-		-Server
+	# Anexos de até 20 MB (limite do app) + margem do multipart/base64; o resto o Caddy já recusa.
+	request_body {
+		max_size 30MB
 	}
-	reverse_proxy mandai:8080
+	header {
+		# HSTS: o navegador só usa HTTPS neste domínio por 2 anos. Só ative "preload" depois de ler
+		# https://hstspreload.org (o envio à lista é difícil de desfazer).
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+		-X-Powered-By
+	}
+	reverse_proxy mandai:8080 {
+		# O app só confia em X-Forwarded-For deste proxy; o Caddy já sobrescreve o cabeçalho enviado pelo visitante.
+		header_up X-Forwarded-For {remote_host}
+	}
 }

@@ -14,6 +14,22 @@ services:
       - mandai-net
     expose:
       - "8080"
+    # Endurecimento do contêiner: sem root, sem privilégios extras, sistema de arquivos só de leitura.
+    # Escrita só em /data (volume) e em /tmp (memória: anexos em envio, apagados ao reiniciar).
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   caddy:
     image: caddy:2.10-alpine
@@ -29,9 +45,16 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      - mandai
+      mandai:
+        condition: service_healthy
     networks:
       - mandai-net
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
 
 networks:
   mandai-net:

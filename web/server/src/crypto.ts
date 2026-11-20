@@ -4,20 +4,33 @@ const ALGORITHM = "aes-256-gcm";
 const KEY_LENGTH = 32;
 const IV_LENGTH = 12;
 const TAG_LENGTH = 16;
-const VERSION = "v1";
+const LEGACY_VERSION = "v1";
+const VERSION = "v2";
+export const DEFAULT_KEY_ID = "k1";
+const KEY_ID_RE = /^[A-Za-z0-9_-]{1,32}$/;
+
+export function validKeyId(id: string): boolean {
+  return KEY_ID_RE.test(id);
+}
 
 /**
  * Criptografia de segredos guardados no banco (senhas de e-mail, chave da OpenRouter).
  * A chave é derivada de MANDAI_SECRET, que nunca vai para o banco.
- * Formato: "v1:<iv base64>:<tag base64>:<dados base64>".
+ * Formato atual: "v2:<id da chave>:<iv base64>:<tag base64>:<dados base64>". O id da chave (MANDAI_SECRET_ID) diz com
+ * qual MANDAI_SECRET o dado foi cifrado, para a rotação (`npm run rotate-secret`) saber o que ainda falta recifrar.
+ * O formato antigo "v1:<iv>:<tag>:<dados>" (sem id) continua legível.
  */
 export class SecretBox {
   private readonly key: Buffer;
 
-  constructor(masterSecret: string) {
+  constructor(
+    masterSecret: string,
+    readonly keyId: string = DEFAULT_KEY_ID,
+  ) {
     if (masterSecret.length === 0) {
       throw new Error("masterSecret vazio");
     }
+    if (!validKeyId(keyId)) throw new Error("id da chave inválido");
     this.key = Buffer.from(hkdfSync("sha256", masterSecret, "mandai-web", "secret-box-v1", KEY_LENGTH));
   }
 
@@ -27,14 +40,18 @@ export class SecretBox {
     cipher.setAAD(Buffer.from(associatedData, "utf8"));
     const data = Buffer.concat([cipher.update(plaintext, "utf8"), cipher.final()]);
     const tag = cipher.getAuthTag();
-    return [VERSION, iv.toString("base64"), tag.toString("base64"), data.toString("base64")].join(":");
+    return [VERSION, this.keyId, iv.toString("base64"), tag.toString("base64"), data.toString("base64")].join(":");
   }
 
   decrypt(payload: string, associatedData = ""): string {
-    const parts = payload.split(":");
-    if (parts.length !== 4 || parts[0] !== VERSION) {
+    let parts = payload.split(":");
+    if (parts.length === 5 && parts[0] === VERSION) {
+      if (parts[1] !== this.keyId) throw new Error("Segredo cifrado com outra chave (id diferente)");
+      parts = parts.slice(1);
+    } else if (!(parts.length === 4 && parts[0] === LEGACY_VERSION)) {
       throw new Error("Formato de segredo inválido");
     }
+    // A partir daqui: [rótulo, iv, tag, dados] nos dois formatos.
     const iv = Buffer.from(parts[1], "base64");
     const tag = Buffer.from(parts[2], "base64");
     const data = Buffer.from(parts[3], "base64");

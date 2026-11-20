@@ -678,3 +678,50 @@ button.assist-button.active {
     color: #5ad17f;
   }
 }
+
+/* ---- Painel de segurança (W7) ---- */
+.sec-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  overflow-y: auto;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.sec-panel {
+  width: 100%;
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sec-panel h2,
+.sec-panel h3 {
+  margin: 0;
+}
+
+.sec-panel form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sec-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+}
+
+.sec-ok {
+  color: var(--muted);
+}

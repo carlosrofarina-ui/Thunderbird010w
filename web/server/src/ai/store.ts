@@ -27,7 +27,7 @@ interface Row {
   model: string;
 }
 
-const aad = (userId: number) => `ai-key:${userId}`;
+export const aad = (userId: number) => `ai-key:${userId}`;
 
 export function validModel(model: unknown): model is string {
   return typeof model === "string" && MODEL_PATTERN.test(model);

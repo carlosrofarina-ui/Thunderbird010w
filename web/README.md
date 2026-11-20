@@ -26,7 +26,9 @@ Estado atual (W6): login do painel, contas IMAP/SMTP, leitura, escrita e IA (Ope
 | `PORT`                    | não         | Porta HTTP (padrão 8080).                                                               |
 | `MANDAI_TRUSTED_PROXY`    | não         | IPs/CIDRs dos proxies confiáveis, separados por vírgula. Só deles o `X-Forwarded-For` é aceito (IP real no limite de tentativas). Padrão: nenhum. O compose usa a sub-rede fixa `172.30.42.0/24`. |
 | `MANDAI_COOKIE_SECURE`    | não         | `false` só para testes locais sem HTTPS fora de `localhost`.                            |
-| `MANDAI_SESSION_TTL_HOURS`| não         | Duração da sessão (padrão 12 h).                                                        |
+| `MANDAI_SESSION_TTL_HOURS`| não         | Duração absoluta da sessão (padrão 12 h).                                               |
+| `MANDAI_SESSION_IDLE_MINUTES` | não     | Sessão sem uso por este tempo cai (padrão 120 min).                                     |
+| `MANDAI_SECRET_ID`        | não         | Id da chave mestra atual (padrão `k1`), gravado nos segredos cifrados. Muda a cada rotação (veja `SECURITY.md`). |
 | `MANDAI_ALLOW_PRIVATE_MAIL_HOSTS` | não | `true` só em testes (GreenMail): permite servidores de e-mail em rede local/loopback. **Nunca em produção.** |
 | `MANDAI_ALLOW_INSECURE_MAIL` | não | `true` só em testes: permite IMAP/SMTP sem criptografia (senha em texto claro). **Nunca em produção.** |
 | `MANDAI_EXTRA_MAIL_PORTS` | não | Portas extras para IMAP/SMTP, separadas por vírgula. Padrão: IMAP 143/993, SMTP 25/465/587/2525. |
@@ -69,6 +71,8 @@ Verificações: `npm run typecheck`, `npm run lint`, `npm test`, `npx playwright
 O banco fica no volume `mandai-data`. Backup: copiar `/data/mandai.db` do container **e** guardar o `MANDAI_SECRET`.
 
 ## Segurança já implementada
+
+Resumo abaixo; achados, riscos aceitos, rotação da chave e operação em `SECURITY.md`.
 
 - Senha do painel com Argon2id; sessão em cookie `HttpOnly`, `Secure`, `SameSite=Strict`, guardada no banco só como hash.
 - Token CSRF obrigatório em todo pedido que altera estado com sessão aberta; login só aceita JSON e checa a origem.

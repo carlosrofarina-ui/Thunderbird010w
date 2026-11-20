@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, statSync } from "node:fs";
 import { createWriteStream } from "node:fs";
 import { unlink } from "node:fs/promises";
 import { Transform, type Readable } from "node:stream";
@@ -59,6 +59,7 @@ export class UploadStore {
     private readonly now: () => number = Date.now,
     private readonly limits = { maxBytesPerUser: MAX_UPLOAD_BYTES, maxFilesPerUser: MAX_UPLOADS_PER_USER, ttlMs: UPLOAD_TTL_MS },
   ) {
+    removeStaleUploadDirs(this.limits.ttlMs);
     this.dir = mkdtempSync(join(tmpdir(), "mandai-anexos-"));
     this.timer = setInterval(() => void this.sweep(), 10 * 60 * 1000);
     this.timer.unref();
@@ -163,4 +164,29 @@ export class UploadStore {
     this.entries.clear();
     rmSync(this.dir, { recursive: true, force: true });
   }
+}
+
+/**
+ * Pastas de anexos deixadas por um processo que morreu sem fechar (queda de energia, kill -9). Só apaga as mais
+ * velhas que o dobro do prazo de validade, para nunca tocar na pasta de outro processo em uso.
+ */
+export function removeStaleUploadDirs(ttlMs: number, base = tmpdir(), now = Date.now()): number {
+  let removed = 0;
+  try {
+    for (const name of readdirSync(base)) {
+      if (!name.startsWith("mandai-anexos-")) continue;
+      const path = join(base, name);
+      try {
+        if (now - statSync(path).mtimeMs > ttlMs * 2) {
+          rmSync(path, { recursive: true, force: true });
+          removed++;
+        }
+      } catch {
+        // some entre a listagem e a leitura: nada a fazer
+      }
+    }
+  } catch {
+    // tmpdir ilegível: o mkdtemp logo abaixo vai falhar com a mensagem certa
+  }
+  return removed;
 }

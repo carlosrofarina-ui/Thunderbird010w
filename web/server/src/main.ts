@@ -16,7 +16,7 @@ async function main(): Promise<void> {
   }
 
   const db = openDatabase(config.dataDir);
-  const auth = new AuthService(db, config.sessionTtlHours);
+  const auth = new AuthService(db, config.sessionTtlHours, Date.now, config.sessionIdleMinutes);
   const admin = await auth.ensureInitialAdmin(config.adminUser, config.adminPassword);
   if (admin === "created") console.log(`Administrador "${config.adminUser}" criado.`);
   if (admin === "missing") {
