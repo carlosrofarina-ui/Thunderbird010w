@@ -3,7 +3,7 @@
 # pelo seu (o mesmo nome que você vai abrir no navegador), sem https://.
 #
 # Mesmos cabeçalhos e limite de corpo do web/Caddyfile; o destino é o app publicado
-# em loopback por docker-compose.shared-proxy.yml (127.0.0.1:8090).
+# em loopback por docker-compose.shared-proxy.yml (127.0.0.1:8094).
 #
 # Antes de recarregar:
 #   sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-mandai-$(date +%Y%m%d-%H%M%S)
@@ -25,7 +25,7 @@ mandai.SEU-IP.sslip.io {
 		-Server
 		-X-Powered-By
 	}
-	reverse_proxy 127.0.0.1:8090 {
+	reverse_proxy 127.0.0.1:8094 {
 		# O app só confia em X-Forwarded-For deste proxy (172.30.43.1, o gateway da rede do
 		# compose); o Caddy já sobrescreve o cabeçalho enviado pelo visitante.
 		header_up X-Forwarded-For {remote_host}

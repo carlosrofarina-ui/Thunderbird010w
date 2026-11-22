@@ -155,9 +155,9 @@ gerenciador de senhas. Ela não é mais lida; só o hash fica no banco.
 
 Se a VPS já usa Caddy (ou Nginx) nas portas 80/443 para outros sites, **não** use o `docker-compose.yml`
 completo: o Caddy dele tentaria ocupar portas que já estão em uso. Use o `docker-compose.shared-proxy.yml`, que
-sobe só o contêiner `mandai`, publicado em `127.0.0.1:8090`, e acrescente um bloco novo ao proxy que já existe.
+sobe só o contêiner `mandai`, publicado em `127.0.0.1:8094`, e acrescente um bloco novo ao proxy que já existe.
 
-1. Confira que a porta está livre: `ss -ltn | grep :8090` não deve mostrar nada. Se estiver ocupada, pare e
+1. Confira que a porta está livre: `ss -ltn | grep :8094` não deve mostrar nada. Se estiver ocupada, pare e
    escolha outra porta de loopback; mude `ports` no compose e o `reverse_proxy` do bloco do proxy, e registre a
    escolha no PR/issue.
 2. Obtenha o código e o `.env` como nas seções 4 e 5. Neste caminho a `MANDAI_DOMAIN` não é usada (quem atende
@@ -168,7 +168,7 @@ sobe só o contêiner `mandai`, publicado em `127.0.0.1:8090`, e acrescente um b
    cd /opt/mandai/web
    docker compose -f docker-compose.shared-proxy.yml up -d --build
    docker compose -f docker-compose.shared-proxy.yml ps
-   curl -fsS http://127.0.0.1:8090/api/health
+   curl -fsS http://127.0.0.1:8094/api/health
    ```
 
    O `mandai` deve ficar `healthy` em até 30 segundos e o `curl` deve responder `{"status":"ok"}`.
@@ -186,7 +186,7 @@ sobe só o contêiner `mandai`, publicado em `127.0.0.1:8090`, e acrescente um b
    sudo systemctl reload caddy
    ```
 
-   No Nginx, o equivalente é um `server` com `proxy_pass http://127.0.0.1:8090;`, `proxy_set_header
+   No Nginx, o equivalente é um `server` com `proxy_pass http://127.0.0.1:8094;`, `proxy_set_header
    X-Forwarded-For $remote_addr;`, `client_max_body_size 30m;` e os mesmos cabeçalhos de segurança (HSTS,
    `X-Content-Type-Options`, `server_tokens off`).
 6. Verifique o site novo e confirme que os sites que já estavam no proxy continuam respondendo:
