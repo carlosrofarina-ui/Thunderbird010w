@@ -9,7 +9,10 @@ Antes de qualquer trabalho, leia nesta ordem:
    especificação dos próximos PRs.
 2. `docs/fork/plano-implementacao.md` — o plano completo, com as decisões do dono do projeto.
 3. `docs/fork/plano-gmail-outlook.md` — plano das contas Gmail e Outlook com login próprio.
-4. `AGENTS.md` — regras de arquitetura herdadas do projeto original.
+4. `docs/fork/plano-web.md` — plano do MandAI Web (cliente de e-mail web com IA, pasta `web/`), etapas W1–W8 já feitas.
+5. `docs/fork/web-vps.md` — guia de instalação do MandAI Web numa VPS; `web/README.md` e `web/SECURITY.md` para rodar,
+   testar e as regras de segurança.
+6. `AGENTS.md` — regras de arquitetura herdadas do projeto original.
 
 Regras que não podem ser esquecidas:
 
