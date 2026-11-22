@@ -1,0 +1,51 @@
+# Uso na VPS que JÁ tem um proxy (Caddy ou Nginx) nas portas 80/443: sobe só o MandAI Web,
+# publicado em loopback, e o proxy do host encaminha para 127.0.0.1:8094.
+# Guia: docs/fork/web-vps.md, seção "VPS que já tem Caddy/Nginx: só o app".
+# Copie .env.example para .env, preencha MANDAI_SECRET (e o administrador no primeiro início)
+# e rode `docker compose -f docker-compose.shared-proxy.yml up -d --build`.
+services:
+  mandai:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MANDAI_DATA_DIR: /data
+      # O Caddy/Nginx do host chega ao contêiner pelo gateway desta rede fixa (a ponte do Docker).
+      # Por isso o IP real do visitante só é aceito vindo de 172.30.43.1, e não da sub-rede inteira.
+      MANDAI_TRUSTED_PROXY: 172.30.43.1
+    volumes:
+      - mandai-data:/data
+    networks:
+      - mandai-net
+    # Só no loopback: quem fala com o app é o proxy do host. Não publique em 0.0.0.0.
+    ports:
+      - "127.0.0.1:8094:8080"
+    # Endurecimento do contêiner: sem root, sem privilégios extras, sistema de arquivos só de leitura.
+    # Escrita só em /data (volume) e em /tmp (memória: anexos em envio, apagados ao reiniciar).
+    read_only: true
+    tmpfs:
+      - /tmp:size=256m,mode=1777,noexec,nosuid,nodev
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+networks:
+  mandai-net:
+    ipam:
+      config:
+        # Sub-rede fixa: o compose não tem Caddy e o gateway (172.30.43.1) é o proxy confiável.
+        # Se esta faixa conflitar com uma rede que já existe no host, mude aqui e em
+        # MANDAI_TRUSTED_PROXY (o gateway) para a mesma faixa.
+        - subnet: 172.30.43.0/24
+
+volumes:
+  # O volume leva o prefixo do projeto do compose; os dados do banco ficam nele.
+  mandai-data:

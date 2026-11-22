@@ -151,7 +151,69 @@ No caminho B, use `docker compose up -d` (sem `--build`). O esperado:
 Depois do primeiro início, **apague a senha do administrador do `.env`** (deixe a linha vazia) e guarde-a no
 gerenciador de senhas. Ela não é mais lida; só o hash fica no banco.
 
-## 7. Primeiro login
+## 7. VPS que já tem Caddy/Nginx: só o app
+
+Se a VPS já usa Caddy (ou Nginx) nas portas 80/443 para outros sites, **não** use o `docker-compose.yml`
+completo: o Caddy dele tentaria ocupar portas que já estão em uso. Use o `docker-compose.shared-proxy.yml`, que
+sobe só o contêiner `mandai`, publicado em `127.0.0.1:8094`, e acrescente um bloco novo ao proxy que já existe.
+
+1. Confira que a porta está livre: `ss -ltn | grep :8094` não deve mostrar nada. Se estiver ocupada, pare e
+   escolha outra porta de loopback; mude `ports` no compose e o `reverse_proxy` do bloco do proxy, e registre a
+   escolha no PR/issue.
+2. Obtenha o código e o `.env` como nas seções 4 e 5. Neste caminho a `MANDAI_DOMAIN` não é usada (quem atende
+   pelo domínio é o proxy do host); `MANDAI_SECRET` e o primeiro administrador continuam obrigatórios.
+3. Suba só o app:
+
+   ```sh
+   cd /opt/mandai/web
+   docker compose -f docker-compose.shared-proxy.yml up -d --build
+   docker compose -f docker-compose.shared-proxy.yml ps
+   curl -fsS http://127.0.0.1:8094/api/health
+   ```
+
+   O `mandai` deve ficar `healthy` em até 30 segundos e o `curl` deve responder `{"status":"ok"}`.
+4. O `MANDAI_TRUSTED_PROXY` já vem no compose como `172.30.43.1`: o gateway da rede `172.30.43.0/24` por onde o
+   proxy do host chega ao contêiner. **Não repita no `.env`.** Se mudar a sub-rede em `networks.mandai-net.ipam`,
+   mude o gateway em `MANDAI_TRUSTED_PROXY` para a mesma faixa; se os dois não combinarem, o limite de tentativas
+   de login passa a ver todos os visitantes como o mesmo IP.
+5. No proxy do host, use o bloco de [`web/deploy/Caddyfile.host-snippet`](../../web/deploy/Caddyfile.host-snippet):
+   copie o bloco, troque `mandai.SEU-IP.sslip.io` pelo domínio de verdade e acrescente ao `/etc/caddy/Caddyfile`.
+   Antes de recarregar, faça o backup e valide:
+
+   ```sh
+   sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-mandai-$(date +%Y%m%d-%H%M%S)
+   sudo caddy validate --config /etc/caddy/Caddyfile
+   sudo systemctl reload caddy
+   ```
+
+   No Nginx, o equivalente é um `server` com `proxy_pass http://127.0.0.1:8094;`, `proxy_set_header
+   X-Forwarded-For $remote_addr;`, `client_max_body_size 30m;` e os mesmos cabeçalhos de segurança (HSTS,
+   `X-Content-Type-Options`, `server_tokens off`).
+6. Verifique o site novo e confirme que os sites que já estavam no proxy continuam respondendo:
+
+   ```sh
+   curl -sI https://<seu domínio>/ | grep -i -E "^HTTP|strict-transport"
+   curl -fsS https://<seu domínio>/api/health
+   curl -sI https://<um site que já existia>/ | head -1
+   ```
+
+   No login, o `Set-Cookie` da sessão deve sair com `Secure; HttpOnly`: o HTTPS termina no proxy, mas o app
+   continua marcando o cookie como `Secure`.
+
+### Reversão
+
+Sem tocar nos dados:
+
+```sh
+sudo cp /etc/caddy/Caddyfile.bak-mandai-<data-hora> /etc/caddy/Caddyfile && sudo systemctl reload caddy
+cd /opt/mandai/web && docker compose -f docker-compose.shared-proxy.yml down
+```
+
+O `down` (sem `-v`) mantém o volume do banco. **Nunca** use `down -v` numa instalação com dados: ele apaga o
+`mandai.db` e as senhas de e-mail cifradas. Para remover de vez, faça backup antes (seções de backup e
+atualização deste guia).
+
+## 8. Primeiro login
 
 1. Abra `https://mail.suaempresa.com.br`. O cadeado deve estar válido.
 2. Entre com o administrador e **troque a senha** no botão "Segurança".
@@ -163,7 +225,7 @@ gerenciador de senhas. Ela não é mais lida; só o hash fica no banco.
 Se o certificado não sair: confira `dig`, as portas 80/443 no `ufw` e no firewall do provedor, e
 `docker compose logs caddy`. O Let's Encrypt tem limite de tentativas por hora; corrija a causa antes de repetir.
 
-## 8. Backups
+## 9. Backups
 
 O que precisa ser guardado: o banco (`mandai.db`, no volume `mandai-data`) **e** a `MANDAI_SECRET`. Uma coisa sem a
 outra não restaura as senhas de e-mail.
@@ -224,7 +286,7 @@ Para restaurar numa VPS nova: instale tudo (seções 3 a 6), mas use a **mesma**
 do `.env` antigo, rode `docker compose up -d`, copie o backup e use o `restore.sh`. Com outra chave, o login do painel
 funciona, mas as senhas de e-mail e de IA precisam ser digitadas de novo.
 
-## 9. Atualizações
+## 10. Atualizações
 
 Antes de atualizar, faça um backup (`./scripts/backup.sh`) e anote a versão atual:
 `git rev-parse --short HEAD` (caminho A) ou o nome do artefato (caminho B).
@@ -246,7 +308,7 @@ Caminho B: carregue a imagem nova (seção 4) e rode `docker compose up -d`.
 As migrações do banco rodam sozinhas na partida e só acrescentam tabelas ou colunas; veja no log se o app subiu sem
 erro e se está `healthy` (`docker compose ps`). Confira também o login e a abertura de um e-mail.
 
-## 10. Plano de reversão
+## 11. Plano de reversão
 
 Se a versão nova não sobe ou se comporta mal:
 
@@ -260,13 +322,13 @@ Se a versão nova não sobe ou se comporta mal:
 4. Se a migração para a VPS inteira falhar, nada se perde: o Codespaces e o app Android continuam funcionando, e as
    contas de e-mail nunca saíram dos provedores.
 
-## 11. Rotação da chave mestra
+## 12. Rotação da chave mestra
 
 Use ao trocar de VPS, periodicamente ou se a chave vazar. O procedimento completo (com simulação `--dry-run`, tudo
 numa transação e sem imprimir segredos) está em [`web/SECURITY.md`](../../web/SECURITY.md), seção "Rotação da chave
 mestra". Faça um backup antes e guarde a chave nova fora da VPS.
 
-## 12. Monitoramento, logs e fail2ban
+## 13. Monitoramento, logs e fail2ban
 
 - **Saúde**: o app responde `GET /api/health`. O contêiner tem healthcheck (`docker compose ps` mostra `healthy`).
   Para alerta externo, use um monitor gratuito (UptimeRobot, Healthchecks.io ou similar) apontando para
@@ -297,13 +359,13 @@ mestra". Faça um backup antes e guarde a chave nova fora da VPS.
 - **SSH**: desative login por senha (`PasswordAuthentication no` em `/etc/ssh/sshd_config.d/`) depois de confirmar que
   a chave funciona, e não use `root` direto.
 
-## 13. Dados do teste no Codespaces
+## 14. Dados do teste no Codespaces
 
 Não migre. A instância do Codespaces é só para teste, com credenciais e banco descartáveis. Na VPS a instalação é
 nova: administrador novo, `MANDAI_SECRET` nova e contas de e-mail cadastradas de novo (senhas de app). Apague o
 Codespaces depois do teste (README de `web/`).
 
-## 14. Desinstalar
+## 15. Desinstalar
 
 Para tirar o MandAI Web da VPS:
 

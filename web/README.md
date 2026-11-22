@@ -110,7 +110,9 @@ Ao terminar:
 ## Subir na VPS
 
 Guia completo, com DNS, firewall, Docker, HTTPS, backup, atualização e reversão:
-[`docs/fork/web-vps.md`](../docs/fork/web-vps.md). Resumo:
+[`docs/fork/web-vps.md`](../docs/fork/web-vps.md). Se a VPS já tem Caddy/Nginx nas portas 80/443, use só o app
+(`docker-compose.shared-proxy.yml` + `deploy/Caddyfile.host-snippet`): veja a seção "VPS que já tem Caddy/Nginx: só
+o app" no guia. Resumo:
 
 1. Instale Docker na VPS e aponte o domínio para o IP dela.
 2. Copie a pasta `web/`, crie `.env` a partir de `.env.example` e preencha.

@@ -1,0 +1,33 @@
+# Bloco para o Caddyfile do HOST (ex.: /etc/caddy/Caddyfile) numa VPS que já usa Caddy
+# nas portas 80/443 para outros sites. Cole o bloco abaixo e troque o domínio de exemplo
+# pelo seu (o mesmo nome que você vai abrir no navegador), sem https://.
+#
+# Mesmos cabeçalhos e limite de corpo do web/Caddyfile; o destino é o app publicado
+# em loopback por docker-compose.shared-proxy.yml (127.0.0.1:8094).
+#
+# Antes de recarregar:
+#   sudo cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-mandai-$(date +%Y%m%d-%H%M%S)
+#   sudo caddy validate --config /etc/caddy/Caddyfile
+#   sudo systemctl reload caddy
+# Depois, confira que os outros sites continuam respondendo.
+
+mandai.SEU-IP.sslip.io {
+	encode zstd gzip
+	# Anexos de até 20 MB (limite do app) + margem do multipart/base64; o resto o Caddy já recusa.
+	request_body {
+		max_size 30MB
+	}
+	header {
+		# HSTS: o navegador só usa HTTPS neste domínio por 2 anos. Só ative "preload" depois de ler
+		# https://hstspreload.org (o envio à lista é difícil de desfazer).
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		-Server
+		-X-Powered-By
+	}
+	reverse_proxy 127.0.0.1:8094 {
+		# O app só confia em X-Forwarded-For deste proxy (172.30.43.1, o gateway da rede do
+		# compose); o Caddy já sobrescreve o cabeçalho enviado pelo visitante.
+		header_up X-Forwarded-For {remote_host}
+	}
+}
