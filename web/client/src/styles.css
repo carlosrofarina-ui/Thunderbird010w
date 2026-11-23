@@ -725,3 +725,26 @@ button.assist-button.active {
 .sec-ok {
   color: var(--muted);
 }
+
+.readonly-banner {
+  margin: 0 0 0.5rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: #fff4d6;
+  color: #5c4300;
+}
+.readonly-offer {
+  margin: 0.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid #e0b64a;
+  border-radius: 8px;
+  background: #fff4d6;
+  color: #3d2e00;
+}
+.readonly-offer p {
+  margin: 0 0 0.5rem;
+}
+.readonly-badge {
+  margin-left: 0.5rem;
+}

@@ -17,6 +17,8 @@ export interface MailAccountPublic {
   imap: ServerSettings;
   smtp: ServerSettings;
   username: string;
+  /** IMAP funciona, mas o envio (SMTP) não: listar e ler valem; escrever, responder e encaminhar não. */
+  readOnly: boolean;
 }
 
 /** Conta com a senha decifrada, só para uso interno (conexão IMAP/SMTP). */
@@ -32,6 +34,8 @@ export interface AccountInput {
   username: string;
   /** Vazio na edição = manter a senha guardada. */
   password: string;
+  /** Escolha explícita do usuário de guardar a conta sem envio. Ausente = envio habilitado. */
+  readOnly?: boolean;
 }
 
 interface Row {
@@ -47,11 +51,15 @@ interface Row {
   smtp_security: string;
   username: string;
   password_enc: string;
+  read_only: number;
 }
 
 const SECURITY = new Set<Security>(["tls", "starttls", "none"]);
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LIMITS = { label: 100, email: 254, username: 256, password: 1024, host: 253 };
+
+const SELECT = `SELECT a.*, (r.account_id IS NOT NULL) AS read_only
+  FROM mail_accounts a LEFT JOIN mail_account_readonly r ON r.account_id = a.id`;
 
 export const aad = (id: number) => `mail_account:${id}`;
 
@@ -64,7 +72,7 @@ export class AccountStore {
 
   list(userId: number): MailAccountPublic[] {
     const rows = this.db
-      .prepare("SELECT * FROM mail_accounts WHERE user_id = ? ORDER BY id")
+      .prepare(`${SELECT} WHERE a.user_id = ? ORDER BY a.id`)
       .all(userId) as Row[];
     return rows.map(toPublic);
   }
@@ -96,6 +104,7 @@ export class AccountStore {
       this.db
         .prepare("UPDATE mail_accounts SET password_enc = ? WHERE id = ?")
         .run(this.box.encrypt(input.password, aad(newId)), newId);
+      this.setReadOnly(newId, input.readOnly === true);
       return newId;
     })();
     return this.get(userId, id)!;
@@ -116,6 +125,7 @@ export class AccountStore {
           .prepare("UPDATE mail_accounts SET password_enc = ? WHERE id = ? AND user_id = ?")
           .run(this.box.encrypt(input.password, aad(id)), id, userId);
       }
+      this.setReadOnly(id, input.readOnly === true);
       return true;
     })();
     return updated ? this.get(userId, id) : undefined;
@@ -125,8 +135,13 @@ export class AccountStore {
     return this.db.prepare("DELETE FROM mail_accounts WHERE id = ? AND user_id = ?").run(id, userId).changes > 0;
   }
 
+  private setReadOnly(id: number, readOnly: boolean): void {
+    if (readOnly) this.db.prepare("INSERT OR IGNORE INTO mail_account_readonly (account_id) VALUES (?)").run(id);
+    else this.db.prepare("DELETE FROM mail_account_readonly WHERE account_id = ?").run(id);
+  }
+
   private row(userId: number, id: number): Row | undefined {
-    return this.db.prepare("SELECT * FROM mail_accounts WHERE id = ? AND user_id = ?").get(id, userId) as
+    return this.db.prepare(`${SELECT} WHERE a.id = ? AND a.user_id = ?`).get(id, userId) as
       | Row
       | undefined;
   }
@@ -154,6 +169,7 @@ function toPublic(r: Row): MailAccountPublic {
     imap: { host: r.imap_host, port: r.imap_port, security: r.imap_security as Security },
     smtp: { host: r.smtp_host, port: r.smtp_port, security: r.smtp_security as Security },
     username: r.username,
+    readOnly: r.read_only === 1,
   };
 }
 
@@ -187,7 +203,7 @@ export function validateAccountInput(body: unknown, requirePassword: boolean): V
   const smtp = validateServer(b.smtp);
   if (!smtp) return { ok: false, field: "smtp" };
 
-  return { ok: true, value: { label, email, username, password, imap, smtp } };
+  return { ok: true, value: { label, email, username, password, imap, smtp, readOnly: b.readOnly === true } };
 }
 
 function validateServer(v: unknown): ServerSettings | undefined {

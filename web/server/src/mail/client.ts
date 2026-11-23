@@ -19,9 +19,11 @@ export interface MailOptions {
   socketTimeoutMs: number;
   /** Tempo máximo do LOGOUT educado antes de derrubar o socket. */
   logoutTimeoutMs: number;
+  /** Prazo total do teste de conexão (IMAP e SMTP, cada um). Padrão 20 s. */
+  testTimeoutMs?: number;
 }
 
-export const DEFAULT_TIMEOUTS = { connectionTimeoutMs: 15_000, socketTimeoutMs: 60_000, logoutTimeoutMs: 3_000 };
+export const DEFAULT_TIMEOUTS = { connectionTimeoutMs: 15_000, socketTimeoutMs: 60_000, logoutTimeoutMs: 3_000, testTimeoutMs: 20_000 };
 
 /** Erro de e-mail com código estável e mensagem em pt-BR. Nunca inclui a senha nem a resposta crua do servidor. */
 export class MailError extends Error {
@@ -191,15 +193,41 @@ export interface ConnectionTestResult {
   smtp: CheckResult;
 }
 
+const TEST_TIMEOUT_FALLBACK_MS = 20_000;
+
+/** Roda um teste com prazo total: passou do prazo, vira "tempo_esgotado" (a conexão pendente morre pelo timeout dela). */
+async function checkWithDeadline(
+  run: () => Promise<unknown>,
+  target: ServerSettings,
+  deadlineMs: number,
+): Promise<CheckResult> {
+  const timedOut = (): CheckResult => ({
+    ok: false,
+    code: "tempo_esgotado",
+    message: `não conectou em ${target.host}:${target.port} (tempo esgotado)`,
+  });
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<CheckResult>((resolve) => {
+    timer = setTimeout(() => resolve(timedOut()), deadlineMs);
+  });
+  const attempt = run().then(
+    (): CheckResult => ({ ok: true }),
+    (e: MailError): CheckResult =>
+      e.code === "tempo_esgotado" ? timedOut() : { ok: false, code: e.code, message: e.userMessage },
+  );
+  try {
+    return await Promise.race([attempt, deadline]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** IMAP e SMTP são testados em paralelo e separados: a falha de um nunca esconde nem atrasa o resultado do outro. */
 export async function testConnection(account: MailAccountSecret, opts: MailOptions): Promise<ConnectionTestResult> {
-  const asResult = (p: Promise<unknown>): Promise<CheckResult> =>
-    p.then(
-      () => ({ ok: true }) as const,
-      (e: MailError) => ({ ok: false, code: e.code, message: e.userMessage }) as const,
-    );
+  const limit = opts.testTimeoutMs ?? TEST_TIMEOUT_FALLBACK_MS;
   const [imap, smtp] = await Promise.all([
-    asResult(withImap(account, opts, async () => undefined)),
-    asResult(verifySmtp(account.smtp, account, opts)),
+    checkWithDeadline(() => withImap(account, opts, async () => undefined), account.imap, limit),
+    checkWithDeadline(() => verifySmtp(account.smtp, account, opts), account.smtp, limit),
   ]);
   return { imap, smtp };
 }

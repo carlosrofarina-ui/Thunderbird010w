@@ -71,6 +71,11 @@ const MIGRATIONS: string[] = [
      detail TEXT
    );
    CREATE INDEX audit_log_ts ON audit_log(ts);`,
+  // W10: conta somente leitura (IMAP ok, SMTP indisponível). Tabela nova, sem mexer em mail_accounts:
+  // contas existentes não têm linha aqui e continuam com envio habilitado.
+  `CREATE TABLE mail_account_readonly (
+     account_id INTEGER PRIMARY KEY REFERENCES mail_accounts(id) ON DELETE CASCADE
+   );`,
 ];
 
 export function openDatabase(dataDir: string | ":memory:"): Db {

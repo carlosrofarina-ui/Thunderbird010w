@@ -33,7 +33,8 @@ export default defineConfig({
       // Só no teste: o GreenMail roda em 127.0.0.1, sem TLS e em portas não padrão.
       MANDAI_ALLOW_PRIVATE_MAIL_HOSTS: "true",
       MANDAI_ALLOW_INSECURE_MAIL: "true",
-      MANDAI_EXTRA_MAIL_PORTS: `${process.env.GREENMAIL_IMAP_PORT ?? "3143"},${process.env.GREENMAIL_SMTP_PORT ?? "3025"}`,
+      // 13143/13025: IMAP falso e SMTP mudo do w10-somente-leitura.spec.ts.
+      MANDAI_EXTRA_MAIL_PORTS: `${process.env.GREENMAIL_IMAP_PORT ?? "3143"},${process.env.GREENMAIL_SMTP_PORT ?? "3025"},13143,13025`,
     },
   },
 });

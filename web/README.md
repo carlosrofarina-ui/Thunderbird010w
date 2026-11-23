@@ -37,6 +37,11 @@ VPS (W8, [`docs/fork/web-vps.md`](../docs/fork/web-vps.md)).
 | `MANDAI_ALLOW_INSECURE_MAIL` | não | `true` só em testes: permite IMAP/SMTP sem criptografia (senha em texto claro). **Nunca em produção.** |
 | `MANDAI_EXTRA_MAIL_PORTS` | não | Portas extras para IMAP/SMTP, separadas por vírgula. Padrão: IMAP 143/993, SMTP 25/465/587/2525. |
 
+## Conta somente leitura
+
+Se o IMAP conecta mas o SMTP não (ex.: porta de envio bloqueada para o IP do servidor), a tela permite salvar a conta como
+somente leitura. Detalhes em [`docs/fork/web-conta-somente-leitura.md`](../docs/fork/web-conta-somente-leitura.md).
+
 ## IA (OpenRouter)
 
 Em **Configurar IA** cada usuário cola a própria chave da OpenRouter e, se quiser, o modelo (padrão `openrouter/auto`,

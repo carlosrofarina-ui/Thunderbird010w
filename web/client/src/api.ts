@@ -17,7 +17,7 @@ export class ApiError extends Error {
 
 let csrfToken = "";
 
-async function request<T>(method: string, url: string, body?: unknown): Promise<T> {
+async function request<T>(method: string, url: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   const headers: Record<string, string> = {};
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
@@ -26,6 +26,7 @@ async function request<T>(method: string, url: string, body?: unknown): Promise<
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     credentials: "same-origin",
+    signal,
   });
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
   if (!res.ok) {
@@ -121,6 +122,8 @@ export interface MailAccount {
   username: string;
   imap: ServerSettings;
   smtp: ServerSettings;
+  /** IMAP funciona, mas o envio não: o servidor recusa enviar, responder e encaminhar por esta conta. */
+  readOnly: boolean;
 }
 
 export interface AccountForm extends Omit<MailAccount, "id"> {
@@ -193,8 +196,10 @@ export const createAccount = (form: AccountForm) =>
 export const updateAccount = (id: number, form: AccountForm) =>
   request<{ account: MailAccount }>("PUT", `/api/accounts/${id}`, form).then((r) => r.account);
 export const deleteAccount = (id: number) => request("DELETE", `/api/accounts/${id}`);
-export const testAccount = (form: AccountForm, id?: number) =>
-  request<ConnectionTest>("POST", "/api/accounts/test", { ...form, id });
+/** O servidor limita o teste a ~20 s; a tela desiste um pouco depois para nunca ficar em "Testando…". */
+export const TEST_ABORT_MS = 30_000;
+export const testAccount = (form: AccountForm, id?: number, signal?: AbortSignal) =>
+  request<ConnectionTest>("POST", "/api/accounts/test", { ...form, id }, signal);
 export const listFolders = (id: number) =>
   request<{ folders: Folder[] }>("GET", `/api/accounts/${id}/folders`).then((r) => r.folders);
 export const getMailConfig = () => request<MailServerConfig>("GET", "/api/mail/config");

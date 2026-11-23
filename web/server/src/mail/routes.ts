@@ -82,6 +82,7 @@ export const ERROR_STATUS: Record<string, number> = {
   original_grande: 413,
   anexos_grandes: 413,
   destinatario_recusado: 400,
+  conta_somente_leitura: 409,
 };
 
 /** Envios por usuário a cada hora (protege a reputação da conta e evita uso como disparador de spam). */
@@ -303,7 +304,7 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
         if (!sameConnectionTarget(stored, input.value)) return invalid(reply, "password_reuse");
         password = stored.password;
       }
-      const candidate: MailAccountSecret = { id: existingId ?? 0, ...input.value, password };
+      const candidate: MailAccountSecret = { id: existingId ?? 0, ...input.value, password, readOnly: false };
       return withSlots(req, reply, 2, async () => {
         const result = await testConnection(candidate, mail);
         return { ok: result.imap.ok && result.smtp.ok, ...result };
@@ -539,6 +540,13 @@ export function registerMailRoutes(app: FastifyInstance, store: AccountStore, op
     scope.post("/api/accounts/:id/send", { bodyLimit: COMPOSE_BODY_LIMIT }, async (req, reply) => {
       const account = loadAccount(req);
       if (!account) return reply.code(404).send({ error: "nao_encontrado" });
+      if (account.readOnly) {
+        return reply.code(409).send({
+          error: "conta_somente_leitura",
+          message:
+            "O envio não está disponível para esta conta (somente leitura). Edite os servidores da conta e teste a conexão de novo.",
+        });
+      }
       const input = validateComposeInput(req.body, true);
       if (!input.ok) return invalid(reply, input.field);
       const v = input.value;

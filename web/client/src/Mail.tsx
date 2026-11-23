@@ -9,6 +9,7 @@ import {
   listAccounts,
   listFolders,
   listMessages,
+  TEST_ABORT_MS,
   testAccount,
   updateAccount,
   type AccountForm,
@@ -31,6 +32,7 @@ const EMPTY_FORM: AccountForm = {
   password: "",
   imap: { host: "", port: 993, security: "tls" },
   smtp: { host: "", port: 465, security: "tls" },
+  readOnly: false,
 };
 
 const SECURITY_LABEL: Record<Security, string> = { tls: "SSL/TLS", starttls: "STARTTLS", none: "Nenhuma (só testes)" };
@@ -39,6 +41,8 @@ const SECURITY_LABEL: Record<Security, string> = { tls: "SSL/TLS", starttls: "ST
 export function MailHome() {
   const [accounts, setAccounts] = useState<MailAccount[] | null>(null);
   const [view, setView] = useState<"mail" | "accounts" | "ai">("mail");
+  /** Conta a abrir já em edição (atalho do aviso de conta somente leitura). */
+  const [editAccountId, setEditAccountId] = useState<number | undefined>();
   const [error, setError] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
@@ -62,24 +66,38 @@ export function MailHome() {
     return (
       <AccountsPage
         accounts={accounts}
+        initialEditId={editAccountId}
         onChanged={reload}
         onBack={accounts.length > 0 ? () => setView("mail") : undefined}
       />
     );
   }
-  return <MailView accounts={accounts} onManageAccounts={() => setView("accounts")} onAiSettings={() => setView("ai")} />;
+  return (
+    <MailView
+      accounts={accounts}
+      onManageAccounts={(editId) => {
+        setEditAccountId(editId);
+        setView("accounts");
+      }}
+      onAiSettings={() => setView("ai")}
+    />
+  );
 }
 
 function AccountsPage({
   accounts,
+  initialEditId,
   onChanged,
   onBack,
 }: {
   accounts: MailAccount[];
+  initialEditId?: number;
   onChanged: () => Promise<void>;
   onBack?: () => void;
 }) {
-  const [editing, setEditing] = useState<MailAccount | "new" | null>(accounts.length === 0 ? "new" : null);
+  const [editing, setEditing] = useState<MailAccount | "new" | null>(
+    accounts.length === 0 ? "new" : (accounts.find((a) => a.id === initialEditId) ?? null),
+  );
 
   async function remove(account: MailAccount) {
     if (!window.confirm(`Remover a conta ${account.email} do MandAI? Os e-mails continuam no servidor.`)) return;
@@ -113,6 +131,11 @@ function AccountsPage({
             <li key={a.id} className="card account-row">
               <div>
                 <strong>{a.label}</strong>
+                {a.readOnly && (
+                  <span className="badge readonly-badge" title="O envio não está disponível para esta conta">
+                    somente leitura
+                  </span>
+                )}
                 <div className="muted small">
                   {a.email} · {a.imap.host}
                 </div>
@@ -156,9 +179,13 @@ function AccountEditor({
   const [presets, setPresets] = useState<MailPreset[]>([]);
   const [form, setForm] = useState<AccountForm>(account ? { ...account, password: "" } : EMPTY_FORM);
   const [presetId, setPresetId] = useState<string>(account ? "custom" : "");
-  const [test, setTest] = useState<ConnectionTest | null>(null);
+  const [testState, setTestState] = useState<{ key: string; result: ConnectionTest } | null>(null);
   const [busy, setBusy] = useState<"test" | "save" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const formKey = JSON.stringify([form.email, form.username, form.password, form.imap, form.smtp]);
+
+  // Mudou algo no formulário: o resultado do teste anterior não vale mais.
+  const test = testState?.key === formKey ? testState.result : null;
 
   const [allowInsecure, setAllowInsecure] = useState(false);
 
@@ -198,23 +225,37 @@ function AccountEditor({
   async function runTest() {
     setBusy("test");
     setError(null);
-    setTest(null);
+    setTestState(null);
+    // Nunca fica em "Testando…": o servidor limita cada parte a ~20 s e a tela desiste logo depois.
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TEST_ABORT_MS);
     try {
-      setTest(await testAccount(form, account?.id));
+      setTestState({ key: formKey, result: await testAccount(form, account?.id, controller.signal) });
     } catch (e) {
-      setError(describeError(e, "Não foi possível testar a conexão."));
+      setError(
+        controller.signal.aborted
+          ? "O teste demorou mais que o esperado e foi cancelado. Confira os servidores e a internet e tente de novo."
+          : describeError(e, "Não foi possível testar a conexão."),
+      );
     } finally {
+      clearTimeout(timer);
       setBusy(null);
     }
   }
 
-  async function save(e: FormEvent) {
+  /** Receber funciona e enviar não: a conta pode ser salva só para leitura, com confirmação explícita. */
+  const canSaveReadOnly = test !== null && test.imap.ok && !test.smtp.ok;
+  const testFailed = test !== null && !test.ok;
+
+  async function save(e: FormEvent, asReadOnly = false) {
     e.preventDefault();
     setBusy("save");
     setError(null);
+    // Salvar sem testar não muda o estado de uma conta já somente leitura; só um teste completo (IMAP e SMTP ok) libera o envio.
+    const readOnly = asReadOnly || (account?.readOnly === true && test?.ok !== true);
     try {
-      if (account) await updateAccount(account.id, form);
-      else await createAccount(form);
+      if (account) await updateAccount(account.id, { ...form, readOnly });
+      else await createAccount({ ...form, readOnly });
       await onSaved();
     } catch (err) {
       setError(describeError(err, "Não foi possível salvar a conta."));
@@ -325,9 +366,30 @@ function AccountEditor({
 
       {test && (
         <div className={`test-result ${test.ok ? "ok" : "fail"}`} role="status">
-          <div>IMAP: {test.imap.ok ? "✔ conectado" : `✖ ${test.imap.message}`}</div>
-          <div>SMTP: {test.smtp.ok ? "✔ conectado" : `✖ ${test.smtp.message}`}</div>
+          <div>Recebimento: {test.imap.ok ? "OK" : `✖ ${test.imap.message}`}</div>
+          <div>Envio: {test.smtp.ok ? "OK" : `✖ ${test.smtp.message}`}</div>
         </div>
+      )}
+      {canSaveReadOnly && (
+        <div className="readonly-offer" role="alert">
+          <p>
+            <strong>O recebimento funciona, mas o envio não.</strong> Você pode salvar esta conta como{" "}
+            <strong>somente leitura</strong>: dá para ver e ler os e-mails, mas escrever, responder e encaminhar ficam
+            indisponíveis. Depois é possível editar os servidores e testar de novo.
+          </p>
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={(e) => void save(e as unknown as FormEvent, true)}
+          >
+            Salvar como somente leitura
+          </button>
+        </div>
+      )}
+      {test && !test.imap.ok && (
+        <p className="muted small" role="note">
+          Sem o recebimento (IMAP) funcionando não dá para salvar a conta. Corrija os dados e teste de novo.
+        </p>
       )}
       {error && (
         <p className="error" role="alert">
@@ -345,7 +407,7 @@ function AccountEditor({
         <button type="button" className="secondary" onClick={runTest} disabled={busy !== null}>
           {busy === "test" ? "Testando…" : "Testar conexão"}
         </button>
-        <button type="submit" disabled={busy !== null}>
+        <button type="submit" disabled={busy !== null || testFailed}>
           {busy === "save" ? "Salvando…" : "Salvar conta"}
         </button>
       </div>
@@ -359,7 +421,7 @@ function MailView({
   onAiSettings,
 }: {
   accounts: MailAccount[];
-  onManageAccounts: () => void;
+  onManageAccounts: (editAccountId?: number) => void;
   onAiSettings: () => void;
 }) {
   const [accountId, setAccountId] = useState(accounts[0].id);
@@ -372,6 +434,19 @@ function MailView({
   const [open, setOpen] = useState<MessageRef | null>(null);
   const [composing, setComposing] = useState<ComposeRequest | null>(null);
   const [assist, setAssist] = useState(false);
+  /** Aviso de conta somente leitura (tentou escrever, responder ou encaminhar). */
+  const [readOnlyWarning, setReadOnlyWarning] = useState(false);
+  const currentAccount = accounts.find((a) => a.id === accountId) ?? accounts[0];
+
+  /** Abre a escrita, exceto em conta somente leitura: ali mostra o aviso com o caminho para corrigir. */
+  function startCompose(request: ComposeRequest) {
+    setNotice(null);
+    if (accounts.find((a) => a.id === request.accountId)?.readOnly) {
+      setReadOnlyWarning(true);
+      return;
+    }
+    setComposing(request);
+  }
 
   // Resultados guardados com a chave do pedido: o que não bate com a chave atual está "carregando".
   const [folderResult, setFolderResult] = useState<{ key: number; folders?: Folder[]; error?: string } | null>(null);
@@ -435,6 +510,7 @@ function MailView({
     setNotice(null);
     setOpen(null);
     setAssist(false);
+    setReadOnlyWarning(false);
   }
 
   /** Atualiza uma linha da lista sem recarregar (lida/estrela). */
@@ -467,10 +543,7 @@ function MailView({
       <aside className="sidebar">
         <button
           className="compose-button"
-          onClick={() => {
-            setNotice(null);
-            setComposing({ accountId, mode: "new" });
-          }}
+          onClick={() => startCompose({ accountId, mode: "new" })}
         >
           ✎ Escrever
         </button>
@@ -485,6 +558,7 @@ function MailView({
           {accounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.label}
+              {a.readOnly ? " (somente leitura)" : ""}
             </option>
           ))}
         </select>
@@ -501,7 +575,7 @@ function MailView({
             </button>
           ))}
         </nav>
-        <button className="secondary" onClick={onManageAccounts}>
+        <button className="secondary" onClick={() => onManageAccounts()}>
           Gerenciar contas
         </button>
         <button className="secondary" onClick={onAiSettings}>
@@ -543,6 +617,27 @@ function MailView({
           </button>
         </form>
 
+        {currentAccount.readOnly && (
+          <div className="readonly-banner" role="status">
+            Conta somente leitura: o envio não está disponível.
+          </div>
+        )}
+        {readOnlyWarning && currentAccount.readOnly && (
+          <div className="readonly-offer" role="alert">
+            <p>
+              <strong>O envio não está disponível para esta conta.</strong> Ela foi salva como somente leitura porque o
+              servidor de envio (SMTP) não respondeu. Edite os servidores e teste a conexão de novo para liberar o envio.
+            </p>
+            <div className="actions">
+              <button type="button" onClick={() => onManageAccounts(currentAccount.id)}>
+                Editar servidores e testar de novo
+              </button>
+              <button type="button" className="secondary" onClick={() => setReadOnlyWarning(false)}>
+                Fechar
+              </button>
+            </div>
+          </div>
+        )}
         {error && (
           <p className="error" role="alert">
             {error}
@@ -623,7 +718,7 @@ function MailView({
 
       {open && !composing && (
         <Reader
-          onCompose={(mode, aiDraft) => setComposing({ accountId: open.accountId, mode, original: open, aiDraft })}
+          onCompose={(mode, aiDraft) => startCompose({ accountId: open.accountId, mode, original: open, aiDraft })}
           onOpenAiSettings={onAiSettings}
           key={`${open.accountId}|${open.folder}|${open.uid}`}
           messageRef={open}
