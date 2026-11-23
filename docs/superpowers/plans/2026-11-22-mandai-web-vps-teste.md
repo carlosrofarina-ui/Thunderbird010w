@@ -53,3 +53,4 @@
 - [ ] Backup do Caddyfile; adicionar o bloco `mandai.38.49.216.109.sslip.io`; `caddy validate --config /etc/caddy/Caddyfile`; `systemctl reload caddy`.
 - [ ] Verificar: `curl -sI https://mandai.38.49.216.109.sslip.io/` → 200 com HSTS; `curl -fsS .../api/health` → ok; `curl -sI https://rakazo.38.49.216.109.sslip.io` e `https://orca.38.49.216.109.sslip.io` respondem como antes.
 - [ ] Relatar: caminho do backup, comandos de rollback (`cp <backup> /etc/caddy/Caddyfile && systemctl reload caddy`; `docker compose -f docker-compose.shared-proxy.yml down`).
+
