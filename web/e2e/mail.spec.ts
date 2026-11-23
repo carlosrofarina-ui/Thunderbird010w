@@ -76,8 +76,8 @@ test("adicionar conta e ver a caixa de entrada (com prints)", async ({ page }) =
   await page.screenshot({ path: "screenshots/05-adicionar-conta.png", fullPage: true });
 
   await form.getByRole("button", { name: "Testar conexão" }).click();
-  await expect(form.getByRole("status")).toContainText("IMAP: ✔ conectado");
-  await expect(form.getByRole("status")).toContainText("SMTP: ✔ conectado");
+  await expect(form.getByRole("status")).toContainText("Recebimento: OK");
+  await expect(form.getByRole("status")).toContainText("Envio: OK");
   await page.screenshot({ path: "screenshots/06-conexao-ok.png", fullPage: true });
 
   await form.getByRole("button", { name: "Salvar conta" }).click();

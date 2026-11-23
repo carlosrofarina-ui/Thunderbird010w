@@ -172,10 +172,12 @@ sobe só o contêiner `mandai`, publicado em `127.0.0.1:8094`, e acrescente um b
    ```
 
    O `mandai` deve ficar `healthy` em até 30 segundos e o `curl` deve responder `{"status":"ok"}`.
+
 4. O `MANDAI_TRUSTED_PROXY` já vem no compose como `172.30.43.1`: o gateway da rede `172.30.43.0/24` por onde o
    proxy do host chega ao contêiner. **Não repita no `.env`.** Se mudar a sub-rede em `networks.mandai-net.ipam`,
    mude o gateway em `MANDAI_TRUSTED_PROXY` para a mesma faixa; se os dois não combinarem, o limite de tentativas
    de login passa a ver todos os visitantes como o mesmo IP.
+
 5. No proxy do host, use o bloco de [`web/deploy/Caddyfile.host-snippet`](../../web/deploy/Caddyfile.host-snippet):
    copie o bloco, troque `mandai.SEU-IP.sslip.io` pelo domínio de verdade e acrescente ao `/etc/caddy/Caddyfile`.
    Antes de recarregar, faça o backup e valide:
@@ -189,6 +191,7 @@ sobe só o contêiner `mandai`, publicado em `127.0.0.1:8094`, e acrescente um b
    No Nginx, o equivalente é um `server` com `proxy_pass http://127.0.0.1:8094;`, `proxy_set_header
    X-Forwarded-For $remote_addr;`, `client_max_body_size 30m;` e os mesmos cabeçalhos de segurança (HSTS,
    `X-Content-Type-Options`, `server_tokens off`).
+
 6. Verifique o site novo e confirme que os sites que já estavam no proxy continuam respondendo:
 
    ```sh

@@ -41,7 +41,15 @@ config.clientDir = resolve(config.clientDir);
 const db = openDatabase(config.dataDir);
 const auth = new AuthService(db, config.sessionTtlHours);
 await auth.ensureInitialAdmin(config.adminUser, config.adminPassword);
-const app = await buildApp({ config, db, auth, logger: false, ai: { client: { fetch: fakeOpenRouter() } } });
+const app = await buildApp({
+  config,
+  db,
+  auth,
+  logger: false,
+  // Prazos curtos só nos testes de tela: um SMTP que não responde precisa falhar rápido (w10-somente-leitura.spec.ts).
+  mail: { connectionTimeoutMs: 3000, testTimeoutMs: 5000 },
+  ai: { client: { fetch: fakeOpenRouter() } },
+});
 const shutdown = async (): Promise<void> => {
   await app.close();
   db.close();
