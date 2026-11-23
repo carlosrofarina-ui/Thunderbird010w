@@ -26,7 +26,6 @@ Siga o roteiro e anote o que divergir.
 2. Não ative proxy de CDN (nuvem laranja do Cloudflare) até o primeiro certificado sair: o Caddy usa o desafio
    HTTP na porta 80.
 3. Confira a propagação antes de subir: `dig +short mail.suaempresa.com.br` deve mostrar o IP da VPS.
-
 4. Se existir um registro `CAA` no domínio, ele precisa permitir `letsencrypt.org`.
 
 ## 3. Preparar a VPS
@@ -173,6 +172,7 @@ sobe só o contêiner `mandai`, publicado em `127.0.0.1:8094`, e acrescente um b
    ```
 
    O `mandai` deve ficar `healthy` em até 30 segundos e o `curl` deve responder `{"status":"ok"}`.
+
 4. O `MANDAI_TRUSTED_PROXY` já vem no compose como `172.30.43.1`: o gateway da rede `172.30.43.0/24` por onde o
    proxy do host chega ao contêiner. **Não repita no `.env`.** Se mudar a sub-rede em `networks.mandai-net.ipam`,
    mude o gateway em `MANDAI_TRUSTED_PROXY` para a mesma faixa; se os dois não combinarem, o limite de tentativas
