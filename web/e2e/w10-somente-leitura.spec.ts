@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { createServer, type Server, type Socket } from "node:net";
 
 /**
@@ -39,6 +39,26 @@ function fakeImap(s: Socket): void {
   });
 }
 
+/**
+ * Entra e abre o formulário de nova conta, com ou sem contas já cadastradas (no CI o mail.spec deixa uma do GreenMail).
+ * Espera a tela decidir: as contas carregam depois do login.
+ */
+async function openNewAccountForm(page: Page) {
+  await page.goto("/");
+  await page.getByLabel("Usuário").fill("admin");
+  await page.getByLabel("Senha").fill("senha-e2e-1234");
+  await page.getByRole("button", { name: "Entrar" }).click();
+  const form = page.getByRole("form", { name: "Conta de e-mail" });
+  const manage = page.getByRole("button", { name: "Gerenciar contas" });
+  await expect(form.or(manage)).toBeVisible();
+  if (await manage.isVisible()) {
+    await manage.click();
+    await page.getByRole("button", { name: "Adicionar conta" }).click();
+  }
+  await expect(form).toBeVisible();
+  return form;
+}
+
 test.describe.configure({ mode: "serial" });
 
 let imapServer: Server;
@@ -54,18 +74,7 @@ test.afterAll(async () => {
 
 test("SMTP mudo: o teste termina, mostra cada resultado e permite salvar somente leitura (com prints)", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto("/");
-  await page.getByLabel("Usuário").fill("admin");
-  await page.getByLabel("Senha").fill("senha-e2e-1234");
-  await page.getByRole("button", { name: "Entrar" }).click();
-
-  const addButton = page.getByRole("button", { name: "Adicionar conta" });
-  if (await page.getByRole("button", { name: "Gerenciar contas" }).isVisible().catch(() => false)) {
-    await page.getByRole("button", { name: "Gerenciar contas" }).click();
-  }
-  if (await addButton.isVisible().catch(() => false)) await addButton.click();
-
-  const form = page.getByRole("form", { name: "Conta de e-mail" });
+  const form = await openNewAccountForm(page);
   await form.getByLabel("Provedor").selectOption("custom");
   await form.getByLabel("E-mail").fill("leitura@exemplo.com.br");
   await form.getByLabel("Nome da conta").fill("KingHost");
@@ -90,6 +99,11 @@ test("SMTP mudo: o teste termina, mostra cada resultado e permite salvar somente
   await page.screenshot({ path: "screenshots/11-smtp-falhou-somente-leitura.png", fullPage: true });
 
   await form.getByRole("button", { name: "Salvar como somente leitura" }).click();
+  // Sem outras contas a tela já volta aos e-mails; com outras (CI), fica na lista de contas.
+  const back = page.getByRole("button", { name: "Voltar aos e-mails" });
+  await expect(page.getByLabel("Conta", { exact: true }).or(back)).toBeVisible();
+  if (await back.isVisible()) await back.click();
+  await page.getByLabel("Conta", { exact: true }).selectOption({ label: "KingHost (somente leitura)" });
   await expect(page.getByRole("button", { name: /Caixa de entrada/ })).toBeVisible();
   await expect(page.getByText("Conta somente leitura: o envio não está disponível.")).toBeVisible();
 
@@ -110,17 +124,7 @@ test("SMTP mudo: o teste termina, mostra cada resultado e permite salvar somente
 
 test("IMAP e SMTP mudos: nenhum dos dois trava e a conta não pode ser salva", async ({ page }) => {
   test.setTimeout(60_000);
-  await page.goto("/");
-  await page.getByLabel("Usuário").fill("admin");
-  await page.getByLabel("Senha").fill("senha-e2e-1234");
-  await page.getByRole("button", { name: "Entrar" }).click();
-  if (await page.getByRole("button", { name: "Gerenciar contas" }).isVisible().catch(() => false)) {
-    await page.getByRole("button", { name: "Gerenciar contas" }).click();
-  }
-  const addButton = page.getByRole("button", { name: "Adicionar conta" });
-  if (await addButton.isVisible().catch(() => false)) await addButton.click();
-
-  const form = page.getByRole("form", { name: "Conta de e-mail" });
+  const form = await openNewAccountForm(page);
   await form.getByLabel("Provedor").selectOption("custom");
   await form.getByLabel("E-mail").fill("mudo@exemplo.com.br");
   await form.getByLabel("Senha").fill("senha-do-email");

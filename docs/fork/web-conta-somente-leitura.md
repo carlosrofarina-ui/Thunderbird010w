@@ -18,12 +18,12 @@ bloqueado para o IP do servidor: a conexão TCP nunca responde (sem RST). Antes,
 
 ## Salvar
 
-| Resultado do teste | O que a tela permite |
-|---|---|
-| IMAP e SMTP ok | Salvar conta (envio habilitado; numa conta somente leitura, isso libera o envio) |
+|  Resultado do teste  |                                      O que a tela permite                                       |
+|----------------------|-------------------------------------------------------------------------------------------------|
+| IMAP e SMTP ok       | Salvar conta (envio habilitado; numa conta somente leitura, isso libera o envio)                |
 | IMAP ok, SMTP falhou | Só **Salvar como somente leitura** (aviso e botão explícitos). "Salvar conta" fica desabilitado |
-| IMAP falhou | Não salva (o botão de salvar fica desabilitado até um teste novo) |
-| Sem teste | Salvar conta, como antes (uma conta já somente leitura continua assim) |
+| IMAP falhou          | Não salva (o botão de salvar fica desabilitado até um teste novo)                               |
+| Sem teste            | Salvar conta, como antes (uma conta já somente leitura continua assim)                          |
 
 O servidor guarda a escolha do usuário (`readOnly` no corpo de `POST /api/accounts` e `PUT /api/accounts/:id`); ele não
 refaz o teste. Ausente/`false` = envio habilitado.
@@ -49,3 +49,4 @@ criptografia das senhas, limites de teste) não mudou.
   salvar somente leitura, 409 no envio, migração a partir do estado anterior.
 - `e2e/w10-somente-leitura.spec.ts`: tela completa com IMAP falso + SMTP mudo (não precisa de GreenMail); gera os prints
   `11-smtp-falhou-somente-leitura.png` e `12-conta-somente-leitura-aviso.png`.
+
