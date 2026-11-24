@@ -108,3 +108,35 @@ jobs:
           tasks="$(grep -v '^#' .github/fork-test-tasks.txt | tr '\n' ' ')"
           # shellcheck disable=SC2086 # the task list is meant to be word-split
           ./gradlew $tasks
+
+  # Every build of develop is also published as a GitHub Release, which does not expire
+  # (the workflow artifact above is kept for 2 days only). Only after the tests passed.
+  release-apk:
+    name: Release - MandAI debug APK
+    needs: build-apk
+    if: ${{ github.repository != 'thunderbird/thunderbird-android' && github.ref == 'refs/heads/develop' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: MandAI-debug-${{ github.run_number }}
+          path: mandai-apk
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: mandai-debug-${{ github.run_number }}
+          SHA: ${{ github.sha }}
+        run: |
+          ls -l mandai-apk
+          gh release create "$TAG" mandai-apk/*.apk \
+            --target "$SHA" \
+            --title "MandAI debug ${{ github.run_number }}" \
+            --notes "APK de teste gerado da develop (commit ${SHA}). Instale por cima da versão anterior." \
+            --prerelease
