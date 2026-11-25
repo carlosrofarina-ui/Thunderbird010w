@@ -23,27 +23,32 @@ class AutoCalendarScanner(
     ): AutoCalendarScanSummary {
         val prefilter = BillPrefilter(settings.allowedSenders, settings.ignoredSenders)
         val known = knownMessages()
+        val accounts = mailbox.accountUuids()
+        val budget = AutoCalendarScanPlan.budgetPerAccount(maxMessages, accounts.size)
         var scanned = 0
         var candidates = 0
 
-        for (accountUuid in mailbox.accountUuids()) {
-            val budget = maxMessages - scanned
-            if (budget <= 0) break
-
+        for (accountUuid in accounts) {
             val since = AutoCalendarScanPlan.sinceMillis(scanStore.getCursor(accountUuid), nowMillis)
-            val messages = mailbox.findInboxSince(accountUuid, since, budget)
-            for (message in messages) {
-                if ((message.accountUuid to message.messageId) !in known && record(prefilter, message, nowMillis)) {
-                    candidates++
-                }
-            }
-            scanned += messages.size
+            val knownHere = known.filter { it.first == accountUuid }.mapTo(mutableSetOf()) { it.second }
+            // Already known messages inside the overlap must not eat the budget, so ask for that many more.
+            val fetchLimit = budget + knownHere.size
+            val fetched = mailbox.findInboxSince(accountUuid, since, fetchLimit)
+            val unknown = fetched.filter { it.messageId !in knownHere }
+            val taken = unknown.take(budget)
 
+            val evaluated = taken.map { it.messageId }
+            candidates += taken.count { record(prefilter, it, nowMillis) }
+            scanned += taken.size
+            if (evaluated.isNotEmpty()) scanStore.markEvaluated(accountUuid, evaluated, nowMillis)
+
+            val overBudget = unknown.size > budget
+            val processed = if (overBudget) fetched.take(fetched.indexOf(taken.last()) + 1) else fetched
             val cursor = AutoCalendarScanPlan.nextCursor(
                 sinceMillis = since,
                 nowMillis = nowMillis,
-                lastProcessedMillis = messages.lastOrNull()?.dateMillis,
-                hitLimit = messages.size >= budget,
+                lastProcessedMillis = processed.lastOrNull()?.dateMillis,
+                hitLimit = overBudget || fetched.size >= fetchLimit,
             )
             scanStore.setCursor(accountUuid, cursor)
         }
@@ -51,9 +56,10 @@ class AutoCalendarScanner(
     }
 
     private suspend fun knownMessages(): Set<Pair<String, String>> {
+        val evaluated = scanStore.getEvaluated().map { it.accountUuid to it.messageId }
         val pending = scanStore.getPending().map { it.accountUuid to it.messageId }
         val entries = entryStore.getAll().map { it.candidate.accountUuid to it.candidate.messageId }
-        return (pending + entries).toSet()
+        return (evaluated + pending + entries).toSet()
     }
 
     private suspend fun record(prefilter: BillPrefilter, message: ScannedMessage, nowMillis: Long): Boolean {

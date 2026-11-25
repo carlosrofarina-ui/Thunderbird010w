@@ -12,6 +12,7 @@ import net.thunderbird.core.configstore.backend.ConfigBackend
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
 import net.thunderbird.core.configstore.testing.TestConfigBackend
 import net.thunderbird.feature.mail.message.autocalendar.BillPrefilterReason
+import net.thunderbird.feature.mail.message.autocalendar.EvaluatedMessages
 import net.thunderbird.feature.mail.message.autocalendar.PendingBillMessage
 import net.thunderbird.feature.mail.message.autocalendar.PendingBills
 import org.junit.Test
@@ -105,9 +106,27 @@ class DefaultAutoCalendarScanStoreTest {
     }
 
     @Test
+    fun `should remember evaluated messages without duplicates`() = runTest {
+        testSubject.markEvaluated("acc", listOf("m1", "m2", "m1"), atMillis = 5)
+        testSubject.markEvaluated("acc", listOf("m2", "m3"), atMillis = 6)
+
+        val evaluated = testSubject.getEvaluated()
+        assertThat(evaluated.map { it.messageId }).containsExactly("m1", "m2", "m3")
+        assertThat(evaluated.first().evaluatedAtMillis).isEqualTo(5)
+    }
+
+    @Test
+    fun `evaluated messages should not grow past the limit`() = runTest {
+        testSubject.markEvaluated("acc", (1..EvaluatedMessages.MAX_EVALUATED + 5).map { "m$it" }, atMillis = 1)
+
+        assertThat(testSubject.getEvaluated()).hasSize(EvaluatedMessages.MAX_EVALUATED)
+    }
+
+    @Test
     fun `codec should drop unreadable items instead of failing`() {
         assertThat(AutoCalendarScanCodec.decodePending("not json")).isEmpty()
         assertThat(AutoCalendarScanCodec.decodePending("[{\"account\":\"a\"},1,\"x\"]")).isEmpty()
+        assertThat(AutoCalendarScanCodec.decodeEvaluated("[{\"account\":\"a\"},2]")).isEmpty()
         assertThat(AutoCalendarScanCodec.decodeCursors("not json")).isEmpty()
         assertThat(AutoCalendarScanCodec.decodeCursors("{\"a\":\"x\",\"b\":5}")).isEqualTo(mapOf("b" to 5L))
     }

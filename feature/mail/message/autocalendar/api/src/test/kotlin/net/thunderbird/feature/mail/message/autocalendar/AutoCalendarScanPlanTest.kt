@@ -32,7 +32,7 @@ class AutoCalendarScanPlanTest {
     }
 
     @Test
-    fun `next cursor without hitting the limit should keep an overlap before now`() {
+    fun `next cursor without hitting the limit should keep a one day overlap before now`() {
         val result = AutoCalendarScanPlan.nextCursor(
             sinceMillis = now - day,
             nowMillis = now,
@@ -40,7 +40,7 @@ class AutoCalendarScanPlanTest {
             hitLimit = false,
         )
 
-        assertThat(result).isEqualTo(now - 6 * hour)
+        assertThat(result).isEqualTo(now - 24 * hour)
     }
 
     @Test
@@ -96,5 +96,25 @@ class AutoCalendarScanPlanTest {
         val decision = AutoCalendarScanPlan.scheduleFor(true, AutoCalendarSettings(enabled = false))
 
         assertThat(decision).isEqualTo(ScheduleDecision.Cancel)
+    }
+
+    @Test
+    fun `next cursor should move one millisecond when the limit was hit without progress`() {
+        val result = AutoCalendarScanPlan.nextCursor(
+            sinceMillis = now - hour,
+            nowMillis = now,
+            lastProcessedMillis = now - hour,
+            hitLimit = true,
+        )
+
+        assertThat(result).isEqualTo(now - hour + 1)
+    }
+
+    @Test
+    fun `budget should be shared among accounts with a minimum`() {
+        assertThat(AutoCalendarScanPlan.budgetPerAccount(maxMessages = 50, accountCount = 1)).isEqualTo(50)
+        assertThat(AutoCalendarScanPlan.budgetPerAccount(maxMessages = 50, accountCount = 2)).isEqualTo(25)
+        assertThat(AutoCalendarScanPlan.budgetPerAccount(maxMessages = 50, accountCount = 10)).isEqualTo(10)
+        assertThat(AutoCalendarScanPlan.budgetPerAccount(maxMessages = 50, accountCount = 0)).isEqualTo(50)
     }
 }

@@ -3,6 +3,7 @@ package com.fsck.k9.ui.autocalendar
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
@@ -41,6 +42,8 @@ class AutoCalendarWorker(
             // Counts only, never message data.
             Log.v(TAG, "scanned=%d candidates=%d", summary.scanned, summary.candidates)
             Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.w(TAG, "scan failed: %s", e.javaClass.simpleName)
             Result.retry()

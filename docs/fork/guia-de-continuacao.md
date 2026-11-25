@@ -311,8 +311,8 @@ Trabalho periódico e pré-filtro, ainda sem IA e sem escrever na agenda. Ver o 
   `AutoCalendarScanStore` e `AutoCalendarMailbox`. As configurações ganharam `enabled` (desligado), `allowedSenders` e
   `ignoredSenders`.
 
-- `internal`: `AutoCalendarScanStore` num `ConfigStore` de `backend` exclusivo `auto_calendar_scan` (cursor por conta e
-  até 200 mensagens pendentes de IA).
+- `internal`: `AutoCalendarScanStore` num `ConfigStore` de `backend` exclusivo `auto_calendar_scan` (cursor por conta,
+  até 1000 mensagens já avaliadas e até 200 pendentes de IA; o PR-3 usa `markEvaluated`).
 
 - `legacy/ui/legacy` (pacote `com.fsck.k9.ui.autocalendar`): `AutoCalendarWorker`, `AutoCalendarScheduler` (iniciado no
   `onCreate` do `BaseApplication`) e `LegacyAutoCalendarMailbox`. O worker foi acrescentado aos dois

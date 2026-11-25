@@ -7,6 +7,11 @@ import java.util.concurrent.TimeUnit
  */
 object AutoCalendarScanPlan {
     const val MAX_MESSAGES_PER_RUN = 50
+    const val MIN_MESSAGES_PER_ACCOUNT = 10
+
+    /** Share of the run cap for each account, so one busy Inbox does not starve the others. */
+    fun budgetPerAccount(maxMessages: Int, accountCount: Int): Int =
+        maxOf(MIN_MESSAGES_PER_ACCOUNT, maxMessages / maxOf(1, accountCount))
 
     /** First run of an account: only the last two days, so enabling the feature does not scan the whole Inbox. */
     val FIRST_RUN_LOOK_BACK_MILLIS: Long = TimeUnit.DAYS.toMillis(2)
@@ -15,10 +20,10 @@ object AutoCalendarScanPlan {
     val MAX_LOOK_BACK_MILLIS: Long = TimeUnit.DAYS.toMillis(7)
 
     /**
-     * Messages are dated by their sender, and can reach the device later. The next run starts a bit before the
-     * previous one ended. Repeated messages are skipped by the stores, so the overlap is harmless.
+     * A run starts a bit before the previous one ended, in case a message was stored late. Messages already evaluated
+     * are skipped (see [AutoCalendarScanStore.getEvaluated]), so the overlap is harmless.
      */
-    val OVERLAP_MILLIS: Long = TimeUnit.HOURS.toMillis(6)
+    val OVERLAP_MILLIS: Long = TimeUnit.HOURS.toMillis(24)
 
     fun sinceMillis(cursorMillis: Long?, nowMillis: Long): Long {
         val earliest = nowMillis - MAX_LOOK_BACK_MILLIS
@@ -37,8 +42,9 @@ object AutoCalendarScanPlan {
      */
     fun nextCursor(sinceMillis: Long, nowMillis: Long, lastProcessedMillis: Long?, hitLimit: Boolean): Long =
         if (hitLimit && lastProcessedMillis != null) {
-            // Continue from the last message; the same-date ones are skipped by the stores.
-            maxOf(sinceMillis, lastProcessedMillis)
+            // Continue from the last message. If it is not past the start, move one millisecond so the run cannot
+            // get stuck on a crowd of messages with the same date.
+            if (lastProcessedMillis <= sinceMillis) sinceMillis + 1 else lastProcessedMillis
         } else {
             maxOf(sinceMillis, nowMillis - OVERLAP_MILLIS)
         }

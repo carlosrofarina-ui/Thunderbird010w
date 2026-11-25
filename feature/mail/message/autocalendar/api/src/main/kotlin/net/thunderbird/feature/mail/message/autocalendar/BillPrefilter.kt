@@ -36,7 +36,8 @@ data class BillPrefilterResult(
 /**
  * Cheap local check that decides whether a message may be a bill or an invoice, so only those are sent to the AI.
  *
- * Text is compared without accents and case. Each keyword adds its weight once. A message passes with
+ * Text is compared without accents and case, and keywords only match as whole words. Each keyword adds its weight
+ * once. A message passes with
  * [KEYWORD_THRESHOLD] points, or with [ALLOWED_SENDER_THRESHOLD] points when the sender is on the allowed list. One
  * weak word such as "fatura" alone (typical of marketing) does not pass.
  *
@@ -59,7 +60,7 @@ class BillPrefilter(
 
     private fun evaluateText(input: BillPrefilterInput, allowed: Boolean): BillPrefilterResult {
         val text = normalize("${input.subject} ${input.preview}")
-        val score = KEYWORDS.filter { (term, _) -> text.contains(term) }.sumOf { (_, weight) -> weight }
+        val score = score(text)
         return when {
             allowed && score >= ALLOWED_SENDER_THRESHOLD ->
                 BillPrefilterResult(true, BillPrefilterReason.AllowedSender, score)
@@ -69,27 +70,48 @@ class BillPrefilter(
         }
     }
 
+    private fun score(text: String): Int {
+        val base = KEYWORDS.filter { (pattern, _) -> pattern.containsMatchIn(text) }.sumOf { (_, weight) -> weight }
+        // "Sua fatura fechou / chegou / está disponível": no other keyword needed.
+        val invoiceReady = INVOICE_WORD.containsMatchIn(text) && INVOICE_READY.containsMatchIn(text)
+        return base + if (invoiceReady) INVOICE_READY_BONUS else 0
+    }
+
     companion object {
         const val KEYWORD_THRESHOLD = 3
         const val ALLOWED_SENDER_THRESHOLD = 2
 
         private const val STRONG = 3
         private const val MEDIUM = 2
+        private const val WEAK = 1
+        private const val INVOICE_READY_BONUS = 1
+
+        /** Whole words only (an optional plural "s" is allowed): "faturamento" and "convence" do not match. */
+        private fun word(term: String) = Regex("(?<![a-z0-9])${Regex.escape(term)}s?(?![a-z0-9])")
+
+        private val INVOICE_WORD = word("fatura")
+        private val INVOICE_READY = Regex("(?<![a-z0-9])(fechou|chegou|disponivel)(?![a-z0-9])")
 
         /** Normalized terms (no accents, lowercase) with their weights. */
-        private val KEYWORDS: List<Pair<String, Int>> = listOf(
-            "boleto" to STRONG,
+        private val KEYWORDS: List<Pair<Regex, Int>> = listOf(
             "linha digitavel" to STRONG,
             "codigo de barras" to STRONG,
             "valor a pagar" to STRONG,
             "total a pagar" to STRONG,
             "pix copia e cola" to STRONG,
+            "boleto" to MEDIUM,
             "vencimento" to MEDIUM,
             "vence em" to MEDIUM,
+            "vence dia" to MEDIUM,
             "vence hoje" to MEDIUM,
             "vence amanha" to MEDIUM,
             "pague ate" to MEDIUM,
             "fatura" to MEDIUM,
+            "cobranca" to MEDIUM,
+            "mensalidade" to MEDIUM,
+            "condominio" to MEDIUM,
+            "iptu" to MEDIUM,
+            "ipva" to MEDIUM,
             "2a via" to MEDIUM,
             "conta de luz" to MEDIUM,
             "conta de agua" to MEDIUM,
@@ -97,7 +119,8 @@ class BillPrefilter(
             "conta de telefone" to MEDIUM,
             "conta de internet" to MEDIUM,
             "conta de energia" to MEDIUM,
-        )
+            "pagamento" to WEAK,
+        ).map { (term, weight) -> word(term) to weight }
 
         private val MARKS = Regex("\\p{M}+")
         private val WHITESPACE = Regex("\\s+")

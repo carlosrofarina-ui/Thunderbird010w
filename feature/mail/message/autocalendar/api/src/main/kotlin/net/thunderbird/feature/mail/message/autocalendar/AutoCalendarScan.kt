@@ -27,6 +27,25 @@ object PendingBills {
         }
 }
 
+/** A message the check already looked at (candidate or not), so it is never evaluated twice. */
+data class EvaluatedMessage(
+    val accountUuid: String,
+    val messageId: String,
+    val evaluatedAtMillis: Long,
+)
+
+object EvaluatedMessages {
+    const val MAX_EVALUATED = 1000
+
+    /** Keeps the [max] most recently evaluated ones. */
+    fun prune(evaluated: List<EvaluatedMessage>, max: Int = MAX_EVALUATED): List<EvaluatedMessage> =
+        if (evaluated.size <= max) {
+            evaluated
+        } else {
+            evaluated.sortedByDescending { it.evaluatedAtMillis }.take(max)
+        }
+}
+
 /**
  * Where the periodic check remembers how far it got and what it found. Own ConfigStore; no table of the original app
  * is touched.
@@ -43,6 +62,14 @@ interface AutoCalendarScanStore {
     suspend fun addPending(message: PendingBillMessage)
 
     suspend fun removePending(accountUuid: String, messageId: String)
+
+    suspend fun getEvaluated(): List<EvaluatedMessage>
+
+    /**
+     * Remembers that these messages were evaluated. The AI extraction also calls this for messages it discarded, so
+     * they are not offered again.
+     */
+    suspend fun markEvaluated(accountUuid: String, messageIds: Collection<String>, atMillis: Long)
 }
 
 /** A message of the Inbox, as the pre-filter needs it. */
@@ -64,7 +91,8 @@ interface AutoCalendarMailbox {
     fun accountUuids(): List<String>
 
     /**
-     * Inbox messages of the account dated at or after [sinceMillis], oldest first, at most [limit].
+     * Inbox messages of the account received at or after [sinceMillis], oldest first, at most [limit]. The date is the
+     * one the device recorded when the message arrived, not the sender's.
      */
     suspend fun findInboxSince(accountUuid: String, sinceMillis: Long, limit: Int): List<ScannedMessage>
 }

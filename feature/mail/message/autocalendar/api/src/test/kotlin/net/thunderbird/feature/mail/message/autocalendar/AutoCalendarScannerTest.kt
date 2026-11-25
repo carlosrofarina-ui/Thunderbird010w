@@ -4,7 +4,6 @@ import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
-import assertk.assertions.isNull
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.test.runTest
@@ -43,7 +42,7 @@ class AutoCalendarScannerTest {
     @Test
     fun `should use the sender rules of the settings`() = runTest {
         mailbox.messages += message("1", "Sua fatura está disponível")
-        mailbox.messages += message("2", "Boleto", email = "x@spam.com")
+        mailbox.messages += message("2", "Boleto vence em 10/12", email = "x@spam.com")
         val settings = AutoCalendarSettings(
             allowedSenders = setOf("empresa.com.br"),
             ignoredSenders = setOf("spam.com"),
@@ -56,7 +55,7 @@ class AutoCalendarScannerTest {
 
     @Test
     fun `should not record a message twice`() = runTest {
-        mailbox.messages += message("1", "Seu boleto")
+        mailbox.messages += message("1", "Seu boleto vence em 10/12")
 
         testSubject.scan(AutoCalendarSettings(), now)
         val second = testSubject.scan(AutoCalendarSettings(), now + hour)
@@ -67,7 +66,7 @@ class AutoCalendarScannerTest {
 
     @Test
     fun `should skip a message that already has an entry`() = runTest {
-        mailbox.messages += message("1", "Seu boleto")
+        mailbox.messages += message("1", "Seu boleto vence em 10/12")
         entryStore.put(
             AutoCalendarEntry(
                 candidate = AutoCalendarCandidate(
@@ -96,15 +95,15 @@ class AutoCalendarScannerTest {
 
         testSubject.scan(AutoCalendarSettings(), now)
 
-        assertThat(scanStore.getCursor("a")).isEqualTo(now - 6 * hour)
-        assertThat(scanStore.getCursor("b")).isEqualTo(now - 6 * hour)
+        assertThat(scanStore.getCursor("a")).isEqualTo(now - 24 * hour)
+        assertThat(scanStore.getCursor("b")).isEqualTo(now - 24 * hour)
     }
 
     @Test
     fun `should start from the stored cursor`() = runTest {
         scanStore.setCursor("acc", now - 3 * hour)
-        mailbox.messages += message("old", "Boleto", date = now - 4 * hour)
-        mailbox.messages += message("new", "Boleto", date = now - 2 * hour)
+        mailbox.messages += message("old", "Boleto vence em 10/12", date = now - 4 * hour)
+        mailbox.messages += message("new", "Boleto vence em 10/12", date = now - 2 * hour)
 
         testSubject.scan(AutoCalendarSettings(), now)
 
@@ -113,26 +112,58 @@ class AutoCalendarScannerTest {
 
     @Test
     fun `should stop at the cap and continue from the last message next time`() = runTest {
-        (1..5).forEach { mailbox.messages += message("m$it", "Boleto $it", date = now - (10 - it) * hour) }
+        (1..25).forEach { mailbox.messages += message("m$it", "Boleto vence em $it", date = now - (40 - it) * hour) }
 
-        val first = testSubject.scan(AutoCalendarSettings(), now, maxMessages = 3)
-        assertThat(first.scanned).isEqualTo(3)
-        assertThat(scanStore.getCursor("acc")).isEqualTo(now - 7 * hour)
+        val first = testSubject.scan(AutoCalendarSettings(), now, maxMessages = 10)
+        assertThat(first.scanned).isEqualTo(10)
+        assertThat(scanStore.getCursor("acc")).isEqualTo(now - 30 * hour)
 
-        testSubject.scan(AutoCalendarSettings(), now + hour, maxMessages = 3)
+        testSubject.scan(AutoCalendarSettings(), now + hour, maxMessages = 10)
+        testSubject.scan(AutoCalendarSettings(), now + 2 * hour, maxMessages = 10)
 
-        assertThat(scanStore.getPending().map { it.messageId }.toSet())
-            .isEqualTo(setOf("m1", "m2", "m3", "m4", "m5"))
+        assertThat(scanStore.getPending().size).isEqualTo(25)
     }
 
     @Test
-    fun `should not touch the cursor of an account left without budget`() = runTest {
+    fun `should not get stuck on many messages with the same date`() = runTest {
+        (1..30).forEach { mailbox.messages += message("m$it", "Boleto vence em $it", date = now - 3 * hour) }
+
+        repeat(3) { testSubject.scan(AutoCalendarSettings(), now + it * hour, maxMessages = 10) }
+
+        assertThat(scanStore.getPending().size).isEqualTo(30)
+    }
+
+    @Test
+    fun `evaluated messages that are not candidates should not be evaluated again`() = runTest {
+        mailbox.messages += message("1", "Almoço amanhã?")
+
+        testSubject.scan(AutoCalendarSettings(), now)
+        val second = testSubject.scan(AutoCalendarSettings(), now + hour)
+
+        assertThat(scanStore.getEvaluated().map { it.messageId }).containsExactly("1")
+        assertThat(second.scanned).isEqualTo(0)
+    }
+
+    @Test
+    fun `a message marked as evaluated by the extraction should be skipped`() = runTest {
+        mailbox.messages += message("1", "Seu boleto vence em 10/12")
+        scanStore.markEvaluated("acc", listOf("1"), now)
+
+        val summary = testSubject.scan(AutoCalendarSettings(), now)
+
+        assertThat(summary).isEqualTo(AutoCalendarScanSummary(0, 0))
+    }
+
+    @Test
+    fun `a busy account should not starve the others`() = runTest {
         mailbox.accounts = listOf("a", "b")
-        mailbox.messages += message("1", "Boleto", account = "a")
+        (1..30).forEach { mailbox.messages += message("m$it", "Boleto vence em $it", account = "a") }
+        mailbox.messages += message("b1", "Boleto vence em 10/12", account = "b")
 
-        testSubject.scan(AutoCalendarSettings(), now, maxMessages = 1)
+        val summary = testSubject.scan(AutoCalendarSettings(), now, maxMessages = 20)
 
-        assertThat(scanStore.getCursor("b")).isNull()
+        assertThat(summary.scanned).isEqualTo(11)
+        assertThat(scanStore.getPending().filter { it.accountUuid == "b" }.size).isEqualTo(1)
     }
 
     @Test
@@ -160,6 +191,7 @@ class AutoCalendarScannerTest {
     private class FakeScanStore : AutoCalendarScanStore {
         private val cursors = mutableMapOf<String, Long>()
         private val pending = mutableListOf<PendingBillMessage>()
+        private val evaluated = mutableListOf<EvaluatedMessage>()
 
         override suspend fun getCursor(accountUuid: String): Long? = cursors[accountUuid]
 
@@ -177,6 +209,12 @@ class AutoCalendarScannerTest {
 
         override suspend fun removePending(accountUuid: String, messageId: String) {
             pending.removeAll { it.accountUuid == accountUuid && it.messageId == messageId }
+        }
+
+        override suspend fun getEvaluated(): List<EvaluatedMessage> = evaluated.toList()
+
+        override suspend fun markEvaluated(accountUuid: String, messageIds: Collection<String>, atMillis: Long) {
+            messageIds.forEach { evaluated += EvaluatedMessage(accountUuid, it, atMillis) }
         }
     }
 

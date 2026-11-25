@@ -5,6 +5,7 @@ import app.k9mail.legacy.message.controller.MessageReference
 import com.fsck.k9.mailstore.MessageColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import net.thunderbird.core.android.account.LegacyAccount
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarMailbox
 import net.thunderbird.feature.mail.message.autocalendar.ScannedMessage
@@ -17,22 +18,28 @@ class LegacyAutoCalendarMailbox(
     private val messageListRepository: MessageListRepository,
 ) : AutoCalendarMailbox {
 
-    override fun accountUuids(): List<String> = accountManager.findAll()
-        .filter { it.inboxFolderId != null }
-        .map { it.id.toString() }
+    // Looked up once per run by accountUuids(), then reused by findInboxSince().
+    private var accountsByUuid: Map<String, LegacyAccount> = emptyMap()
+
+    override fun accountUuids(): List<String> {
+        accountsByUuid = accountManager.findAll()
+            .filter { it.inboxFolderId != null }
+            .associateBy { it.id.toString() }
+        return accountsByUuid.keys.toList()
+    }
 
     override suspend fun findInboxSince(accountUuid: String, sinceMillis: Long, limit: Int): List<ScannedMessage> =
         withContext(Dispatchers.IO) {
-            val account = accountManager.findAll().firstOrNull { it.id.toString() == accountUuid }
+            val account = accountsByUuid[accountUuid]
             val inboxFolderId = account?.inboxFolderId
             if (account == null || inboxFolderId == null) {
                 emptyList()
             } else {
                 messageListRepository.getMessages(
                     accountId = account.id,
-                    selection = "${MessageColumns.FOLDER_ID} = ? AND ${MessageColumns.DATE} >= ?",
+                    selection = "${MessageColumns.FOLDER_ID} = ? AND ${MessageColumns.INTERNAL_DATE} >= ?",
                     selectionArgs = arrayOf(inboxFolderId.toString(), sinceMillis.toString()),
-                    sortOrder = "${MessageColumns.DATE} ASC, ${MessageColumns.ID} ASC LIMIT $limit",
+                    sortOrder = "${MessageColumns.INTERNAL_DATE} ASC, ${MessageColumns.ID} ASC LIMIT $limit",
                 ) { message ->
                     val sender = message.fromAddresses.firstOrNull()
                     ScannedMessage(
@@ -43,7 +50,7 @@ class LegacyAutoCalendarMailbox(
                         senderEmail = sender?.address.orEmpty(),
                         subject = message.subject.orEmpty(),
                         preview = message.preview.takeIf { it.isPreviewTextAvailable }?.previewText.orEmpty(),
-                        dateMillis = message.messageDate,
+                        dateMillis = message.internalDate,
                     )
                 }
             }

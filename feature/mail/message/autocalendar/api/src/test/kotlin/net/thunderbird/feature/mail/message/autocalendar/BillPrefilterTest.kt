@@ -26,8 +26,56 @@ class BillPrefilterTest {
     }
 
     @Test
-    fun `should accept a boleto by itself`() {
-        assertThat(BillPrefilter().evaluate(input(subject = "Seu boleto chegou")).isCandidate).isTrue()
+    fun `a boleto by itself is not enough, but with payment words it is`() {
+        assertThat(BillPrefilter().evaluate(input(subject = "Seu boleto")).isCandidate).isFalse()
+        assertThat(BillPrefilter().evaluate(input(subject = "Boleto para pagamento")).isCandidate).isTrue()
+    }
+
+    @Test
+    fun `a boleto from an allowed sender passes`() {
+        val prefilter = BillPrefilter(allowedSenders = setOf("empresa.com.br"))
+
+        assertThat(prefilter.evaluate(input(subject = "Seu boleto")).isCandidate).isTrue()
+    }
+
+    @Test
+    fun `an invoice that closed, arrived or is available passes`() {
+        val prefilter = BillPrefilter()
+
+        listOf("Sua fatura fechou", "Sua fatura chegou", "Sua fatura está disponível").forEach {
+            assertThat(prefilter.evaluate(input(subject = it)).isCandidate).isTrue()
+        }
+    }
+
+    @Test
+    fun `should recognize other recurring charges`() {
+        val prefilter = BillPrefilter()
+
+        listOf(
+            "Mensalidade vence dia 10",
+            "Boleto do condomínio",
+            "IPTU 2026: cobrança",
+            "IPVA com vencimento próximo",
+        ).forEach { assertThat(prefilter.evaluate(input(subject = it)).isCandidate).isTrue() }
+    }
+
+    @Test
+    fun `should not match inside other words`() {
+        val prefilter = BillPrefilter()
+
+        assertThat(prefilter.evaluate(input(subject = "Faturamento e vencimento")).score).isEqualTo(2)
+        assertThat(prefilter.evaluate(input(subject = "Isso me convence em minutos")).score).isEqualTo(0)
+        assertThat(prefilter.evaluate(input(subject = "Faturamento disponível")).isCandidate).isFalse()
+    }
+
+    @Test
+    fun `plural forms should match`() {
+        assertThat(BillPrefilter().evaluate(input(subject = "Seus boletos e faturas")).score).isEqualTo(4)
+    }
+
+    @Test
+    fun `payment alone is a weak signal`() {
+        assertThat(BillPrefilter().evaluate(input(subject = "Pagamento recebido")).isCandidate).isFalse()
     }
 
     @Test
@@ -102,7 +150,7 @@ class BillPrefilterTest {
     fun `should not mistake a lookalike domain for an allowed one`() {
         val prefilter = BillPrefilter(allowedSenders = setOf("empresa.com.br"))
 
-        val result = prefilter.evaluate(input(subject = "Fatura disponível", email = "x@naoempresa.com.br"))
+        val result = prefilter.evaluate(input(subject = "Sua fatura", email = "x@naoempresa.com.br"))
 
         assertThat(result.isCandidate).isFalse()
     }
@@ -145,6 +193,6 @@ class BillPrefilterTest {
     fun `a missing sender address should not match any rule`() {
         val prefilter = BillPrefilter(ignoredSenders = setOf("empresa.com.br"))
 
-        assertThat(prefilter.evaluate(input(subject = "Boleto", email = "")).isCandidate).isTrue()
+        assertThat(prefilter.evaluate(input(subject = "Boleto vence em 10/12", email = "")).isCandidate).isTrue()
     }
 }

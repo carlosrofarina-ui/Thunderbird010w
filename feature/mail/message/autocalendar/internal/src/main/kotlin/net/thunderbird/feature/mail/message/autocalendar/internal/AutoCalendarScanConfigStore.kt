@@ -22,12 +22,15 @@ import net.thunderbird.core.configstore.ConfigStore
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarScanStore
 import net.thunderbird.feature.mail.message.autocalendar.BillPrefilterReason
+import net.thunderbird.feature.mail.message.autocalendar.EvaluatedMessage
+import net.thunderbird.feature.mail.message.autocalendar.EvaluatedMessages
 import net.thunderbird.feature.mail.message.autocalendar.PendingBillMessage
 import net.thunderbird.feature.mail.message.autocalendar.PendingBills
 
 internal data class AutoCalendarScanConfig(
     val cursors: Map<String, Long> = emptyMap(),
     val pending: List<PendingBillMessage> = emptyList(),
+    val evaluated: List<EvaluatedMessage> = emptyList(),
 )
 
 internal interface AutoCalendarScanConfigStore : ConfigStore<AutoCalendarScanConfig>
@@ -73,12 +76,26 @@ internal class DefaultAutoCalendarScanStore(
         }
     }
 
+    override suspend fun getEvaluated(): List<EvaluatedMessage> = configStore.config.first().evaluated
+
+    override suspend fun markEvaluated(accountUuid: String, messageIds: Collection<String>, atMillis: Long) {
+        configStore.update { current ->
+            val config = current ?: AutoCalendarScanConfig()
+            val already = config.evaluated.mapTo(mutableSetOf()) { it.accountUuid to it.messageId }
+            val added = messageIds.distinct()
+                .filter { (accountUuid to it) !in already }
+                .map { EvaluatedMessage(accountUuid, it, atMillis) }
+            config.copy(evaluated = EvaluatedMessages.prune(config.evaluated + added))
+        }
+    }
+
     private fun PendingBillMessage.matches(accountUuid: String, messageId: String) =
         this.accountUuid == accountUuid && this.messageId == messageId
 }
 
 private val CURSORS = ConfigKey.StringKey("auto_calendar_scan_cursors_json")
 private val PENDING = ConfigKey.StringKey("auto_calendar_scan_pending_json")
+private val EVALUATED = ConfigKey.StringKey("auto_calendar_scan_evaluated_json")
 
 /** Turns the scan state into JSON and back. Items that cannot be read are dropped instead of failing everything. */
 internal object AutoCalendarScanCodec {
@@ -113,6 +130,30 @@ internal object AutoCalendarScanCodec {
         }
     }.toString()
 
+    fun encodeEvaluated(evaluated: List<EvaluatedMessage>): String = buildJsonArray {
+        evaluated.forEach { item ->
+            add(
+                buildJsonObject {
+                    put(ACCOUNT, JsonPrimitive(item.accountUuid))
+                    put(MESSAGE, JsonPrimitive(item.messageId))
+                    put(RECORDED, JsonPrimitive(item.evaluatedAtMillis))
+                },
+            )
+        }
+    }.toString()
+
+    fun decodeEvaluated(raw: String): List<EvaluatedMessage> {
+        val array = runCatching { Json.parseToJsonElement(raw) as? JsonArray }.getOrNull().orEmpty()
+        return array.mapNotNull { element ->
+            (element as? JsonObject)?.let { obj ->
+                val account = obj.text(ACCOUNT)
+                val message = obj.text(MESSAGE)
+                val at = obj.number(RECORDED)
+                if (account != null && message != null && at != null) EvaluatedMessage(account, message, at) else null
+            }
+        }
+    }
+
     fun decodePending(raw: String): List<PendingBillMessage> {
         val array = runCatching { Json.parseToJsonElement(raw) as? JsonArray }.getOrNull().orEmpty()
         return array.mapNotNull { element -> (element as? JsonObject)?.toPending() }
@@ -142,16 +183,18 @@ private class AutoCalendarScanConfigDefinition : ConfigDefinition<AutoCalendarSc
     override val version: Int = 1
     override val id: ConfigId = ConfigId(backend = "auto_calendar_scan", feature = "scan")
     override val defaultValue: AutoCalendarScanConfig = AutoCalendarScanConfig()
-    override val keys: List<ConfigKey<*>> = listOf(CURSORS, PENDING)
+    override val keys: List<ConfigKey<*>> = listOf(CURSORS, PENDING, EVALUATED)
     override val mapper: ConfigMapper<AutoCalendarScanConfig> = object : ConfigMapper<AutoCalendarScanConfig> {
         override fun toConfig(obj: AutoCalendarScanConfig): Config = Config().apply {
             this[CURSORS] = AutoCalendarScanCodec.encodeCursors(obj.cursors)
             this[PENDING] = AutoCalendarScanCodec.encodePending(obj.pending)
+            this[EVALUATED] = AutoCalendarScanCodec.encodeEvaluated(obj.evaluated)
         }
 
         override fun fromConfig(config: Config): AutoCalendarScanConfig = AutoCalendarScanConfig(
             cursors = config[CURSORS]?.let { AutoCalendarScanCodec.decodeCursors(it) }.orEmpty(),
             pending = config[PENDING]?.let { AutoCalendarScanCodec.decodePending(it) }.orEmpty(),
+            evaluated = config[EVALUATED]?.let { AutoCalendarScanCodec.decodeEvaluated(it) }.orEmpty(),
         )
     }
     override val migration: ConfigMigration = object : ConfigMigration {
