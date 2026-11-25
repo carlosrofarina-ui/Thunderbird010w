@@ -160,13 +160,11 @@ internal object AutoCalendarScanCodec {
     }
 
     private fun JsonObject.toPending(): PendingBillMessage? {
-        val account = text(ACCOUNT)
-        val message = text(MESSAGE)
-        val date = number(DATE)
-        val recorded = number(RECORDED)
+        val ids = text(ACCOUNT)?.let { account -> text(MESSAGE)?.let { message -> account to message } }
+        val times = number(DATE)?.let { date -> number(RECORDED)?.let { recorded -> date to recorded } }
         val reason = text(REASON)?.let { name -> BillPrefilterReason.entries.firstOrNull { it.name == name } }
-        return if (account != null && message != null && date != null && recorded != null && reason != null) {
-            PendingBillMessage(account, message, date, reason, recorded)
+        return if (ids != null && times != null && reason != null) {
+            PendingBillMessage(ids.first, ids.second, times.first, reason, times.second)
         } else {
             null
         }

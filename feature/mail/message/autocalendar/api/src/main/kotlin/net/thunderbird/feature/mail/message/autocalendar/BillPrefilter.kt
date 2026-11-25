@@ -66,6 +66,7 @@ class BillPrefilter(
                 BillPrefilterResult(true, BillPrefilterReason.AllowedSender, score)
 
             score >= KEYWORD_THRESHOLD -> BillPrefilterResult(true, BillPrefilterReason.Keywords, score)
+
             else -> BillPrefilterResult(false, BillPrefilterReason.NotABill, score)
         }
     }
