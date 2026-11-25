@@ -18,4 +18,9 @@ enum class AiFeature {
      * Find a date in a message and offer to add it to the calendar.
      */
     CalendarEvent,
+
+    /**
+     * Periodically find bills and invoices in new messages and add their due dates to the calendar.
+     */
+    AutoCalendar,
 }

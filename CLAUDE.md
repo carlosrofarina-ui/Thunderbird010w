@@ -12,7 +12,9 @@ Antes de qualquer trabalho, leia nesta ordem:
 4. `docs/fork/plano-web.md` — plano do MandAI Web (cliente de e-mail web com IA, pasta `web/`), etapas W1–W8 já feitas.
 5. `docs/fork/web-vps.md` — guia de instalação do MandAI Web numa VPS; `web/README.md` e `web/SECURITY.md` para rodar,
    testar e as regras de segurança.
-6. `AGENTS.md` — regras de arquitetura herdadas do projeto original.
+6. `docs/fork/plano-agenda-automatica.md` — plano da agenda automática com IA (boletos e faturas), em 4 PRs; o PR-1
+   (base) está feito.
+7. `AGENTS.md` — regras de arquitetura herdadas do projeto original.
 
 Regras que não podem ser esquecidas:
 
