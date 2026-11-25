@@ -15,3 +15,5 @@
 :feature:mail:message:replytemplate:internal:testDebugUnitTest
 :feature:mail:message:invite:api:testDebugUnitTest
 :legacy:ui:legacy:testDebugUnitTest --tests *AutomatedMessageGroupingTest
+:feature:mail:message:autocalendar:api:testDebugUnitTest
+:feature:mail:message:autocalendar:internal:testDebugUnitTest

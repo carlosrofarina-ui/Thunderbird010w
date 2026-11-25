@@ -286,6 +286,23 @@ contam. Tocar na linha expande aquele remetente até o app ser fechado (`Automat
 Limitação: a lista em Compose (flag `use_compose_for_message_list_items`) mostra o endereço, não o nome, então o "+N"
 só aparece na lista clássica.
 
+### Agenda automática com IA (PR-61, parte 1 de 4)
+
+Flag `ai_calendar_auto` (`AiFeature.AutoCalendar`, ligada só no debug). Plano completo e os quatro PRs em
+[`plano-agenda-automatica.md`](plano-agenda-automatica.md). Esta parte é só a base, sem tela nem trabalho em segundo
+plano. Módulo `feature/mail/message/autocalendar/{api,internal}`:
+
+- `api`: `AutoCalendarSettings` (modo Perguntar/Automático/Só sugerir, agenda, lembretes em minutos, intervalo,
+  categorias, linha digitável), `CalendarWriter`, `CalendarPermission`, `ReminderPlanner` (9h locais para eventos de
+  dia inteiro, que começam à meia-noite UTC; minutos negativos = depois do início), `CalendarChoice`, `DedupPolicy`,
+  `AutoCalendarEntryStore` e `AutoCalendarEventText`. Tudo puro e testado em `:feature:mail:message:autocalendar:api`.
+- `internal`: `AndroidCalendarWriter` (`CalendarContract`), `AndroidCalendarPermission`, dois `ConfigStore` com
+  `backend` exclusivo (`auto_calendar_settings`, `auto_calendar_entries`; as entradas são JSON, no máximo 500) e o módulo
+  Koin `featureAutoCalendarModule`. As permissões `READ_CALENDAR`/`WRITE_CALENDAR` ficam no manifesto deste módulo.
+- Não existe tabela nova de banco: a duplicidade usa o `ConfigStore` para não tocar nas tabelas originais.
+- Risco a confirmar no aparelho: lembrete com minutos negativos (às 9h do próprio dia) pode ser recusado por algum
+  provedor; o writer ignora só esse lembrete.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

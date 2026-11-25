@@ -52,6 +52,18 @@ class DefaultAiFeatureAvailabilityTest {
     }
 
     @Test
+    fun `auto calendar should be available only with its own flag and the assistant flag`() {
+        val withBoth = createTestSubject(
+            GeneratedFeatureFlagKey.AI_ASSISTANT,
+            GeneratedFeatureFlagKey.AI_CALENDAR_AUTO,
+        )
+        val onlyAssistant = createTestSubject(GeneratedFeatureFlagKey.AI_ASSISTANT)
+
+        assertThat(withBoth.isAvailable(AiFeature.AutoCalendar)).isTrue()
+        assertThat(onlyAssistant.isAvailable(AiFeature.AutoCalendar)).isFalse()
+    }
+
+    @Test
     fun `feature should be unavailable when assistant flag is disabled`() {
         // Arrange
         val testSubject = createTestSubject(GeneratedFeatureFlagKey.AI_COMPOSE)

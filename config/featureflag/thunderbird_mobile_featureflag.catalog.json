@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-18.4",
+  "version": "2026-11-25.1",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -163,6 +163,11 @@
       "key": "reply_templates",
       "default": false,
       "description": "Lets the user insert reusable reply templates in the composer."
+    },
+    {
+      "key": "ai_calendar_auto",
+      "default": false,
+      "description": "Periodically finds bills and invoices in new messages with the AI and adds their due dates to a calendar of the device."
     }
   ],
   "overrides": {
@@ -188,7 +193,8 @@
         "ai_calendar_event": true,
         "calendar_invites": true,
         "reply_templates": true,
-        "group_automated": true
+        "group_automated": true,
+        "ai_calendar_auto": true
       },
       "daily": {
         "display_in_app_notifications": true,
