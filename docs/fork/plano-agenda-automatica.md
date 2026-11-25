@@ -152,3 +152,4 @@ PRs.
   locais ficam só no aparelho.
 
 - O pré-filtro pode deixar passar faturas sem palavras-chave. A lista é ajustável e cresce com o uso.
+
