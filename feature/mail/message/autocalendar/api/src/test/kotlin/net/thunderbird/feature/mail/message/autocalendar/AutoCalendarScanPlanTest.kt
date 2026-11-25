@@ -99,7 +99,7 @@ class AutoCalendarScanPlanTest {
     }
 
     @Test
-    fun `next cursor should move one millisecond when the limit was hit without progress`() {
+    fun `next cursor should stay at the start when the limit was hit without progress`() {
         val result = AutoCalendarScanPlan.nextCursor(
             sinceMillis = now - hour,
             nowMillis = now,
@@ -107,7 +107,7 @@ class AutoCalendarScanPlanTest {
             hitLimit = true,
         )
 
-        assertThat(result).isEqualTo(now - hour + 1)
+        assertThat(result).isEqualTo(now - hour)
     }
 
     @Test

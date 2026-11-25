@@ -109,7 +109,7 @@ PRs.
   banco local (`AutoCalendarMailbox`, implementado por `LegacyAutoCalendarMailbox`, que usa a data interna de
   recebimento e não a do remetente). O limite é de 50 por execução, dividido entre as contas (mínimo de 10 por
   conta). O cursor guarda uma sobreposição de 24 horas; as mensagens já avaliadas não gastam o limite. Se o limite é
-  atingido e o cursor não avança, ele anda 1 ms para não travar.
+  atingido, o cursor continua da última mensagem lida, sem pular as de mesma data, e as já avaliadas são filtradas.
 
 - `BillPrefilter` puro: palavras-chave com peso, casadas como palavra inteira (sem "faturamento" nem "convence"), sem
   acento e sem diferenciar maiúsculas, limite de 3 pontos; um remetente permitido baixa o limite para 2; um remetente

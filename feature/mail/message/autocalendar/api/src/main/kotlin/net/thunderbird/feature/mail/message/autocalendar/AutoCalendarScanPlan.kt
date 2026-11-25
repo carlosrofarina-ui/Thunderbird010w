@@ -47,9 +47,9 @@ object AutoCalendarScanPlan {
      */
     fun nextCursor(sinceMillis: Long, nowMillis: Long, lastProcessedMillis: Long?, hitLimit: Boolean): Long =
         if (hitLimit && lastProcessedMillis != null) {
-            // Continue from the last message. If it is not past the start, move one millisecond so the run cannot
-            // get stuck on a crowd of messages with the same date.
-            if (lastProcessedMillis <= sinceMillis) sinceMillis + 1 else lastProcessedMillis
+            // Continue from the last message. Messages with the same date are not skipped: the ones already evaluated
+            // are filtered out by the scanner, which also fetches that many more, so the run still makes progress.
+            maxOf(sinceMillis, lastProcessedMillis)
         } else {
             maxOf(sinceMillis, nowMillis - OVERLAP_MILLIS)
         }
