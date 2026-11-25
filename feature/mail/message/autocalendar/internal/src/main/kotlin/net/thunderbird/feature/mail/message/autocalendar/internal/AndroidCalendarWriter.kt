@@ -3,10 +3,10 @@ package net.thunderbird.feature.mail.message.autocalendar.internal
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
-import android.os.RemoteException
 import android.provider.CalendarContract
-import java.time.ZoneOffset
+import java.time.ZoneId
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -17,8 +17,8 @@ import net.thunderbird.feature.mail.message.autocalendar.CalendarWriter
 import net.thunderbird.feature.mail.message.autocalendar.WritableCalendar
 
 /**
- * Writes all-day events with [CalendarContract]. Failures never carry text of the event, only the name of the
- * exception class, so nothing from an e-mail ends up in logs.
+ * Writes timed events (30 minutes, in the time zone of the device) with [CalendarContract]. Failures never carry
+ * text of the event, only the name of the exception class, so nothing from an e-mail ends up in logs.
  */
 internal class AndroidCalendarWriter(
     private val context: Context,
@@ -46,7 +46,7 @@ internal class AndroidCalendarWriter(
 
     override suspend fun updateEvent(eventId: Long, event: AutoCalendarEvent): CalendarWriteResult<Unit> = guarded {
         val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
-        val updated = context.contentResolver.update(uri, eventValues(event), null, null)
+        val updated = context.contentResolver.update(uri, eventValues(event), NOT_DELETED, null)
         if (updated == 0) {
             CalendarWriteResult.NotFound
         } else {
@@ -58,7 +58,7 @@ internal class AndroidCalendarWriter(
 
     override suspend fun deleteEvent(eventId: Long): CalendarWriteResult<Unit> = guarded {
         val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
-        if (context.contentResolver.delete(uri, null, null) == 0) {
+        if (context.contentResolver.delete(uri, NOT_DELETED, null) == 0) {
             CalendarWriteResult.NotFound
         } else {
             CalendarWriteResult.Success(Unit)
@@ -73,10 +73,11 @@ internal class AndroidCalendarWriter(
             } catch (ignored: SecurityException) {
                 // The user revoked the permission after the check above.
                 CalendarWriteResult.PermissionDenied
-            } catch (e: IllegalArgumentException) {
-                CalendarWriteResult.Failed(e.javaClass.simpleName)
-            } catch (e: RemoteException) {
-                CalendarWriteResult.Failed(e.javaClass.simpleName)
+            } catch (expected: CancellationException) {
+                throw expected
+            } catch (expected: RuntimeException) {
+                // Providers throw several kinds of runtime exceptions; only the class name is reported.
+                CalendarWriteResult.Failed(expected.javaClass.simpleName)
             }
         }
     }
@@ -106,25 +107,26 @@ internal class AndroidCalendarWriter(
     }
 
     /**
-     * An all-day event is stored from midnight UTC of its date to midnight UTC of the next day, with the time zone
-     * UTC, as the calendar provider requires.
+     * A timed event of 30 minutes that starts at the configured hour of the due date, in the time zone of the device.
+     * Reminders are then plain positive minutes before the start.
      */
     private fun eventValues(event: AutoCalendarEvent): ContentValues {
-        val start = event.dueDate.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        val startTime = event.dueDate.atTime(event.startHour, 0).atZone(ZoneId.of(event.zoneId))
+        val start = startTime.toInstant().toEpochMilli()
         return ContentValues().apply {
             put(CalendarContract.Events.TITLE, event.title)
             put(CalendarContract.Events.DESCRIPTION, event.description)
             put(CalendarContract.Events.DTSTART, start)
-            put(CalendarContract.Events.DTEND, start + TimeUnit.DAYS.toMillis(1))
-            put(CalendarContract.Events.ALL_DAY, 1)
-            put(CalendarContract.Events.EVENT_TIMEZONE, "UTC")
+            put(CalendarContract.Events.DTEND, start + TimeUnit.MINUTES.toMillis(AutoCalendarEvent.DURATION_MINUTES))
+            put(CalendarContract.Events.ALL_DAY, 0)
+            put(CalendarContract.Events.EVENT_TIMEZONE, event.zoneId)
             put(CalendarContract.Events.HAS_ALARM, if (event.reminderMinutes.isEmpty()) 0 else 1)
             put(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_FREE)
         }
     }
 
     /**
-     * One reminder failing (some providers refuse minutes after the start of the event) must not lose the event, so
+     * One reminder failing must not lose the event, so
      * each insert is guarded on its own.
      */
     private fun insertReminders(eventId: Long, minutes: List<Int>) {
@@ -151,6 +153,8 @@ internal class AndroidCalendarWriter(
     }
 
     private companion object {
+        /** An event the user deleted stays in the table, marked as deleted, until the next sync. */
+        val NOT_DELETED = "${CalendarContract.Events.DELETED} = 0"
         val CALENDAR_PROJECTION = arrayOf(
             CalendarContract.Calendars._ID,
             CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,

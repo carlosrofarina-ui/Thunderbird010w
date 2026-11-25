@@ -106,6 +106,27 @@ class DedupPolicyTest {
     }
 
     @Test
+    fun `should judge a failed message like a new one and skip a bill covered elsewhere`() {
+        val failed = entry(candidate(messageId = "m1"), AutoCalendarEntryStatus.Failed)
+        val other = entry(candidate(messageId = "m0"), AutoCalendarEntryStatus.Added, eventId = 7)
+
+        assertThat(decide(candidate(messageId = "m1"), failed, other))
+            .isEqualTo(DedupDecision.Skip(SkipReason.DuplicateOfOtherMessage))
+    }
+
+    @Test
+    fun `should not deduplicate across messages without amount and issuer`() {
+        val bare = candidate(messageId = "m1", amountCents = null, issuer = "  ")
+        val other = entry(
+            candidate(messageId = "m0", amountCents = null, issuer = ""),
+            AutoCalendarEntryStatus.Added,
+            eventId = 7,
+        )
+
+        assertThat(decide(bare, existing = null, other)).isEqualTo(DedupDecision.Create)
+    }
+
+    @Test
     fun `should skip the same bill found in another message`() {
         val other = entry(candidate(messageId = "m0"), AutoCalendarEntryStatus.Added, eventId = 7)
 

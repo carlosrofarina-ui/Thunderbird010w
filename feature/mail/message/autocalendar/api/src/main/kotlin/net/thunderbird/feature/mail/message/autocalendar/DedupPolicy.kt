@@ -37,12 +37,16 @@ object DedupPolicy {
         existing: AutoCalendarEntry?,
         allEntries: List<AutoCalendarEntry>,
     ): DedupDecision = if (existing != null) {
-        decideForSameMessage(candidate, existing)
+        decideForSameMessage(candidate, existing, allEntries)
     } else {
         decideForNewMessage(candidate, allEntries)
     }
 
-    private fun decideForSameMessage(candidate: AutoCalendarCandidate, existing: AutoCalendarEntry): DedupDecision {
+    private fun decideForSameMessage(
+        candidate: AutoCalendarCandidate,
+        existing: AutoCalendarEntry,
+        allEntries: List<AutoCalendarEntry>,
+    ): DedupDecision {
         val unchanged = existing.candidate.fingerprint == candidate.fingerprint
         val eventId = existing.eventId
         return when (existing.status) {
@@ -59,7 +63,8 @@ object DedupPolicy {
             AutoCalendarEntryStatus.Suggested ->
                 if (unchanged) DedupDecision.Skip(SkipReason.AlreadySuggested) else DedupDecision.Create
 
-            AutoCalendarEntryStatus.Failed -> DedupDecision.Create
+            // A failed attempt says nothing about the bill: judge it like a new message.
+            AutoCalendarEntryStatus.Failed -> decideForNewMessage(candidate, allEntries)
         }
     }
 
@@ -67,8 +72,9 @@ object DedupPolicy {
         candidate: AutoCalendarCandidate,
         allEntries: List<AutoCalendarEntry>,
     ): DedupDecision {
+        if (!candidate.hasIdentity) return DedupDecision.Create
         val statuses = allEntries
-            .filter { it.candidate.fingerprint == candidate.fingerprint }
+            .filter { it.candidate.fingerprint == candidate.fingerprint && !it.isSameMessage(candidate) }
             .map { it.status }
         return when {
             statuses.any { it in DECLINED } -> DedupDecision.Skip(SkipReason.UserDeclined)
@@ -76,4 +82,7 @@ object DedupPolicy {
             else -> DedupDecision.Create
         }
     }
+
+    private fun AutoCalendarEntry.isSameMessage(candidate: AutoCalendarCandidate) =
+        this.candidate.accountUuid == candidate.accountUuid && this.candidate.messageId == candidate.messageId
 }

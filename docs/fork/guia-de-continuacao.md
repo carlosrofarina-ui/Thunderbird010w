@@ -293,15 +293,14 @@ Flag `ai_calendar_auto` (`AiFeature.AutoCalendar`, ligada só no debug). Plano c
 plano. Módulo `feature/mail/message/autocalendar/{api,internal}`:
 
 - `api`: `AutoCalendarSettings` (modo Perguntar/Automático/Só sugerir, agenda, lembretes em minutos, intervalo,
-  categorias, linha digitável), `CalendarWriter`, `CalendarPermission`, `ReminderPlanner` (9h locais para eventos de
-  dia inteiro, que começam à meia-noite UTC; minutos negativos = depois do início), `CalendarChoice`, `DedupPolicy`,
-  `AutoCalendarEntryStore` e `AutoCalendarEventText`. Tudo puro e testado em `:feature:mail:message:autocalendar:api`.
+  categorias, linha digitável), `CalendarWriter`, `CalendarPermission`, `ReminderPlanner` (só valida e filtra os
+  lembretes; o evento tem hora, 9h às 9h30 do vencimento no fuso do aparelho, então os minutos são sempre
+  positivos), `CalendarChoice`, `DedupPolicy`, `AutoCalendarEntryStore` e `AutoCalendarEventText`. Tudo puro e testado em `:feature:mail:message:autocalendar:api`.
 - `internal`: `AndroidCalendarWriter` (`CalendarContract`), `AndroidCalendarPermission`, dois `ConfigStore` com
   `backend` exclusivo (`auto_calendar_settings`, `auto_calendar_entries`; as entradas são JSON, no máximo 500) e o módulo
   Koin `featureAutoCalendarModule`. As permissões `READ_CALENDAR`/`WRITE_CALENDAR` ficam no manifesto deste módulo.
 - Não existe tabela nova de banco: a duplicidade usa o `ConfigStore` para não tocar nas tabelas originais.
-- Risco a confirmar no aparelho: lembrete com minutos negativos (às 9h do próprio dia) pode ser recusado por algum
-  provedor; o writer ignora só esse lembrete.
+- Risco a confirmar no aparelho: se o provedor recusar um lembrete, o writer ignora só esse lembrete e mantém o evento.
 
 ### MandAI Web (W1 a W8)
 

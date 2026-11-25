@@ -4,8 +4,8 @@ import kotlinx.coroutines.flow.Flow
 
 /**
  * @param calendarId The calendar that receives the events, or `null` until the user picks one.
- * @param reminderMinutes Minutes before the reminder anchor (the due date at [reminderHour], local time). The default
- * fires one day before and on the day itself.
+ * @param reminderMinutes Minutes before the start of the event, which is the due date at [reminderHour] local
+ * time. The default fires one day before and on the day itself, both at that hour.
  * @param intervalMinutes How often new messages are checked. WorkManager does not run periodic work more often than
  * [MIN_INTERVAL_MINUTES].
  * @param includePaymentCode Whether the "linha digitavel" goes into the event description. Off by default, because

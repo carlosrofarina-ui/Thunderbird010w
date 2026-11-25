@@ -18,6 +18,13 @@ data class AutoCalendarCandidate(
     val issuer: String,
 ) {
     /**
+     * Whether [fingerprint] says something about the bill. Without amount and issuer every message would look like the
+     * same bill, so such candidates are only deduplicated by message.
+     */
+    val hasIdentity: Boolean
+        get() = amountCents != null || issuer.isNotBlank()
+
+    /**
      * Same bill, whichever message mentions it (the original and the "reminder" e-mails of the issuer).
      */
     val fingerprint: String
@@ -63,9 +70,21 @@ data class AutoCalendarEntry(
 object AutoCalendarEntries {
     const val MAX_ENTRIES = 500
 
-    /** Keeps the [max] most recently changed entries, so the history does not grow forever. */
+    /**
+     * Keeps [max] entries, so the history does not grow forever. The ones whose due date is furthest in the past go
+     * first, then the least recently changed.
+     */
     fun prune(entries: List<AutoCalendarEntry>, max: Int = MAX_ENTRIES): List<AutoCalendarEntry> =
-        if (entries.size <= max) entries else entries.sortedByDescending { it.updatedAtMillis }.take(max)
+        if (entries.size <= max) {
+            entries
+        } else {
+            entries
+                .sortedWith(
+                    compareByDescending<AutoCalendarEntry> { it.candidate.dueDate }
+                        .thenByDescending { it.updatedAtMillis },
+                )
+                .take(max)
+        }
 }
 
 /**

@@ -126,7 +126,8 @@ class DefaultAutoCalendarEntryStoreTest {
         ).isEmpty()
         assertThat(
             AutoCalendarEntryCodec.decode(
-                """[{"account":"a","message":"m","category":"bills","due":"2026-12-10","status":"Weird","updated":1}]""",
+                """[{"account":"a","message":"m","category":"bills","due":"2026-12-10",""" +
+                    """"status":"Weird","updated":1}]""",
             ),
         ).isEmpty()
     }

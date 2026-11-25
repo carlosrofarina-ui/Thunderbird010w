@@ -18,16 +18,17 @@ PRs.
 - Categoria inicial: boletos e faturas. A lista de categorias é um `enum` (`AutoCalendarCategory`) pensado para crescer
   depois com impostos, reuniões, viagens e outras.
 
-- Evento de dia inteiro na data de vencimento. Lembretes padrão: um dia antes às 9h e no próprio dia às 9h. A lista de
-  lembretes (em minutos antes da âncora "vencimento às 9h") e a hora são configuráveis.
+- Evento com hora, no fuso do aparelho, das 9h às 9h30 da data de vencimento (a hora é configurável). Lembretes padrão:
+  um dia antes às 9h e no próprio dia às 9h, ou seja, 1440 e 0 minutos antes do início. A lista de lembretes e a hora
+  são configuráveis.
 
 - Intervalo de verificação padrão de 1 hora, configurável (o WorkManager não aceita menos de 15 minutos).
 
 - A extração usa a IA já existente em `feature/ai` (OpenRouter). Só chegam à IA os e-mails que passam por um pré-filtro
   local barato, e o conteúdo vai no prompt como dado não confiável.
 
-- Sem duplicar: uma tabela nova (nunca alterar as existentes) liga conta e mensagem ao evento criado e ao estado. Se os
-  dados mudam, o evento é atualizado em vez de duplicado.
+- Sem duplicar: um registro novo, em `ConfigStore` próprio (nunca alterar as tabelas existentes), liga conta e mensagem
+  ao evento criado e ao estado. Se os dados mudam, o evento é atualizado em vez de duplicado.
 
 - Descrição do evento: remetente, assunto e valor. A linha digitável é opcional e vem desligada.
 
@@ -63,7 +64,7 @@ PRs.
   - `CalendarWriter` (inserir, atualizar e apagar evento com lembretes; listar agendas graváveis com o nome da conta) e
     `CalendarPermission`.
 
-  - `ReminderPlanner`: converte "9h locais, um dia antes e no dia" nos minutos que o provedor de agenda espera.
+  - `ReminderPlanner`: valida e filtra os lembretes (de 0 a 40320 minutos, descartando os que já passaram).
 
   - `AutoCalendarEntry`, `AutoCalendarEntryStore` e `DedupPolicy`: o registro de duplicidade e a decisão pura de criar,
     atualizar ou pular.
@@ -78,9 +79,10 @@ PRs.
   centenas de boletos por ano. Se um dia o volume pedir, migra-se para banco próprio sem mudar a interface
   `AutoCalendarEntryStore`.
 
-- Eventos de dia inteiro no provedor de agenda começam à meia-noite UTC da data. Por isso os lembretes são calculados
-  com os instantes reais no fuso do aparelho (inclusive horário de verão) e só depois comparados com o início do
-  evento. Lembretes às 9h do próprio dia resultam em minutos negativos.
+- O evento tem hora (e não é de dia inteiro) justamente para que todo lembrete seja um número positivo de minutos antes
+  do início, que é o que o provedor de agenda aceita sem surpresas. `EVENT_TIMEZONE` é o fuso do aparelho. Os instantes
+  dos lembretes são calculados no relógio local, então "um dia antes às 9h" continua às 9h na virada do horário de
+  verão.
 
 ## 4. Os quatro PRs
 
@@ -89,7 +91,7 @@ PRs.
 - Flag `ai_calendar_auto` e `AiFeature.AutoCalendar`.
 
 - Módulo novo com `CalendarWriter`, permissões, escolha da agenda padrão (`CalendarChoice`), `ReminderPlanner`,
-  `DedupPolicy`, tabela de duplicidade, modelo de configurações persistido e módulo Koin.
+  `DedupPolicy`, registro de duplicidade, modelo de configurações persistido e módulo Koin.
 
 - Sem tela e sem trabalho em segundo plano: nada muda para o usuário ainda.
 
@@ -138,8 +140,11 @@ PRs.
 
 ## 6. Riscos e pontos a testar no aparelho
 
-- Lembretes com minutos negativos (às 9h do próprio dia) podem ser recusados por algum provedor de agenda. O
-  `CalendarWriter` não perde o evento nesse caso: ignora só o lembrete recusado. Confirmar no aparelho do usuário.
+- Se o provedor de agenda recusar algum lembrete, o `CalendarWriter` não perde o evento: ignora só o lembrete
+  recusado. Confirmar no aparelho do usuário.
+
+- Um evento apagado pelo usuário fica marcado como apagado no provedor até a próxima sincronização. Atualizar e apagar
+  só agem em eventos não apagados e devolvem "não encontrado" nos demais.
 
 - Nada disto compila nem roda localmente. A única verificação é o workflow `Fork - Build test APK`.
 

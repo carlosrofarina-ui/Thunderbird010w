@@ -15,47 +15,40 @@ class ReminderPlannerTest {
     private val farBefore = Instant.parse("2026-12-01T12:00:00Z")
 
     @Test
-    fun `should plan nine in the morning of the day before and of the day in a negative offset zone`() {
+    fun `should keep the default reminders as positive minutes before the start`() {
         val result = ReminderPlanner.plan(dueDate, farBefore, saoPaulo, reminderMinutes = listOf(1440, 0))
 
-        // The event starts at 2026-12-10T00:00Z. 09:00 in Sao Paulo (UTC-3) is 12:00Z.
-        // The day before is 12 hours before the start; the day itself is 12 hours after it.
-        assertThat(result).containsExactly(720, -720)
+        assertThat(result).containsExactly(1440, 0)
     }
 
     @Test
-    fun `should plan nine in the morning in UTC`() {
-        val result = ReminderPlanner.plan(dueDate, farBefore, ZoneId.of("UTC"), reminderMinutes = listOf(1440, 0))
+    fun `should not depend on the time zone`() {
+        val tokyo = ReminderPlanner.plan(dueDate, farBefore, ZoneId.of("Asia/Tokyo"), listOf(1440, 0))
+        val utc = ReminderPlanner.plan(dueDate, farBefore, ZoneId.of("UTC"), listOf(1440, 0))
 
-        assertThat(result).containsExactly(900, -540)
-    }
-
-    @Test
-    fun `should plan nine in the morning in a positive offset zone`() {
-        val result = ReminderPlanner.plan(dueDate, farBefore, ZoneId.of("Asia/Tokyo"), reminderMinutes = listOf(0))
-
-        // 09:00 in Tokyo (UTC+9) is 00:00Z, the very start of the event.
-        assertThat(result).containsExactly(0)
+        assertThat(tokyo).containsExactly(1440, 0)
+        assertThat(utc).containsExactly(1440, 0)
     }
 
     @Test
     fun `should drop reminders that already passed`() {
         val result = ReminderPlanner.plan(
             dueDate = dueDate,
-            // 10:00 in Sao Paulo on the day before: the day-before reminder at 9:00 is gone.
+            // 10:00 in Sao Paulo on the day before: the reminder of 9:00 that day is gone.
             now = Instant.parse("2026-12-09T13:00:00Z"),
             zone = saoPaulo,
             reminderMinutes = listOf(1440, 0),
         )
 
-        assertThat(result).containsExactly(-720)
+        assertThat(result).containsExactly(0)
     }
 
     @Test
     fun `should return nothing when every reminder passed`() {
         val result = ReminderPlanner.plan(
             dueDate = dueDate,
-            now = Instant.parse("2026-12-11T00:00:00Z"),
+            // 10:00 in Sao Paulo on the due date, after the 9:00 start.
+            now = Instant.parse("2026-12-10T13:00:00Z"),
             zone = saoPaulo,
             reminderMinutes = listOf(1440, 0),
         )
@@ -64,24 +57,36 @@ class ReminderPlannerTest {
     }
 
     @Test
-    fun `should respect a custom hour and extra reminders`() {
+    fun `should respect a custom hour when dropping passed reminders`() {
         val result = ReminderPlanner.plan(
             dueDate = dueDate,
-            now = farBefore,
+            // 08:30 UTC on the due date: the start at 08:00 passed, the one at 10:00 did not.
+            now = Instant.parse("2026-12-10T08:30:00Z"),
             zone = ZoneId.of("UTC"),
-            reminderMinutes = listOf(0, 4320, 1440),
-            reminderHour = 8,
+            reminderMinutes = listOf(0),
+            reminderHour = 10,
         )
 
-        // Anchor is 08:00Z: 3 days before, 1 day before and the day itself, largest first.
-        assertThat(result).containsExactly(4320 + 480, 1440 + 480, -480)
+        assertThat(result).containsExactly(0)
     }
 
     @Test
-    fun `should not repeat the same reminder`() {
-        val result = ReminderPlanner.plan(dueDate, farBefore, ZoneId.of("UTC"), reminderMinutes = listOf(0, 0))
+    fun `should sort, drop duplicates and keep extra reminders`() {
+        val result = ReminderPlanner.plan(dueDate, farBefore, ZoneId.of("UTC"), listOf(0, 4320, 1440, 0))
 
-        assertThat(result).containsExactly(-540)
+        assertThat(result).containsExactly(4320, 1440, 0)
+    }
+
+    @Test
+    fun `should drop values out of range`() {
+        val result = ReminderPlanner.plan(
+            dueDate = LocalDate.of(2027, 6, 1),
+            now = farBefore,
+            zone = ZoneId.of("UTC"),
+            reminderMinutes = listOf(-1, 60, ReminderPlanner.MAX_MINUTES, ReminderPlanner.MAX_MINUTES + 1),
+        )
+
+        assertThat(result).containsExactly(ReminderPlanner.MAX_MINUTES, 60)
     }
 
     @Test
@@ -94,8 +99,8 @@ class ReminderPlannerTest {
             reminderMinutes = listOf(2880, 0),
         )
 
-        // Start is 03-30T00:00Z. 03-28T09:00+01:00 is 03-28T08:00Z, 40 hours before the start.
-        // 03-30T09:00+02:00 is 07:00Z, 7 hours after the start.
-        assertThat(result).containsExactly(2400, -420)
+        // The event starts 03-30T09:00+02:00 (07:00Z). Two days before at 09:00 local time is 03-28T09:00+01:00
+        // (08:00Z), which is 47 hours before the start because one hour was lost in between.
+        assertThat(result).containsExactly(2820, 0)
     }
 }
