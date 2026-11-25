@@ -7,6 +7,9 @@ import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.notification.NotificationExtraActionProvider
+import com.fsck.k9.ui.autocalendar.AutoCalendarScheduler
+import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
+import com.fsck.k9.ui.autocalendar.LegacyAutoCalendarMailbox
 import com.fsck.k9.ui.copilot.LegacyCopilotMailbox
 import com.fsck.k9.ui.notification.AiSummaryNotificationActionProvider
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
@@ -25,6 +28,8 @@ import net.thunderbird.core.common.inject.getList
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarMailbox
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarScanner
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -32,6 +37,22 @@ import org.koin.dsl.module
 val uiModule = module {
     single<CopilotMailbox> {
         LegacyCopilotMailbox(accountManager = get(), messageListRepository = get(), messagingController = get())
+    }
+    single<AutoCalendarMailbox> {
+        LegacyAutoCalendarMailbox(accountManager = get(), messageListRepository = get())
+    }
+    factory { AutoCalendarScanner(mailbox = get(), scanStore = get(), entryStore = get()) }
+    single {
+        AutoCalendarScheduler(workManager = get(), settingsRepository = get(), availability = get())
+    }
+    factory { (parameters: WorkerParameters) ->
+        AutoCalendarWorker(
+            context = get(),
+            parameters = parameters,
+            availability = get(),
+            settingsRepository = get(),
+            scanner = get(),
+        )
     }
     single<NotificationExtraActionProvider> {
         AiSummaryNotificationActionProvider(context = get(), featureFlagProvider = get(), summarizer = get())

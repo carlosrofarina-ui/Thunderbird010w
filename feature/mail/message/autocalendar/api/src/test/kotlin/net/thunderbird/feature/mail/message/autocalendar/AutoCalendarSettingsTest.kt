@@ -5,6 +5,7 @@ import assertk.assertions.containsExactly
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isNull
+import assertk.assertions.isTrue
 import org.junit.Test
 
 class AutoCalendarSettingsTest {
@@ -44,5 +45,25 @@ class AutoCalendarSettingsTest {
         assertThat(AutoCalendarMode.fromKey("nonsense")).isEqualTo(AutoCalendarMode.Ask)
         assertThat(AutoCalendarMode.fromKey("auto")).isEqualTo(AutoCalendarMode.Auto)
         assertThat(AutoCalendarMode.fromKey(null)).isEqualTo(AutoCalendarMode.Ask)
+    }
+
+    @Test
+    fun `defaults should be disabled and without sender rules`() {
+        val settings = AutoCalendarSettings()
+
+        assertThat(settings.enabled).isFalse()
+        assertThat(settings.allowedSenders.isEmpty()).isTrue()
+        assertThat(settings.ignoredSenders.isEmpty()).isTrue()
+    }
+
+    @Test
+    fun `sanitized should trim, lowercase and drop blank sender rules`() {
+        val result = AutoCalendarSettings(
+            allowedSenders = setOf("  Enel.com.BR ", "", "   "),
+            ignoredSenders = setOf("Promo@Loja.com"),
+        ).sanitized()
+
+        assertThat(result.allowedSenders).containsExactly("enel.com.br")
+        assertThat(result.ignoredSenders).containsExactly("promo@loja.com")
     }
 }
