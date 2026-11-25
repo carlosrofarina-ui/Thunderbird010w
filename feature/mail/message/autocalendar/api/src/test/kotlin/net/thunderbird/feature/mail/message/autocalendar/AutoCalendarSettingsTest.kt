@@ -63,7 +63,7 @@ class AutoCalendarSettingsTest {
             ignoredSenders = setOf("Promo@Loja.com"),
         ).sanitized()
 
-        assertThat(result.allowedSenders).containsExactly("enel.com.br")
-        assertThat(result.ignoredSenders).containsExactly("promo@loja.com")
+        assertThat(result.allowedSenders).isEqualTo(setOf("enel.com.br"))
+        assertThat(result.ignoredSenders).isEqualTo(setOf("promo@loja.com"))
     }
 }
