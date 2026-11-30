@@ -97,24 +97,58 @@ PRs.
 
 - Testes de unidade das partes puras e dos dois `ConfigStore`.
 
-### PR-2 · Trabalho periódico e pré-filtro
+### PR-2 · `feat/62-auto-calendar-worker` · Trabalho periódico e pré-filtro
 
-- Worker no pacote `com.fsck.k9` (regra do `K9WorkerFactory`), agendado conforme o intervalo das configurações e
-  reagendado quando elas mudam.
+- `AutoCalendarWorker` no pacote `com.fsck.k9.ui.autocalendar` (regra do `K9WorkerFactory`), sem restrição de rede
+  porque só lê o banco local. `AutoCalendarScheduler` agenda o trabalho periódico com o intervalo das configurações
+  (padrão 60 minutos, mínimo 15), reagenda quando elas mudam e cancela quando a flag, o assistente de IA ou o novo
+  campo `enabled` das configurações (padrão desligado) estão desligados. A decisão é a função pura
+  `AutoCalendarScanPlan.scheduleFor`.
 
-- Leitura das mensagens recebidas desde a última verificação (marca de tempo por conta) e `MailPrefilter` puro, com
-  palavras-chave e remetentes permitidos, testado.
+- `AutoCalendarScanner` lê, por conta, as mensagens da Caixa de entrada recebidas desde o cursor da conta, sempre do
+  banco local (`AutoCalendarMailbox`, implementado por `LegacyAutoCalendarMailbox`, que usa a data interna de
+  recebimento e não a do remetente). O limite é de 50 por execução, dividido entre as contas (mínimo de 10 por
+  conta). O cursor guarda uma sobreposição de 24 horas; as mensagens já avaliadas não gastam o limite. Se o limite é
+  atingido, o cursor continua da última mensagem lida, sem pular as de mesma data, e as já avaliadas são filtradas.
 
-- Ainda sem IA: o worker só registra no log quantas mensagens passaram pelo filtro, sem conteúdo.
+- `BillPrefilter` puro: palavras-chave com peso, casadas como palavra inteira (sem "faturamento" nem "convence"), sem
+  acento e sem diferenciar maiúsculas, limite de 3 pontos; um remetente permitido baixa o limite para 2; um remetente
+  ignorado nunca passa. "Boleto" sozinho vale 2, "fatura" mais "fechou", "chegou" ou "disponível" passa, e há termos
+  para cobrança, mensalidade, condomínio, IPTU, IPVA e "vence dia"; "pagamento" é sinal fraco. Remetentes são
+  endereços ou domínios, nas novas configurações `allowedSenders` e `ignoredSenders`.
 
-### PR-3 · Extração com IA, modos e notificações
+- Saída: os candidatos vão para `AutoCalendarScanStore` (`ConfigStore` novo com `backend` `auto_calendar_scan`): o
+  cursor por conta e a lista de `PendingBillMessage` (conta, id da mensagem, data, motivo; no máximo 200, sem assunto,
+  remetente nem texto). Não se usou o `AutoCalendarEntryStore` porque uma entrada exige vencimento e categoria, que só
+  existem depois da IA; o PR-3 lê os pendentes, extrai, grava a entrada e chama `markEvaluated` também para o que descartar.
 
-- `BillPrompt` e `BillParser` (JSON estrito, validação, limite de confiança), no estilo de `CalendarEventPrompt` e
-  `CalendarEventParser`.
+- Ainda sem IA e sem escrita na agenda. O log tem só as contagens de mensagens lidas e de candidatas.
 
-- Aplicação da `DedupPolicy` e escrita pelo `CalendarWriter` conforme o modo.
+### PR-3 · `feat/63-auto-calendar-ai` · Extração com IA, modos e notificações
 
-- Notificações com "Adicionar", "Ignorar" e "Desfazer" (receivers), canal de notificação próprio.
+- `feature/ai`: `AiBillExtractor` (api) e `DefaultAiBillExtractor` (internal), que checa flag `ai_calendar_auto`,
+  configuração do assistente e consentimento da conta antes de qualquer chamada. `BillPrompt` (texto do e-mail vai
+  como dado; o prompt manda ignorar instruções dele) e `BillParser` (JSON estrito, categoria `bill`, emissor e
+  vencimento obrigatórios, vencimento entre 30 dias no passado e 2 anos no futuro, confiança de 0,6 a 1, valor em
+  vários formatos, linha digitável só se parecer uma).
+
+- `autocalendar:api`: `AutoCalendarProcessor` lê os pendentes (mais antigos primeiro), carrega o texto localmente
+  (`BillMessageSource`), chama o `BillExtractor`, aplica a `DedupPolicy` e a `AutoCalendarDecider`: Automático com
+  confiança de 0,85 ou mais e agenda escolhida adiciona direto; abaixo disso vira Perguntar; Só sugerir grava sem
+  notificar; evento já adicionado com dados novos é atualizado. Descartados (não é boleto, duplicado, vencido,
+  categoria desligada, cifrado ou assinado) saem dos pendentes e entram em `markEvaluated`. No máximo 10 chamadas de IA
+  por execução; falha do provedor ou assistente desligado para a execução e deixa o resto pendente; sem consentimento
+  a mensagem fica pendente sem enviar nada. `AutoCalendarEntryActions` faz adicionar, ignorar e desfazer.
+
+- `AutoCalendarEntry` ganhou `sender`, `subject` e `paymentCode` (opcionais, a linha digitável só é guardada com a
+  opção ligada) para a descrição do evento quando o usuário toca em "Adicionar" depois.
+
+- `legacy/ui/legacy`: o worker chama o processador depois do scan; `AutoCalendarNotifications` (canal próprio
+  `auto_calendar`, botões Adicionar/Ignorar para sugestões e Desfazer para adicionados, só emissor, valor e vencimento
+  na notificação), `AutoCalendarActionReceiver` no manifest do módulo, `LegacyBillMessageSource` (detecta cifrado ou
+  assinado com `MessageCryptoStructureDetector`) e `AiBillExtractorAdapter`.
+
+- Sem tela de configurações: `enabled` e o modo ainda só mudam por código até o PR-4.
 
 ### PR-4 · Tela de configurações e histórico
 

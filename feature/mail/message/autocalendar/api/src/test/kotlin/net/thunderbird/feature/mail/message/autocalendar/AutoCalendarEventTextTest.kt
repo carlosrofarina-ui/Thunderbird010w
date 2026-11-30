@@ -59,4 +59,11 @@ class AutoCalendarEventTextTest {
 
         assertThat(text).doesNotContain("Valor:")
     }
+
+    @Test
+    fun `should format the amount in reais`() {
+        assertThat(AutoCalendarEventText.amount(5)).isEqualTo("R$ 0,05")
+        assertThat(AutoCalendarEventText.amount(12_345)).isEqualTo("R$ 123,45")
+        assertThat(AutoCalendarEventText.amount(123_456_789)).isEqualTo("R$ 1.234.567,89")
+    }
 }

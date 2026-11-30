@@ -84,6 +84,9 @@ internal object AutoCalendarEntryCodec {
     private const val STATUS = "status"
     private const val EVENT = "event"
     private const val UPDATED = "updated"
+    private const val SENDER = "sender"
+    private const val SUBJECT = "subject"
+    private const val CODE = "code"
 
     fun encode(entries: List<AutoCalendarEntry>): String = buildJsonArray {
         entries.forEach { entry ->
@@ -98,6 +101,9 @@ internal object AutoCalendarEntryCodec {
                     put(STATUS, JsonPrimitive(entry.status.name))
                     entry.eventId?.let { put(EVENT, JsonPrimitive(it)) }
                     put(UPDATED, JsonPrimitive(entry.updatedAtMillis))
+                    put(SENDER, JsonPrimitive(entry.sender))
+                    put(SUBJECT, JsonPrimitive(entry.subject))
+                    entry.paymentCode?.let { put(CODE, JsonPrimitive(it)) }
                 },
             )
         }
@@ -118,6 +124,9 @@ internal object AutoCalendarEntryCodec {
                 status = status,
                 eventId = this[EVENT]?.jsonPrimitive?.longOrNull,
                 updatedAtMillis = updated,
+                sender = text(SENDER).orEmpty(),
+                subject = text(SUBJECT).orEmpty(),
+                paymentCode = text(CODE),
             )
         } else {
             null

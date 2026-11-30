@@ -4,4 +4,10 @@
     <string name="composer_noreply_warning_text">%1$s parece ser uma caixa automática que não recebe respostas. Sua mensagem provavelmente não chegará a ninguém.</string>
     <string name="composer_noreply_warning_send">Enviar mesmo assim</string>
     <string name="composer_noreply_warning_cancel">Cancelar</string>
+    <string name="composer_review_title">Revisar antes de enviar</string>
+    <string name="composer_review_attachment">Você menciona um anexo, mas não há nada anexado.</string>
+    <string name="composer_review_subject">O assunto está vazio.</string>
+    <string name="composer_review_body">A mensagem está sem texto.</string>
+    <string name="composer_review_send">Enviar mesmo assim</string>
+    <string name="composer_review_back">Voltar</string>
 </resources>

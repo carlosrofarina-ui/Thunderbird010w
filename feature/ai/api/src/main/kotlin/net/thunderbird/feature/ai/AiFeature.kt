@@ -23,4 +23,9 @@ enum class AiFeature {
      * Periodically find bills and invoices in new messages and add their due dates to the calendar.
      */
     AutoCalendar,
+
+    /**
+     * Translate a received message into the language of the device.
+     */
+    Translate,
 }

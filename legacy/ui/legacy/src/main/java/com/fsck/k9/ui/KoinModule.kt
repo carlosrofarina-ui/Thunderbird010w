@@ -7,6 +7,12 @@ import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.notification.NotificationExtraActionProvider
+import com.fsck.k9.ui.autocalendar.AiBillExtractorAdapter
+import com.fsck.k9.ui.autocalendar.AutoCalendarNotifications
+import com.fsck.k9.ui.autocalendar.AutoCalendarScheduler
+import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
+import com.fsck.k9.ui.autocalendar.LegacyAutoCalendarMailbox
+import com.fsck.k9.ui.autocalendar.LegacyBillMessageSource
 import com.fsck.k9.ui.copilot.LegacyCopilotMailbox
 import com.fsck.k9.ui.notification.AiSummaryNotificationActionProvider
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
@@ -25,6 +31,13 @@ import net.thunderbird.core.common.inject.getList
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryActions
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarMailbox
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarProcessor
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarScanner
+import net.thunderbird.feature.mail.message.autocalendar.BillExtractor
+import net.thunderbird.feature.mail.message.autocalendar.BillMessageSource
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -32,6 +45,37 @@ import org.koin.dsl.module
 val uiModule = module {
     single<CopilotMailbox> {
         LegacyCopilotMailbox(accountManager = get(), messageListRepository = get(), messagingController = get())
+    }
+    single<AutoCalendarMailbox> {
+        LegacyAutoCalendarMailbox(accountManager = get(), messageListRepository = get())
+    }
+    factory { AutoCalendarScanner(mailbox = get(), scanStore = get(), entryStore = get()) }
+    single<AutoCalendarNotifier> { AutoCalendarNotifications(context = get()) }
+    factory { AutoCalendarEntryActions(entryStore = get(), writer = get(), settingsRepository = get()) }
+    factory<BillMessageSource> { LegacyBillMessageSource(messagingController = get()) }
+    factory<BillExtractor> { AiBillExtractorAdapter(aiExtractor = get()) }
+    factory {
+        AutoCalendarProcessor(
+            scanStore = get(),
+            entryStore = get(),
+            source = get(),
+            extractor = get(),
+            actions = get(),
+            notifier = get(),
+        )
+    }
+    single {
+        AutoCalendarScheduler(workManager = get(), settingsRepository = get(), availability = get())
+    }
+    factory { (parameters: WorkerParameters) ->
+        AutoCalendarWorker(
+            context = get(),
+            parameters = parameters,
+            availability = get(),
+            settingsRepository = get(),
+            scanner = get(),
+            processor = get(),
+        )
     }
     single<NotificationExtraActionProvider> {
         AiSummaryNotificationActionProvider(context = get(), featureFlagProvider = get(), summarizer = get())

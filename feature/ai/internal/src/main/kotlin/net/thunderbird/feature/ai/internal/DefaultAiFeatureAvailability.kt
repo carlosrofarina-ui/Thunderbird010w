@@ -24,5 +24,6 @@ internal class DefaultAiFeatureAvailability(
             AiFeature.Compose -> GeneratedFeatureFlagKey.AI_COMPOSE
             AiFeature.CalendarEvent -> GeneratedFeatureFlagKey.AI_CALENDAR_EVENT
             AiFeature.AutoCalendar -> GeneratedFeatureFlagKey.AI_CALENDAR_AUTO
+            AiFeature.Translate -> GeneratedFeatureFlagKey.AI_TRANSLATE
         }
 }
