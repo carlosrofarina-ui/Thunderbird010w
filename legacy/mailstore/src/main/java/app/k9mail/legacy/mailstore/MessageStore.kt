@@ -164,6 +164,19 @@ interface MessageStore {
     fun getHeaders(folderId: Long, messageServerId: String, headerNames: Set<String>): List<Header>
 
     /**
+     * Check whether a received message answers the message with the given `Message-ID` header.
+     *
+     * Answers are found through the thread entries built from the `In-Reply-To` and `References` headers. Messages in
+     * the Sent, Drafts, Outbox, Trash and Spam folders don't count.
+     */
+    fun hasReplyTo(messageIdHeader: String): Boolean
+
+    /**
+     * Find the local copy of the message with the given `Message-ID` header, preferring the Sent folder.
+     */
+    fun findMessageLocation(messageIdHeader: String): LocalMessageLocation?
+
+    /**
      * Return the size of this message store in bytes.
      */
     fun getSize(): Long
@@ -361,3 +374,5 @@ interface MessageStore {
      */
     fun compact()
 }
+
+data class LocalMessageLocation(val folderId: Long, val serverId: String)

@@ -160,6 +160,8 @@ include(
     ":feature:mail:message:snooze:internal",
     ":feature:mail:message:sendlater:api",
     ":feature:mail:message:sendlater:internal",
+    ":feature:mail:message:followup:api",
+    ":feature:mail:message:followup:internal",
     ":feature:mail:message:list:api",
     ":feature:mail:message:list:internal",
     ":feature:mail:message:export:api",
