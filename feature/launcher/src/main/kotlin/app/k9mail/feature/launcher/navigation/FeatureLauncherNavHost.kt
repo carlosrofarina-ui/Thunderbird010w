@@ -173,7 +173,9 @@ fun FeatureLauncherNavHost(
 
         autoCalendarNavigation.registerRoutes(
             navGraphBuilder = this,
-            onBack = onBack,
+            // Back returns to the previous screen (AI settings or the automatic calendar settings); when the
+            // automatic calendar was opened directly there is nothing to pop and the launcher closes.
+            onBack = { if (!navController.popBackStack()) onBack() },
             onFinish = { route ->
                 if (route is AutoCalendarRoute.History) navController.navigate(AutoCalendarRoute.History)
             },
