@@ -135,7 +135,7 @@ class AutoCalendarSettingsViewModelTest {
 
         assertThat(testSubject.state.value.billsEnabled).isTrue()
         assertThat(testSubject.state.value.meetingsEnabled).isFalse()
-        assertThat(testSubject.state.value.meetingReminderMinutes).containsExactly(15)
+        assertThat(testSubject.state.value.meetingReminderMinutes).isEqualTo(setOf(15))
     }
 
     @Test
