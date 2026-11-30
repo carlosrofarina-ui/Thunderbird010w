@@ -41,6 +41,9 @@ class DefaultAutoCalendarSettingsRepositoryTest {
             categories = setOf(AutoCalendarCategory.BillsAndInvoices),
             intervalMinutes = 120,
             includePaymentCode = true,
+            enabled = true,
+            allowedSenders = setOf("enel.com.br", "boleto@banco.com"),
+            ignoredSenders = setOf("promo.loja.com"),
         )
 
         testSubject.update { saved }

@@ -18,6 +18,7 @@ import com.fsck.k9.mail.Part
 import com.fsck.k9.mailstore.AttachmentResolver
 import com.fsck.k9.message.html.DisplayHtml
 import com.fsck.k9.message.html.DisplayHtmlFactory
+import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
 import com.fsck.k9.ui.sendlater.SendLaterWorker
 import com.fsck.k9.ui.snooze.SnoozeWorker
@@ -76,6 +77,7 @@ class DependencyInjectionTest {
                 definition<SyncDebugWorker>(WorkerParameters::class),
                 definition<SnoozeWorker>(WorkerParameters::class),
                 definition<SendLaterWorker>(WorkerParameters::class),
+                definition<AutoCalendarWorker>(WorkerParameters::class),
                 definition<OpenPgpApiManager>(LifecycleOwner::class),
                 definition<SetupArchiveFolderDialogContract.ViewModel>(SetupArchiveFolderDialogContract.State::class),
                 definition<ThundermailContract.ViewModel>(ThundermailContract.State::class),

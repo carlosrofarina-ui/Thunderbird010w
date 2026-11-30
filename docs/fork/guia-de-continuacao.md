@@ -310,6 +310,25 @@ plano. Módulo `feature/mail/message/autocalendar/{api,internal}`:
 - Não existe tabela nova de banco: a duplicidade usa o `ConfigStore` para não tocar nas tabelas originais.
 - Risco a confirmar no aparelho: se o provedor recusar um lembrete, o writer ignora só esse lembrete e mantém o evento.
 
+#### Agenda automática, parte 2 de 4 (PR-62)
+
+Trabalho periódico e pré-filtro, ainda sem IA e sem escrever na agenda. Ver o PR-2 em
+[`plano-agenda-automatica.md`](plano-agenda-automatica.md).
+
+- `api`: `BillPrefilter`, `AutoCalendarScanPlan` (cursor, intervalo e decisão de agendar), `AutoCalendarScanner`,
+  `AutoCalendarScanStore` e `AutoCalendarMailbox`. As configurações ganharam `enabled` (desligado), `allowedSenders` e
+  `ignoredSenders`.
+
+- `internal`: `AutoCalendarScanStore` num `ConfigStore` de `backend` exclusivo `auto_calendar_scan` (cursor por conta,
+  até 1000 mensagens já avaliadas e até 200 pendentes de IA; o PR-3 usa `markEvaluated`).
+
+- `legacy/ui/legacy` (pacote `com.fsck.k9.ui.autocalendar`): `AutoCalendarWorker`, `AutoCalendarScheduler` (iniciado no
+  `onCreate` do `BaseApplication`) e `LegacyAutoCalendarMailbox`. O worker foi acrescentado aos dois
+  `DependencyInjectionTest`.
+
+- Limitação conhecida: a tela de configurações é o PR-4; até lá `enabled` só muda por código, então nada roda no
+  aparelho.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em
