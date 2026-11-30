@@ -21,6 +21,8 @@ sealed interface PhishingReason {
 /** Local, heuristic detector for scam signs. Pure logic, no network and no AI. */
 object PhishingDetector {
     private const val MAX_LINKS = 200
+    private const val SIMPLE_LABELS = 2
+    private const val SUFFIX_LABELS = 3
 
     private val emailRegex = Regex("""[A-Za-z0-9._%+\-]+@([A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+)""")
     private val domainRegex = Regex("""(?<![A-Za-z0-9@\-])((?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9\-])""")
@@ -50,18 +52,15 @@ object PhishingDetector {
 
         if (senderDomain != null) {
             checkDisplayName(fromName, senderDomain)?.let { reasons += it }
-            for (replyTo in replyToAddresses) {
-                val replyDomain = domainOfAddress(replyTo) ?: continue
-                if (registrableDomain(replyDomain) != registrableDomain(senderDomain)) {
-                    reasons += PhishingReason.ReplyToMismatch(senderDomain, replyDomain)
-                    break
-                }
-            }
+            val replyDomain = replyToAddresses.mapNotNull(::domainOfAddress)
+                .firstOrNull { registrableDomain(it) != registrableDomain(senderDomain) }
+            if (replyDomain != null) reasons += PhishingReason.ReplyToMismatch(senderDomain, replyDomain)
         }
         if (!html.isNullOrEmpty()) checkLinks(html, reasons)
         return reasons.toList()
     }
 
+    @Suppress("ReturnCount")
     private fun checkDisplayName(fromName: String?, senderDomain: String): PhishingReason? {
         if (fromName.isNullOrBlank()) return null
         val shown = emailRegex.find(fromName)?.groupValues?.get(1)
@@ -84,12 +83,15 @@ object PhishingDetector {
 
             val text = decodeEntities(match.groupValues[3].replace(tagRegex, "")).trim()
             val shownHost = if (shownUrlRegex.matches(text)) hostOfUrl(text) else null
-            if (shownHost != null && !isIp(shownHost) && !isIp(realHost) &&
-                registrableDomain(shownHost) != registrableDomain(realHost)
-            ) {
+            if (shownHost != null && isDifferentSite(shownHost, realHost)) {
                 reasons += PhishingReason.LinkTextMismatch(shownHost, realHost)
             }
         }
+    }
+
+    private fun isDifferentSite(shownHost: String, realHost: String): Boolean {
+        if (isIp(shownHost) || isIp(realHost)) return false
+        return registrableDomain(shownHost) != registrableDomain(realHost)
     }
 
     /** Host of an http(s) URL (or of a bare domain/`www.` text), lowercased, without port or credentials. */
@@ -122,9 +124,9 @@ object PhishingDetector {
     /** Simple registrable domain: last two labels, or three when the suffix is in [twoPartSuffixes]. */
     internal fun registrableDomain(host: String): String {
         val labels = host.lowercase().trimEnd('.').split('.').filter { it.isNotEmpty() }
-        if (labels.size <= 2) return labels.joinToString(".")
-        val lastTwo = labels.takeLast(2).joinToString(".")
-        return if (lastTwo in twoPartSuffixes) labels.takeLast(3).joinToString(".") else lastTwo
+        if (labels.size <= SIMPLE_LABELS) return labels.joinToString(".")
+        val lastTwo = labels.takeLast(SIMPLE_LABELS).joinToString(".")
+        return if (lastTwo in twoPartSuffixes) labels.takeLast(SUFFIX_LABELS).joinToString(".") else lastTwo
     }
 
     private fun decodeEntities(text: String): String {

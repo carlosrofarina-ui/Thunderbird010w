@@ -13,6 +13,7 @@ import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 
 /** Discreet warning with the short list of reasons why the message may be a scam. */
+@Suppress("UnstableCollections")
 @Composable
 fun PhishingAlertCard(
     reasons: List<PhishingReason>,
