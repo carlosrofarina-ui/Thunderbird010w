@@ -65,7 +65,8 @@ internal fun FollowUpReminder.encode(): String = listOf(
 internal fun decodeFollowUpReminder(line: String): FollowUpReminder? {
     val fields = line.split(FIELD_SEPARATOR, limit = FIELD_COUNT)
     val due = fields.getOrNull(DUE_INDEX)?.toLongOrNull()
-    return if (fields.size < FIELD_COUNT || due == null || fields[0].isEmpty() || fields[2].isEmpty()) {
+    val complete = fields.size == FIELD_COUNT && fields[0].isNotEmpty() && fields[2].isNotEmpty()
+    return if (!complete || due == null) {
         null
     } else {
         FollowUpReminder(

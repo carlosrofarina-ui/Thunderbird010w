@@ -28,9 +28,11 @@ object FollowUpPolicy {
     }
 
     /** Presets offered in the composer, in days. */
-    val PRESET_DAYS: List<Int> = listOf(1, 3, 7)
+    val PRESET_DAYS: List<Int> = listOf(1, THREE_DAYS, SEVEN_DAYS)
 
     fun dueAfterDays(nowMillis: Long, days: Int): Long = nowMillis + days * MILLIS_PER_DAY
 
+    private const val THREE_DAYS = 3
+    private const val SEVEN_DAYS = 7
     private const val MILLIS_PER_DAY = 86_400_000L
 }
