@@ -13,6 +13,7 @@ import com.fsck.k9.MessagingListenerProvider
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.job.WorkManagerConfigurationProvider
 import com.fsck.k9.notification.NotificationChannelManager
+import com.fsck.k9.ui.autocalendar.AutoCalendarScheduler
 import com.fsck.k9.ui.base.AppLanguageManager
 import com.fsck.k9.ui.base.extensions.currentLocale
 import java.util.Locale
@@ -42,6 +43,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
     private val appLanguageManager: AppLanguageManager by inject()
     private val notificationChannelManager: NotificationChannelManager by inject()
     private val messageListWidgetManager: MessageListWidgetManager by inject()
+    private val autoCalendarScheduler: AutoCalendarScheduler by inject()
     private val workManagerConfigurationProvider: WorkManagerConfigurationProvider by inject()
     protected val logger: Logger by inject()
     private val syncDebugFileLogSink: FileLogSink by inject(named("syncDebug"))
@@ -68,6 +70,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         updateNotificationChannelsOnAppLanguageChanges()
         themeManager.init()
         messageListWidgetManager.init()
+        autoCalendarScheduler.start(appCoroutineScope)
 
         messagingListenerProvider.listeners.forEach { listener ->
             messagingController.addListener(listener)

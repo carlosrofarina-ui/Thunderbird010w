@@ -45,6 +45,9 @@ private object Keys {
     val CATEGORIES = ConfigKey.StringKey("auto_calendar_categories")
     val INTERVAL_MINUTES = ConfigKey.IntKey("auto_calendar_interval_minutes")
     val INCLUDE_PAYMENT_CODE = ConfigKey.BooleanKey("auto_calendar_include_payment_code")
+    val ENABLED = ConfigKey.BooleanKey("auto_calendar_enabled")
+    val ALLOWED_SENDERS = ConfigKey.StringKey("auto_calendar_allowed_senders")
+    val IGNORED_SENDERS = ConfigKey.StringKey("auto_calendar_ignored_senders")
 }
 
 private const val NO_CALENDAR = -1L
@@ -62,6 +65,9 @@ private class AutoCalendarSettingsConfigDefinition : ConfigDefinition<AutoCalend
         Keys.CATEGORIES,
         Keys.INTERVAL_MINUTES,
         Keys.INCLUDE_PAYMENT_CODE,
+        Keys.ENABLED,
+        Keys.ALLOWED_SENDERS,
+        Keys.IGNORED_SENDERS,
     )
     override val mapper: ConfigMapper<AutoCalendarSettings> = object : ConfigMapper<AutoCalendarSettings> {
         override fun toConfig(obj: AutoCalendarSettings): Config = Config().apply {
@@ -72,6 +78,9 @@ private class AutoCalendarSettingsConfigDefinition : ConfigDefinition<AutoCalend
             this[Keys.CATEGORIES] = obj.categories.joinToString(SEPARATOR) { it.key }
             this[Keys.INTERVAL_MINUTES] = obj.intervalMinutes
             this[Keys.INCLUDE_PAYMENT_CODE] = obj.includePaymentCode
+            this[Keys.ENABLED] = obj.enabled
+            this[Keys.ALLOWED_SENDERS] = obj.allowedSenders.joinToString(SEPARATOR)
+            this[Keys.IGNORED_SENDERS] = obj.ignoredSenders.joinToString(SEPARATOR)
         }
 
         /** A key that was never written keeps its default; a key written empty stays empty. */
@@ -87,6 +96,9 @@ private class AutoCalendarSettingsConfigDefinition : ConfigDefinition<AutoCalend
                     ?: default.categories,
                 intervalMinutes = config[Keys.INTERVAL_MINUTES] ?: default.intervalMinutes,
                 includePaymentCode = config[Keys.INCLUDE_PAYMENT_CODE] ?: default.includePaymentCode,
+                enabled = config[Keys.ENABLED] ?: default.enabled,
+                allowedSenders = config[Keys.ALLOWED_SENDERS]?.splitToList { it }?.toSet() ?: default.allowedSenders,
+                ignoredSenders = config[Keys.IGNORED_SENDERS]?.splitToList { it }?.toSet() ?: default.ignoredSenders,
             ).sanitized()
         }
     }
