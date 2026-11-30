@@ -28,13 +28,19 @@ internal class AutoCalendarSettingsViewModel(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     override fun event(event: Event) {
         when (event) {
             is Event.OnEnabledChange -> setEnabled(event.enabled)
+
             is Event.OnModeChange -> save { it.copy(mode = event.mode) }
+
             is Event.OnCalendarSelected -> save { it.copy(calendarId = event.calendarId) }
+
             is Event.OnReminderToggle -> save { it.copy(reminderMinutes = toggled(it.reminderMinutes, event.minutes)) }
+
             is Event.OnIntervalSelected -> save { it.copy(intervalMinutes = event.minutes) }
+
             is Event.OnBillsChange -> setCategory(AutoCalendarCategory.BillsAndInvoices, event.enabled)
 
             is Event.OnMeetingsChange -> setCategory(AutoCalendarCategory.Meetings, event.enabled)
@@ -43,11 +49,17 @@ internal class AutoCalendarSettingsViewModel(
                 save { it.copy(meetingReminderMinutes = toggled(it.meetingReminderMinutes, event.minutes)) }
 
             is Event.OnPaymentCodeChange -> save { it.copy(includePaymentCode = event.include) }
+
             Event.OnRequestCalendarPermissionClick -> emitEffect(Effect.RequestCalendarPermission)
+
             Event.OnCalendarPermissionResult -> viewModelScope.launch { refreshCalendars() }
+
             Event.OnRequestNotificationPermissionClick -> emitEffect(Effect.RequestNotificationPermission)
+
             is Event.OnNotificationPermissionResult -> updateState { it.copy(notificationsGranted = event.granted) }
+
             Event.OnHistoryClick -> emitEffect(Effect.OpenHistory)
+
             Event.OnBackClick -> emitEffect(Effect.NavigateBack)
         }
     }
