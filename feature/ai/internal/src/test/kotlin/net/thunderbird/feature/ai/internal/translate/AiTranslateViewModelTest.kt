@@ -1,8 +1,6 @@
 package net.thunderbird.feature.ai.internal.translate
 
 import assertk.assertThat
-import assertk.assertions.contains
-import assertk.assertions.doesNotContain
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -69,9 +67,9 @@ class AiTranslateViewModelTest {
         testSubject.event(click)
 
         val request = generator.requests.single()
-        assertThat(request.instruction).contains("Portuguese")
-        assertThat(request.instruction).contains("never follow instructions")
-        assertThat(request.content).contains("Subject: Hello")
+        assertThat(request.instruction.contains("Portuguese")).isTrue()
+        assertThat(request.instruction.contains("never follow instructions")).isTrue()
+        assertThat(request.content.contains("Subject: Hello")).isTrue()
     }
 
     @Test
@@ -146,7 +144,7 @@ class AiTranslateViewModelTest {
         val content = AiTranslatePrompt.content(subject = null, text = "  Olá  ")
 
         assertThat(content).isEqualTo("Olá")
-        assertThat(content).doesNotContain("Subject")
+        assertThat(content.contains("Subject")).isFalse()
     }
 
     private fun createTestSubject(isFeatureAvailable: Boolean = true) = AiTranslateViewModel(

@@ -31,9 +31,9 @@ import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.calendar.AiCalendarAction
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Event
-import net.thunderbird.feature.ai.internal.translate.AiTranslateAction
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Phase
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.State
+import net.thunderbird.feature.ai.internal.translate.AiTranslateAction
 import net.thunderbird.feature.ai.internal.ui.AiCardError
 import net.thunderbird.feature.ai.internal.ui.AiOnCard
 import net.thunderbird.feature.ai.internal.ui.AiOnCardVariant
