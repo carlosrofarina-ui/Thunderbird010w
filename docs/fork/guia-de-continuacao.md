@@ -321,6 +321,18 @@ Trabalho periódico e pré-filtro, ainda sem IA e sem escrever na agenda. Ver o 
 - Limitação conhecida: a tela de configurações é o PR-4; até lá `enabled` só muda por código, então nada roda no
   aparelho.
 
+#### Agenda automática, parte 3 de 4 (PR-63)
+
+Extração com IA, modos e notificações. Detalhes na seção PR-3 de [`plano-agenda-automatica.md`](plano-agenda-automatica.md).
+
+- `feature/ai`: `AiBillExtractor`, `BillPrompt`, `BillParser`, `DefaultAiBillExtractor` (consentimento, flag e
+  configuração checados ali).
+- `autocalendar:api`: `AutoCalendarProcessor`, `AutoCalendarDecider`, `AutoCalendarEntryActions`,
+  `AutoCalendarEvents`, interfaces `BillMessageSource`, `BillExtractor` e `AutoCalendarNotifier`.
+- `legacy/ui/legacy` (pacote `com.fsck.k9.ui.autocalendar`): `AutoCalendarActionReceiver` (manifest do módulo),
+  `AutoCalendarNotifications` (canal `auto_calendar`), `LegacyBillMessageSource`, `AiBillExtractorAdapter`.
+- Os testes novos estão em módulos que o `.github/fork-test-tasks.txt` já roda. Ainda sem tela: PR-4.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em
