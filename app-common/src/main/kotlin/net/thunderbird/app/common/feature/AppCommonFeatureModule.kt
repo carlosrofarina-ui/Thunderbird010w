@@ -8,6 +8,7 @@ import net.thunderbird.feature.account.avatar.di.featureAccountAvatarModule
 import net.thunderbird.feature.ai.internal.featureAiModule
 import net.thunderbird.feature.mail.message.autocalendar.internal.featureAutoCalendarModule
 import net.thunderbird.feature.mail.message.composer.internal.featureMessageComposerModule
+import net.thunderbird.feature.mail.message.followup.internal.featureMessageFollowUpModule
 import net.thunderbird.feature.mail.message.pin.internal.featureMessagePinModule
 import net.thunderbird.feature.mail.message.replytemplate.internal.featureReplyTemplateModule
 import net.thunderbird.feature.mail.message.senderlogo.internal.featureSenderLogoModule
@@ -31,6 +32,7 @@ internal val appCommonFeatureModule = module {
     includes(featureSenderLogoModule)
     includes(featureMessageSnoozeModule)
     includes(featureMessageSendLaterModule)
+    includes(featureMessageFollowUpModule)
     includes(featureThundermailCommonModule)
 
     factory<FeatureLauncherExternalContract.MessageListLauncher> {

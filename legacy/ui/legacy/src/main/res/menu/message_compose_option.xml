@@ -27,6 +27,12 @@
         app:showAsAction="never"
         />
     <item
+        android:id="@+id/follow_up"
+        android:title="@string/message_followup_action"
+        android:visible="false"
+        app:showAsAction="never"
+        />
+    <item
         android:id="@+id/reply_templates"
         android:title="@string/reply_templates_action"
         android:visible="false"

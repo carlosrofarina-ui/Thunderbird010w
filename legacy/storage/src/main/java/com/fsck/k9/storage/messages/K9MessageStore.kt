@@ -2,6 +2,7 @@ package com.fsck.k9.storage.messages
 
 import app.k9mail.legacy.mailstore.CreateFolderInfo
 import app.k9mail.legacy.mailstore.FolderMapper
+import app.k9mail.legacy.mailstore.LocalMessageLocation
 import app.k9mail.legacy.mailstore.MessageMapper
 import app.k9mail.legacy.mailstore.MessageStore
 import app.k9mail.legacy.mailstore.MoreMessages
@@ -54,6 +55,7 @@ class K9MessageStore(
     private val flagMessageOperations = FlagMessageOperations(database)
     private val updateMessageOperations = UpdateMessageOperations(database)
     private val retrieveMessageOperations = RetrieveMessageOperations(database, localMessageUidPrefixProvider)
+    private val replyLookupOperations = ReplyLookupOperations(database)
     private val retrieveMessageListOperations = RetrieveMessageListOperations(database)
     private val deleteMessageOperations = DeleteMessageOperations(database, attachmentFileManager)
     private val createFolderOperations = CreateFolderOperations(database, accountId)
@@ -152,6 +154,14 @@ class K9MessageStore(
 
     override fun getHeaders(folderId: Long, messageServerId: String, headerNames: Set<String>): List<Header> {
         return retrieveMessageOperations.getHeaders(folderId, messageServerId, headerNames)
+    }
+
+    override fun hasReplyTo(messageIdHeader: String): Boolean {
+        return replyLookupOperations.hasReplyTo(messageIdHeader)
+    }
+
+    override fun findMessageLocation(messageIdHeader: String): LocalMessageLocation? {
+        return replyLookupOperations.findMessageLocation(messageIdHeader)
     }
 
     override fun destroyMessages(folderId: Long, messageServerIds: Collection<String>) {

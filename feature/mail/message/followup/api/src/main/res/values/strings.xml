@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_followup_action">Remind me if nobody replies</string>
+    <string name="message_followup_dialog_title">Remind me if nobody replies</string>
+    <string name="message_followup_option_1_day">In 1 day</string>
+    <string name="message_followup_option_3_days">In 3 days</string>
+    <string name="message_followup_option_7_days">In 7 days</string>
+    <string name="message_followup_option_custom">Pick date and time…</string>
+    <string name="message_followup_done">You will be reminded at %1$s if nobody replies.</string>
+    <string name="message_followup_channel_name">Follow-up reminders</string>
+    <string name="message_followup_channel_description">Reminders about sent messages nobody replied to</string>
+    <string name="message_followup_notification_title">Nobody replied: %1$s</string>
+    <string name="message_followup_notification_no_subject">(no subject)</string>
+</resources>
