@@ -12,6 +12,7 @@ import java.time.format.DateTimeFormatter
  * (`Z`) and floating times, all-day dates (`VALUE=DATE`), `DTEND` or `DURATION`, and escaped text. Returns `null`
  * when there is no usable event.
  */
+@Suppress("TooManyFunctions")
 object IcsParser {
 
     // Each guard rejects one missing or unreadable required field; early returns keep that readable.
