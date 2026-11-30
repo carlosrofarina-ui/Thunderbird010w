@@ -350,6 +350,19 @@ Extração com IA, modos e notificações. Detalhes na seção PR-3 de [`plano-a
   `AutoCalendarNotifications` (canal `auto_calendar`), `LegacyBillMessageSource`, `AiBillExtractorAdapter`.
 - Os testes novos estão em módulos que o `.github/fork-test-tasks.txt` já roda. Ainda sem tela: PR-4.
 
+#### Agenda automática, parte 4 de 4 (PR-64)
+
+Telas de configurações e de histórico. Ver o PR-4 em [`plano-agenda-automatica.md`](plano-agenda-automatica.md).
+
+- `feature/ai/api`: `AutoCalendarRoute` (`Settings`, `History`) e `AutoCalendarNavigation`.
+- `feature/ai/internal` (pacote `autocalendar`): contratos, ViewModels e telas de configurações e histórico; textos
+  `ai_internal_autocal_*`. O módulo passou a depender de `autocalendar:api`; as dependências vindas do Koin do
+  legado (`AutoCalendarEntryActions`, `AutoCalendarNotifier`) entram em `extraTypes` do `FeatureAiModuleKtTest`.
+- Entrada: botão na tela `AiSettingsScreen`, via `onFinish` do `AiSettingsNavigation` (o launcher navega para
+  `AutoCalendarRoute.Settings`). Alvos `FeatureLauncherTarget.AutoCalendarSettings` e `AutoCalendarHistory` existem
+  para abrir as telas direto.
+- Os testes novos rodam em `:feature:ai:internal:testDebugUnitTest`, que já está em `.github/fork-test-tasks.txt`.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

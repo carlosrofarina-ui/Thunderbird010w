@@ -17,6 +17,7 @@ internal class DefaultAiSettingsNavigation : AiSettingsNavigation {
         deepLinkComposable<AiSettingsRoute>(basePath = AiSettingsRoute.basePath) {
             AiSettingsScreen(
                 onBack = onBack,
+                onOpenAutoCalendar = { onFinish(AiSettingsRoute) },
                 modifier = Modifier.fillMaxSize(),
             )
         }

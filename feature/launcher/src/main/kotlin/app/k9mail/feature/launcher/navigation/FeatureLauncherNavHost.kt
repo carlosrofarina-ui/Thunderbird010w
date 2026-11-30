@@ -19,6 +19,8 @@ import net.thunderbird.core.featureflag.navigation.RemoteFeatureFlagNavigation
 import net.thunderbird.feature.account.settings.api.AccountSettingsNavigation
 import net.thunderbird.feature.account.settings.api.AccountSettingsRoute
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
+import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
+import net.thunderbird.feature.ai.navigation.AutoCalendarRoute
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsNavigation
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
@@ -48,6 +50,7 @@ fun FeatureLauncherNavHost(
     remoteFeatureFlagNavigation: RemoteFeatureFlagNavigation = koinInject(),
     aiSettingsNavigation: AiSettingsNavigation = koinInject(),
     copilotNavigation: CopilotNavigation = koinInject(),
+    autoCalendarNavigation: AutoCalendarNavigation = koinInject(),
 ) {
     val activity = LocalActivity.current as ComponentActivity
 
@@ -161,10 +164,21 @@ fun FeatureLauncherNavHost(
             },
         )
 
+        // The AI settings screen finishes with its own route when the user opens the automatic calendar.
         aiSettingsNavigation.registerRoutes(
             navGraphBuilder = this,
             onBack = onBack,
-            onFinish = { onBack() },
+            onFinish = { navController.navigate(AutoCalendarRoute.Settings) },
+        )
+
+        autoCalendarNavigation.registerRoutes(
+            navGraphBuilder = this,
+            // Back returns to the previous screen (AI settings or the automatic calendar settings); when the
+            // automatic calendar was opened directly there is nothing to pop and the launcher closes.
+            onBack = { if (!navController.popBackStack()) onBack() },
+            onFinish = { route ->
+                if (route is AutoCalendarRoute.History) navController.navigate(AutoCalendarRoute.History)
+            },
         )
 
         copilotNavigation.registerRoutes(

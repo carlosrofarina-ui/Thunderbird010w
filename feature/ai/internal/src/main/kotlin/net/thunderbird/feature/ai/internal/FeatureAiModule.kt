@@ -10,6 +10,8 @@ import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiTextGenerator
+import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryViewModel
+import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarSettingsViewModel
 import net.thunderbird.feature.ai.internal.bill.DefaultAiBillExtractor
 import net.thunderbird.feature.ai.internal.calendar.AiCalendarViewModel
 import net.thunderbird.feature.ai.internal.client.AiChatClient
@@ -21,6 +23,7 @@ import net.thunderbird.feature.ai.internal.copilot.CopilotAskViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotViewModel
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
+import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.settings.AiSettingsConfigStore
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
@@ -39,6 +42,7 @@ import net.thunderbird.feature.ai.internal.translate.AiTranslateViewModel
 import net.thunderbird.feature.ai.internal.translate.DeviceLanguageProvider
 import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
+import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import okhttp3.OkHttpClient
 import org.koin.core.module.dsl.viewModel
@@ -70,6 +74,17 @@ val featureAiModule = module {
     }
 
     single<AiSettingsNavigation> { DefaultAiSettingsNavigation() }
+    single<AutoCalendarNavigation> { DefaultAutoCalendarNavigation() }
+    viewModel {
+        AutoCalendarSettingsViewModel(
+            settingsRepository = get(),
+            calendarWriter = get(),
+            calendarPermission = get(),
+        )
+    }
+    viewModel {
+        AutoCalendarHistoryViewModel(entryStore = get(), actions = get(), notifier = get())
+    }
     single<CopilotNavigation> { DefaultCopilotNavigation() }
     viewModel { CopilotViewModel(mailbox = get()) }
     viewModel {
