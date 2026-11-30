@@ -53,8 +53,8 @@ object FollowUpDialog {
     }
 
     private fun Int.labelRes(): Int = when (this) {
-        1 -> R.string.message_followup_option_1_day
-        3 -> R.string.message_followup_option_3_days
+        FollowUpPolicy.PRESET_DAYS[0] -> R.string.message_followup_option_1_day
+        FollowUpPolicy.PRESET_DAYS[1] -> R.string.message_followup_option_3_days
         else -> R.string.message_followup_option_7_days
     }
 }

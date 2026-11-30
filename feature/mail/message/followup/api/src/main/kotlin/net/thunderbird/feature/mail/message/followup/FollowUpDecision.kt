@@ -32,5 +32,5 @@ object FollowUpPolicy {
 
     fun dueAfterDays(nowMillis: Long, days: Int): Long = nowMillis + days * MILLIS_PER_DAY
 
-    private const val MILLIS_PER_DAY = 24L * 60 * 60 * 1000
+    private const val MILLIS_PER_DAY = 86_400_000L
 }

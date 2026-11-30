@@ -52,6 +52,7 @@ private val REMINDERS = ConfigKey.StringKey("reminders")
 private const val ENTRY_SEPARATOR = "\n"
 private const val FIELD_SEPARATOR = "\t"
 private const val FIELD_COUNT = 5
+private const val DUE_INDEX = 3
 
 internal fun FollowUpReminder.encode(): String = listOf(
     key.clean(),
@@ -63,16 +64,18 @@ internal fun FollowUpReminder.encode(): String = listOf(
 
 internal fun decodeFollowUpReminder(line: String): FollowUpReminder? {
     val fields = line.split(FIELD_SEPARATOR, limit = FIELD_COUNT)
-    if (fields.size < FIELD_COUNT) return null
-    val due = fields[3].toLongOrNull() ?: return null
-    if (fields[0].isEmpty() || fields[2].isEmpty()) return null
-    return FollowUpReminder(
-        key = fields[0],
-        accountId = fields[1],
-        messageIdHeader = fields[2],
-        subject = fields[4],
-        dueMillis = due,
-    )
+    val due = fields.getOrNull(DUE_INDEX)?.toLongOrNull()
+    return if (fields.size < FIELD_COUNT || due == null || fields[0].isEmpty() || fields[2].isEmpty()) {
+        null
+    } else {
+        FollowUpReminder(
+            key = fields[0],
+            accountId = fields[1],
+            messageIdHeader = fields[2],
+            subject = fields[FIELD_COUNT - 1],
+            dueMillis = due,
+        )
+    }
 }
 
 private fun String.clean(): String = replace('\n', ' ').replace('\r', ' ').replace('\t', ' ')

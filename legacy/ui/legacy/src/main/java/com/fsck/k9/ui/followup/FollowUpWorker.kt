@@ -44,7 +44,7 @@ class FollowUpWorker(
 
         val messageStore = try {
             messageStoreManager.getMessageStore(accountId)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             // The account is gone.
             followUpReminderStore.remove(key)
             return Result.success()

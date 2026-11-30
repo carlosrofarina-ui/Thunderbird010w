@@ -25,7 +25,7 @@ class FollowUpScheduler(
      */
     fun schedule(accountId: AccountId, message: Message, subject: String?, dueMillis: Long): Boolean {
         val accountIdString = accountId.toString()
-        val messageIdHeader = message.messageId?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        val messageIdHeader = message.messageId?.trim().orEmpty()
         val key = FollowUpKey.of(accountIdString, messageIdHeader) ?: return false
 
         followUpReminderStore.add(
