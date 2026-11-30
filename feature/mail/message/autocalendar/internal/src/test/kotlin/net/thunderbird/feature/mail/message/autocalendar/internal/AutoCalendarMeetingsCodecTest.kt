@@ -164,8 +164,7 @@ class AutoCalendarMeetingsCodecTest {
             meetingReminderMinutes = listOf(30, 10),
         )
 
-        assertThat(repository.settings.first().categories)
-            .containsExactly(AutoCalendarCategory.BillsAndInvoices)
+        assertThat(repository.settings.first().categories).isEqualTo(setOf(AutoCalendarCategory.BillsAndInvoices))
         assertThat(repository.settings.first().meetingReminderMinutes).containsExactly(15)
 
         repository.update { saved }

@@ -2,7 +2,6 @@ package net.thunderbird.feature.ai.internal.autocalendar
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
-import assertk.assertions.containsExactlyInAnyOrder
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
 import assertk.assertions.isTrue
@@ -146,16 +145,14 @@ class AutoCalendarSettingsViewModelTest {
 
         testSubject.event(Event.OnMeetingsChange(true))
 
-        assertThat(repository.current.categories).containsExactlyInAnyOrder(
-            AutoCalendarCategory.BillsAndInvoices,
-            AutoCalendarCategory.Meetings,
-        )
+        assertThat(repository.current.categories)
+            .isEqualTo(setOf(AutoCalendarCategory.BillsAndInvoices, AutoCalendarCategory.Meetings))
         assertThat(testSubject.state.value.meetingsEnabled).isTrue()
         assertThat(testSubject.state.value.billsEnabled).isTrue()
 
         testSubject.event(Event.OnMeetingsChange(false))
 
-        assertThat(repository.current.categories).containsExactly(AutoCalendarCategory.BillsAndInvoices)
+        assertThat(repository.current.categories).isEqualTo(setOf(AutoCalendarCategory.BillsAndInvoices))
         assertThat(testSubject.state.value.meetingsEnabled).isFalse()
     }
 
@@ -170,7 +167,7 @@ class AutoCalendarSettingsViewModelTest {
 
         testSubject.event(Event.OnBillsChange(false))
 
-        assertThat(repository.current.categories).containsExactly(AutoCalendarCategory.Meetings)
+        assertThat(repository.current.categories).isEqualTo(setOf(AutoCalendarCategory.Meetings))
         assertThat(testSubject.state.value.billsEnabled).isFalse()
         assertThat(testSubject.state.value.meetingsEnabled).isTrue()
     }
