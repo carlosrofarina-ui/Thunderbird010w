@@ -4,6 +4,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryActions
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStore
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarSettingsRepository
+import net.thunderbird.feature.mail.message.autocalendar.CalendarPermission
+import net.thunderbird.feature.mail.message.autocalendar.CalendarWriter
 import okhttp3.OkHttpClient
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -22,6 +28,12 @@ class FeatureAiModuleKtTest : KoinTest {
                 OkHttpClient::class,
                 CoroutineDispatcher::class,
                 CopilotMailbox::class,
+                AutoCalendarSettingsRepository::class,
+                CalendarWriter::class,
+                CalendarPermission::class,
+                AutoCalendarEntryStore::class,
+                AutoCalendarEntryActions::class,
+                AutoCalendarNotifier::class,
             ),
         )
     }

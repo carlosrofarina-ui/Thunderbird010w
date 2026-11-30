@@ -16,6 +16,7 @@ import net.thunderbird.components.ui.bolt.PreviewWithThemes
 import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
+import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlinedPassword
 import net.thunderbird.components.ui.bolt.molecule.input.SwitchInput
 import net.thunderbird.components.ui.bolt.molecule.input.TextInput
@@ -23,20 +24,25 @@ import net.thunderbird.components.ui.bolt.organism.TopAppBarWithBackButton
 import net.thunderbird.components.ui.bolt.template.Scaffold
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observe
+import net.thunderbird.feature.ai.AiFeature
+import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.State
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import net.thunderbird.feature.ai.R as ApiR
 
 @Composable
 internal fun AiSettingsScreen(
     onBack: () -> Unit,
+    onOpenAutoCalendar: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AiSettingsContract.ViewModel = koinViewModel<AiSettingsViewModel>(),
 ) {
+    val availability = koinInject<AiFeatureAvailability>()
     val (state, dispatch) = viewModel.observe { effect ->
         when (effect) {
             Effect.NavigateBack -> onBack()
@@ -56,6 +62,9 @@ internal fun AiSettingsScreen(
             state = state.value,
             onEvent = { dispatch(it) },
             modifier = Modifier.padding(innerPadding),
+            onOpenAutoCalendar = onOpenAutoCalendar.takeIf {
+                availability.isAvailable(AiFeature.AutoCalendar)
+            },
         )
     }
 }
@@ -65,6 +74,7 @@ internal fun AiSettingsContent(
     state: State,
     onEvent: (Event) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenAutoCalendar: (() -> Unit)? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -110,6 +120,21 @@ internal fun AiSettingsContent(
                 .testTag(AiSettingsTestTags.API_KEY),
         )
         AiSettingsActions(state = state, onEvent = onEvent)
+        // Only shown when the flag ai_calendar_auto is on.
+        if (onOpenAutoCalendar != null) {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+                modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
+            ) {
+                TextTitleMedium(text = stringResource(R.string.ai_internal_autocal_entry_title))
+                TextBodyMedium(text = stringResource(R.string.ai_internal_autocal_entry_text))
+                ButtonOutlined(
+                    text = stringResource(R.string.ai_internal_autocal_entry_title),
+                    onClick = onOpenAutoCalendar,
+                    modifier = Modifier.testTag(AiSettingsTestTags.AUTO_CALENDAR),
+                )
+            }
+        }
     }
 }
 
@@ -163,6 +188,7 @@ internal object AiSettingsTestTags {
     const val BASE_URL = "AiSettingsBaseUrl"
     const val MODEL = "AiSettingsModel"
     const val API_KEY = "AiSettingsApiKey"
+    const val AUTO_CALENDAR = "AiSettingsAutoCalendar"
     const val SAVE = "AiSettingsSave"
     const val TEST_CONNECTION = "AiSettingsTestConnection"
     const val TEST_RESULT = "AiSettingsTestResult"

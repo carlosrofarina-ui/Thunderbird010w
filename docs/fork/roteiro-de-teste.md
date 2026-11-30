@@ -53,11 +53,30 @@ Antes de começar:
 | 4.5 | **Ver quem leu seus e-mails**           | Confirmações de leitura recebidas, se houver                                   |
 | 4.6 | Perguntar "quando é a reunião técnica?" | Consentimento na primeira vez; resposta com a mensagem citada abaixo           |
 
-## 5. Regressão
+## 5. Agenda automática (boletos e faturas)
+
+Configurações → Configurações gerais → **Assistente de IA** → **Agenda automática** (só aparece no APK de teste, com a
+flag `ai_calendar_auto`). A conta precisa ter dado consentimento ao assistente.
+
+|  #  |                     Passos                      |                                          Esperado                                          |
+|-----|-------------------------------------------------|--------------------------------------------------------------------------------------------|
+| 5.1 | Abrir a tela                                    | Explicação e cartão "Acesso à agenda"; o botão da agenda só vale depois da permissão       |
+| 5.2 | **Permitir acesso à agenda** → Permitir         | Lista de agendas com o nome da conta Google; a agenda Google principal vem escolhida       |
+| 5.3 | Ligar **Colocar boletos na minha agenda**       | A chave liga e continua ligada ao sair e voltar                                            |
+| 5.4 | Modo **Perguntar** sem notificações permitidas  | Cartão "Notificações"; **Permitir notificações** abre o pedido do Android (Android 13+)      |
+| 5.5 | Marcar/desmarcar lembretes e mudar a frequência | As escolhas ficam salvas ao voltar à tela                                                  |
+| 5.6 | Receber um e-mail de boleto e esperar a rodada  | Notificação com **Adicionar** e **Ignorar** (modo Perguntar)                               |
+| 5.7 | **Sugestões e histórico**                       | O boleto aparece como "Sugerido" com **Adicionar** e **Ignorar**                           |
+| 5.8 | **Adicionar**                                   | "Adicionado à agenda"; o evento existe na agenda Google, 9h do vencimento, com lembretes   |
+| 5.9 | **Desfazer**                                    | Estado "Removido da agenda"; o evento some da agenda                                       |
+| 5.10 | Modo **Só sugerir**                             | Nenhuma notificação; o boleto só aparece na lista                                          |
+| 5.11 | Ligar "linha digitável no evento" e adicionar   | A linha digitável vai na descrição; desligada, não vai                                     |
+
+## 6. Regressão
 
 |  #  |                          Passos                          |           Esperado            |
 |-----|----------------------------------------------------------|-------------------------------|
-| 5.1 | Ler, rolar, abrir anexos, passar para a próxima mensagem | Igual ao Thunderbird original |
-| 5.2 | Puxar para atualizar, receber e-mail novo                | Igual ao original             |
-| 5.3 | Escrever, anexar, salvar rascunho                        | Igual ao original             |
+| 6.1 | Ler, rolar, abrir anexos, passar para a próxima mensagem | Igual ao Thunderbird original |
+| 6.2 | Puxar para atualizar, receber e-mail novo                | Igual ao original             |
+| 6.3 | Escrever, anexar, salvar rascunho                        | Igual ao original             |
 

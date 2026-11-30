@@ -150,7 +150,7 @@ PRs.
 
 - Sem tela de configurações: `enabled` e o modo ainda só mudam por código até o PR-4.
 
-### PR-4 · Tela de configurações e histórico
+### PR-4 · `feat/64-auto-calendar-settings` · Tela de configurações e histórico (feito)
 
 - Tela nas configurações: modo, agenda (lista com o nome da conta Google), lembretes, intervalo, categorias, linha
   digitável e o pedido das permissões de agenda.
@@ -158,6 +158,14 @@ PRs.
 - Tela de histórico e sugestões, com adicionar, ignorar e desfazer manuais.
 
 - Textos em inglês e português, e atualização do roteiro de teste.
+
+O que foi feito: as telas ficam em `feature/ai/internal` (pacote `autocalendar`), com rotas `AutoCalendarRoute.Settings`
+e `AutoCalendarRoute.History` em `feature/ai/api`, registradas no `FeatureLauncherNavHost`. O ponto de entrada é um
+botão "Agenda automática" na tela do assistente de IA, só visível com a flag `ai_calendar_auto`. A tela pede
+`READ/WRITE_CALENDAR` só depois de explicar, e o botão de ligar só vale com a permissão; `POST_NOTIFICATIONS` é pedido
+no Android 13+ quando o modo é Perguntar ou Automático. As escolhas são salvas na hora (sem botão Salvar). O histórico
+usa `AutoCalendarEntryActions` e cancela a notificação da entrada. Não ficou configurável a hora do lembrete
+(`reminderHour`, padrão 9h), nem as listas de remetentes permitidos e ignorados.
 
 ## 5. Privacidade e segurança
 
