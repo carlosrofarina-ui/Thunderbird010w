@@ -33,6 +33,7 @@ import net.thunderbird.feature.ai.internal.calendar.AiCalendarAction
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Event
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Phase
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.State
+import net.thunderbird.feature.ai.internal.translate.AiTranslateAction
 import net.thunderbird.feature.ai.internal.ui.AiCardError
 import net.thunderbird.feature.ai.internal.ui.AiOnCard
 import net.thunderbird.feature.ai.internal.ui.AiOnCardVariant
@@ -58,6 +59,13 @@ internal class DefaultAiMessageSummary : AiMessageSummary {
                 state = state.value,
                 onSummarizeClick = { dispatch(Event.OnSummarizeClick(accountId, subject, textProvider)) },
                 onEvent = { dispatch(it) },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            AiTranslateAction(
+                accountId = accountId,
+                messageKey = messageKey,
+                subject = subject,
+                textProvider = textProvider,
                 modifier = Modifier.fillMaxWidth(),
             )
             AiCalendarAction(

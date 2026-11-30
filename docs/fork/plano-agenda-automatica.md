@@ -97,15 +97,32 @@ PRs.
 
 - Testes de unidade das partes puras e dos dois `ConfigStore`.
 
-### PR-2 · Trabalho periódico e pré-filtro
+### PR-2 · `feat/62-auto-calendar-worker` · Trabalho periódico e pré-filtro
 
-- Worker no pacote `com.fsck.k9` (regra do `K9WorkerFactory`), agendado conforme o intervalo das configurações e
-  reagendado quando elas mudam.
+- `AutoCalendarWorker` no pacote `com.fsck.k9.ui.autocalendar` (regra do `K9WorkerFactory`), sem restrição de rede
+  porque só lê o banco local. `AutoCalendarScheduler` agenda o trabalho periódico com o intervalo das configurações
+  (padrão 60 minutos, mínimo 15), reagenda quando elas mudam e cancela quando a flag, o assistente de IA ou o novo
+  campo `enabled` das configurações (padrão desligado) estão desligados. A decisão é a função pura
+  `AutoCalendarScanPlan.scheduleFor`.
 
-- Leitura das mensagens recebidas desde a última verificação (marca de tempo por conta) e `MailPrefilter` puro, com
-  palavras-chave e remetentes permitidos, testado.
+- `AutoCalendarScanner` lê, por conta, as mensagens da Caixa de entrada recebidas desde o cursor da conta, sempre do
+  banco local (`AutoCalendarMailbox`, implementado por `LegacyAutoCalendarMailbox`, que usa a data interna de
+  recebimento e não a do remetente). O limite é de 50 por execução, dividido entre as contas (mínimo de 10 por
+  conta). O cursor guarda uma sobreposição de 24 horas; as mensagens já avaliadas não gastam o limite. Se o limite é
+  atingido, o cursor continua da última mensagem lida, sem pular as de mesma data, e as já avaliadas são filtradas.
 
-- Ainda sem IA: o worker só registra no log quantas mensagens passaram pelo filtro, sem conteúdo.
+- `BillPrefilter` puro: palavras-chave com peso, casadas como palavra inteira (sem "faturamento" nem "convence"), sem
+  acento e sem diferenciar maiúsculas, limite de 3 pontos; um remetente permitido baixa o limite para 2; um remetente
+  ignorado nunca passa. "Boleto" sozinho vale 2, "fatura" mais "fechou", "chegou" ou "disponível" passa, e há termos
+  para cobrança, mensalidade, condomínio, IPTU, IPVA e "vence dia"; "pagamento" é sinal fraco. Remetentes são
+  endereços ou domínios, nas novas configurações `allowedSenders` e `ignoredSenders`.
+
+- Saída: os candidatos vão para `AutoCalendarScanStore` (`ConfigStore` novo com `backend` `auto_calendar_scan`): o
+  cursor por conta e a lista de `PendingBillMessage` (conta, id da mensagem, data, motivo; no máximo 200, sem assunto,
+  remetente nem texto). Não se usou o `AutoCalendarEntryStore` porque uma entrada exige vencimento e categoria, que só
+  existem depois da IA; o PR-3 lê os pendentes, extrai, grava a entrada e chama `markEvaluated` também para o que descartar.
+
+- Ainda sem IA e sem escrita na agenda. O log tem só as contagens de mensagens lidas e de candidatas.
 
 ### PR-3 · Extração com IA, modos e notificações
 
