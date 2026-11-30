@@ -44,6 +44,8 @@ private fun reasonText(reason: PhishingReason): String = when (reason) {
     is PhishingReason.ReplyToMismatch ->
         stringResource(R.string.message_phishing_reason_reply_to, reason.replyTo, reason.from)
 
+    is PhishingReason.CredentialsLink -> stringResource(R.string.message_phishing_reason_credentials, reason.host)
+
     is PhishingReason.IpAddressLink -> stringResource(R.string.message_phishing_reason_ip, reason.host)
 
     is PhishingReason.PunycodeLink -> stringResource(R.string.message_phishing_reason_punycode, reason.host)

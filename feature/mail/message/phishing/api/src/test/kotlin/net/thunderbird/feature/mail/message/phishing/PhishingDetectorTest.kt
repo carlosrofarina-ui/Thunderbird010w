@@ -41,18 +41,30 @@ class PhishingDetectorTest {
     }
 
     @Test
-    fun `should flag link whose text shows another domain`() {
+    fun `should not alert for a tracker link alone`() {
         val html = """<a href="http://evil.ru/login">https://www.banco.com.br/entrar</a>"""
 
-        assertThat(analyze(html = html))
-            .containsExactly(PhishingReason.LinkTextMismatch("www.banco.com.br", "evil.ru"))
+        assertThat(analyze(html = html)).isEmpty()
+    }
+
+    @Test
+    fun `should alert for link mismatch together with reply-to mismatch`() {
+        val html = """<a href="http://evil.ru/login">https://www.banco.com.br/entrar</a>"""
+
+        assertThat(analyze(replyTo = listOf("fraude@gmail.com"), html = html)).containsExactly(
+            PhishingReason.ReplyToMismatch("empresa.com.br", "gmail.com"),
+            PhishingReason.LinkTextMismatch("www.banco.com.br", "evil.ru"),
+        )
     }
 
     @Test
     fun `should flag link with credentials trick`() {
         val html = """<a href="http://banco.com.br@evil.ru/">banco.com.br</a>"""
 
-        assertThat(analyze(html = html)).containsExactly(PhishingReason.LinkTextMismatch("banco.com.br", "evil.ru"))
+        assertThat(analyze(html = html)).containsExactly(
+            PhishingReason.CredentialsLink("evil.ru"),
+            PhishingReason.LinkTextMismatch("banco.com.br", "evil.ru"),
+        )
     }
 
     @Test
@@ -70,10 +82,8 @@ class PhishingDetectorTest {
     }
 
     @Test
-    fun `should flag reply-to with another domain`() {
-        val result = analyze(replyTo = listOf("fraude@gmail.com"))
-
-        assertThat(result).containsExactly(PhishingReason.ReplyToMismatch("empresa.com.br", "gmail.com"))
+    fun `should not alert for reply-to alone`() {
+        assertThat(analyze(replyTo = listOf("fraude@gmail.com"))).isEmpty()
     }
 
     @Test

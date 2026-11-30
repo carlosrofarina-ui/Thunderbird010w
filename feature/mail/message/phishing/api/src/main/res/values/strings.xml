@@ -7,4 +7,5 @@
     <string name="message_phishing_reason_reply_to">Replies go to <xliff:g id="replyto">%1$s</xliff:g>, not to <xliff:g id="from">%2$s</xliff:g>.</string>
     <string name="message_phishing_reason_ip">A link points to a numeric address (<xliff:g id="host">%1$s</xliff:g>).</string>
     <string name="message_phishing_reason_punycode">A link uses a look-alike domain (<xliff:g id="host">%1$s</xliff:g>).</string>
+    <string name="message_phishing_reason_credentials">A link hides its real destination (<xliff:g id="host">%1$s</xliff:g>) behind a fake address.</string>
 </resources>
