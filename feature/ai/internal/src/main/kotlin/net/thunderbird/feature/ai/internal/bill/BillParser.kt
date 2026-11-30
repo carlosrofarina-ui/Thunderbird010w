@@ -90,8 +90,11 @@ internal object BillParser {
         val normalized = when {
             lastComma >= 0 && lastDot >= 0 ->
                 if (lastComma > lastDot) cleaned.replace(".", "").replace(',', '.') else cleaned.replace(",", "")
+
             lastComma >= 0 -> decimalOrThousands(cleaned, ',')
+
             lastDot >= 0 -> decimalOrThousands(cleaned, '.')
+
             else -> cleaned
         }
         val amount = runCatching { BigDecimal(normalized) }.getOrNull() ?: return null

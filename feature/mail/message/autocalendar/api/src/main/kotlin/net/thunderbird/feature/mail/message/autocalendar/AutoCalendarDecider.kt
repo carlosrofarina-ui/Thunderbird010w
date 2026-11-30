@@ -37,12 +37,18 @@ object AutoCalendarDecider {
         today: LocalDate,
     ): AutoCalendarOutcome = when {
         candidate.category !in settings.categories -> AutoCalendarOutcome.Discard(DiscardReason.CategoryOff)
+
         candidate.dueDate.isBefore(today) -> AutoCalendarOutcome.Discard(DiscardReason.Expired)
+
         dedup is DedupDecision.Skip -> AutoCalendarOutcome.Discard(DiscardReason.Duplicate)
+
         dedup is DedupDecision.Update -> AutoCalendarOutcome.UpdateExisting(dedup.eventId)
+
         settings.mode == AutoCalendarMode.SuggestOnly -> AutoCalendarOutcome.Suggest(notify = false)
+
         settings.mode == AutoCalendarMode.Auto && confidence >= AUTO_MIN_CONFIDENCE && settings.calendarId != null ->
             AutoCalendarOutcome.AddNow
+
         else -> AutoCalendarOutcome.Suggest(notify = true)
     }
 }

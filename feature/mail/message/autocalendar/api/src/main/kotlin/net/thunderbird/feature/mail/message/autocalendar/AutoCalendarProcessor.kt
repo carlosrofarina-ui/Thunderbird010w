@@ -58,17 +58,12 @@ class AutoCalendarProcessor(
         }
 
         val today = run.now.atZone(run.zone).toLocalDate()
-        when (val extraction = extractor.extract(pending.accountUuid, message, today)) {
-            is BillExtraction.Found -> apply(pending, message, extraction.bill, run)
-            BillExtraction.NotABill -> discard(pending, run)
-            // Consent can come later; nothing was sent, so the message stays for another run.
-            BillExtraction.NoConsent -> return false
-            BillExtraction.NotConfigured, BillExtraction.Failed -> {
-                run.stopped = true
-                return false
-            }
-        }
-        return true
+        val extraction = extractor.extract(pending.accountUuid, message, today)
+        if (extraction is BillExtraction.Found) apply(pending, message, extraction.bill, run)
+        if (extraction == BillExtraction.NotABill) discard(pending, run)
+        // Without consent nothing was sent and the message stays for another run. A provider failure stops the run.
+        if (extraction == BillExtraction.NotConfigured || extraction == BillExtraction.Failed) run.stopped = true
+        return extraction is BillExtraction.Found || extraction == BillExtraction.NotABill
     }
 
     private suspend fun apply(pending: PendingBillMessage, message: BillMessage, bill: ExtractedBill, run: Run) {
@@ -95,12 +90,15 @@ class AutoCalendarProcessor(
 
         when (val outcome = AutoCalendarDecider.decide(run.settings, candidate, bill.confidence, dedup, today)) {
             is AutoCalendarOutcome.Discard -> discard(pending, run)
+
             is AutoCalendarOutcome.Suggest -> {
                 entryStore.put(entry)
                 if (outcome.notify) notifier.notifySuggestion(entry)
                 resolve(pending, run) { it.copy(suggested = it.suggested + 1) }
             }
+
             AutoCalendarOutcome.AddNow -> addNow(pending, entry, run)
+
             is AutoCalendarOutcome.UpdateExisting ->
                 addNow(pending, entry.copy(status = AutoCalendarEntryStatus.Added, eventId = outcome.eventId), run)
         }

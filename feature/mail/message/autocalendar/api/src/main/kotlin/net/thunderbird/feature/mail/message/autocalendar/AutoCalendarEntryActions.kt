@@ -57,8 +57,11 @@ class AutoCalendarEntryActions(
                 markAdded(entry, existingEventId, now)
                 AddToCalendarResult.Added
             }
+
             updated is CalendarWriteResult.PermissionDenied -> AddToCalendarResult.PermissionDenied
+
             updated is CalendarWriteResult.Failed -> AddToCalendarResult.Failed
+
             else -> insert(entry, settings.calendarId, event, now)
         }
     }
@@ -76,8 +79,11 @@ class AutoCalendarEntryActions(
                 markAdded(entry, inserted.value, now)
                 AddToCalendarResult.Added
             }
+
             CalendarWriteResult.NotFound -> AddToCalendarResult.NoCalendar
+
             CalendarWriteResult.PermissionDenied -> AddToCalendarResult.PermissionDenied
+
             is CalendarWriteResult.Failed -> AddToCalendarResult.Failed
         }
     }
@@ -107,7 +113,9 @@ class AutoCalendarEntryActions(
         val deleted = entry.eventId?.let { writer.deleteEvent(it) }
         return when (deleted) {
             CalendarWriteResult.PermissionDenied -> UndoResult.PermissionDenied
+
             is CalendarWriteResult.Failed -> UndoResult.Failed
+
             else -> {
                 entryStore.put(
                     entry.copy(

@@ -30,6 +30,7 @@ internal class DefaultAiBillExtractor(
         val notReady = when {
             !availability.isAvailable(AiFeature.AutoCalendar) || !settings.isEnabled || !settings.isComplete ->
                 AiBillResult.NotConfigured
+
             !consentRepository.hasConsent(accountId) -> AiBillResult.NoConsent
             else -> null
         }
@@ -50,8 +51,11 @@ internal class DefaultAiBillExtractor(
         }
 
         val error = failure
-        if (error != null) return AiBillResult.Failed(error)
-        val bill = BillParser.parse(answer.toString(), today)
-        return if (bill != null) AiBillResult.Found(bill) else AiBillResult.NotABill
+        val bill = if (error == null) BillParser.parse(answer.toString(), today) else null
+        return when {
+            error != null -> AiBillResult.Failed(error)
+            bill != null -> AiBillResult.Found(bill)
+            else -> AiBillResult.NotABill
+        }
     }
 }
