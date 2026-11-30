@@ -50,11 +50,12 @@ class AutoCalendarWorker(
             Log.v(TAG, "scanned=%d candidates=%d", summary.scanned, summary.candidates)
             Log.v(
                 TAG,
-                "processed=%d added=%d suggested=%d discarded=%d",
+                "processed=%d added=%d suggested=%d discarded=%d cancelled=%d",
                 result.processed,
                 result.added,
                 result.suggested,
                 result.discarded,
+                result.cancelled,
             )
             Result.success()
         } catch (e: CancellationException) {

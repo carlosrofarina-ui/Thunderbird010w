@@ -5,7 +5,10 @@ package net.thunderbird.feature.mail.message.autocalendar
  *
  * No subject, sender or text is kept here: the extraction reads the message again from the mailbox using [messageId].
  *
- * @param messageId Identifies the message inside the account, same value as in [AutoCalendarCandidate.messageId].
+ * @param messageId Identifies the message inside the account, same value as in [AutoCalendarCandidate.messageId]. For
+ * [AutoCalendarCategory.Meetings] it carries the suffix of [MeetingKeys], so the bill and the meeting of the same
+ * message are two records.
+ * @param category What the pre-filter thinks the message is.
  */
 data class PendingBillMessage(
     val accountUuid: String,
@@ -13,6 +16,7 @@ data class PendingBillMessage(
     val dateMillis: Long,
     val reason: BillPrefilterReason,
     val recordedAtMillis: Long,
+    val category: AutoCalendarCategory = AutoCalendarCategory.BillsAndInvoices,
 )
 
 object PendingBills {
@@ -81,6 +85,7 @@ data class ScannedMessage(
     val subject: String,
     val preview: String,
     val dateMillis: Long,
+    val hasAttachments: Boolean = false,
 )
 
 /**

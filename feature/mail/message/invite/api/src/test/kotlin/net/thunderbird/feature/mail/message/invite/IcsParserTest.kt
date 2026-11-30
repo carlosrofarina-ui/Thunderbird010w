@@ -123,4 +123,40 @@ class IcsParserTest {
         assertThat(IcsParser.parseDuration("P1W")).isEqualTo(Duration.ofDays(7))
         assertThat(IcsParser.parseDuration("garbage")).isNull()
     }
+
+    @Test
+    fun `should read uid and sequence`() {
+        val invite = IcsParser.parse(meeting("UID:abc-1@example.com\nSEQUENCE:3"), saoPaulo)!!
+
+        assertThat(invite.uid).isEqualTo("abc-1@example.com")
+        assertThat(invite.sequence).isEqualTo(3)
+        assertThat(invite.isCancelled).isFalse()
+    }
+
+    @Test
+    fun `should default uid and sequence when missing`() {
+        val invite = IcsParser.parse(meeting(""), saoPaulo)!!
+
+        assertThat(invite.uid).isNull()
+        assertThat(invite.sequence).isEqualTo(0)
+    }
+
+    @Test
+    fun `should flag cancellations by method or status`() {
+        assertThat(IcsParser.parse(meeting("UID:a", method = "CANCEL"), saoPaulo)!!.isCancelled).isTrue()
+        assertThat(IcsParser.parse(meeting("UID:a\nSTATUS:CANCELLED"), saoPaulo)!!.isCancelled).isTrue()
+        assertThat(IcsParser.parse(meeting("UID:a\nSTATUS:CONFIRMED"), saoPaulo)!!.isCancelled).isFalse()
+    }
+
+    private fun meeting(extra: String, method: String = "REQUEST"): String = listOf(
+        "BEGIN:VCALENDAR",
+        "METHOD:$method",
+        "BEGIN:VEVENT",
+        "SUMMARY:Alinhamento",
+        "DTSTART:20261201T150000Z",
+        "DTEND:20261201T160000Z",
+        extra,
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ).filter { it.isNotEmpty() }.joinToString("\n")
 }

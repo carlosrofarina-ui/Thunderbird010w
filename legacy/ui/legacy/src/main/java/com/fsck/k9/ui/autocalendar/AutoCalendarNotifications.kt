@@ -12,29 +12,50 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.fsck.k9.ui.R
 import java.time.format.DateTimeFormatter
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEventText
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
 
 /**
  * Notifications of the automatic calendar, in their own channel. They show only the issuer, the amount and the due
- * date, never the text of the message.
+ * date of a bill, or the title and the start of a meeting, never the text of the message.
  */
 class AutoCalendarNotifications(
     private val context: Context,
 ) : AutoCalendarNotifier {
 
     override fun notifySuggestion(entry: AutoCalendarEntry) {
-        val builder = base(entry, context.getString(R.string.auto_calendar_notification_suggestion_title))
+        val title = if (isMeeting(entry)) {
+            R.string.auto_calendar_meeting_notification_suggestion_title
+        } else {
+            R.string.auto_calendar_notification_suggestion_title
+        }
+        val builder = base(entry, context.getString(title))
             .addAction(0, context.getString(R.string.auto_calendar_action_add), action(entry, ACTION_ADD))
             .addAction(0, context.getString(R.string.auto_calendar_action_ignore), action(entry, ACTION_IGNORE))
         show(entry, builder)
     }
 
     override fun notifyAdded(entry: AutoCalendarEntry) {
-        val builder = base(entry, context.getString(R.string.auto_calendar_notification_added_title))
+        val title = if (isMeeting(entry)) {
+            R.string.auto_calendar_meeting_notification_added_title
+        } else {
+            R.string.auto_calendar_notification_added_title
+        }
+        val builder = base(entry, context.getString(title))
             .addAction(0, context.getString(R.string.auto_calendar_action_undo), action(entry, ACTION_UNDO))
         show(entry, builder)
+    }
+
+    override fun notifyUpdated(entry: AutoCalendarEntry) {
+        val builder = base(entry, context.getString(R.string.auto_calendar_meeting_notification_updated_title))
+            .addAction(0, context.getString(R.string.auto_calendar_action_undo), action(entry, ACTION_UNDO))
+        show(entry, builder)
+    }
+
+    override fun notifyCancelled(entry: AutoCalendarEntry) {
+        show(entry, base(entry, context.getString(R.string.auto_calendar_meeting_notification_cancelled_title)))
     }
 
     override fun cancel(accountUuid: String, messageId: String) {
@@ -42,10 +63,7 @@ class AutoCalendarNotifications(
     }
 
     private fun base(entry: AutoCalendarEntry, title: String): NotificationCompat.Builder {
-        val candidate = entry.candidate
-        val amount = candidate.amountCents?.let(AutoCalendarEventText::amount)
-        val due = candidate.dueDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
-        val text = listOfNotNull(candidate.issuer.takeIf { it.isNotBlank() }, amount, due).joinToString(" · ")
+        val text = contentText(entry)
         return NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_ai_sparkle)
             .setContentTitle(title)
@@ -53,6 +71,22 @@ class AutoCalendarNotifications(
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+    }
+
+    private fun isMeeting(entry: AutoCalendarEntry) = entry.category == AutoCalendarCategory.Meetings
+
+    private fun contentText(entry: AutoCalendarEntry): String {
+        val candidate = entry.candidate
+        val meeting = candidate.meeting
+        return if (meeting != null) {
+            val start = candidate.dueDate.atTime(meeting.startTime)
+                .format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))
+            context.getString(R.string.auto_calendar_meeting_notification_text, candidate.issuer, start)
+        } else {
+            val amount = candidate.amountCents?.let(AutoCalendarEventText::amount)
+            val due = candidate.dueDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+            listOfNotNull(candidate.issuer.takeIf { it.isNotBlank() }, amount, due).joinToString(" · ")
+        }
     }
 
     private fun show(entry: AutoCalendarEntry, builder: NotificationCompat.Builder) {

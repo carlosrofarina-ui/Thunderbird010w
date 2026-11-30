@@ -129,6 +129,25 @@ class AutoCalendarEntryActions(
         }
     }
 
+    /**
+     * The sender cancelled the meeting. The event the app added is removed; when that fails the entry is still marked
+     * as cancelled (and keeps the event id), so the history tells the truth. Returns the changed entry, or `null` when
+     * there is none.
+     */
+    suspend fun cancelMeeting(accountUuid: String, messageId: String, now: Instant): AutoCalendarEntry? {
+        val entry = entryStore.get(accountUuid, messageId) ?: return null
+        val eventId = entry.eventId?.takeIf { entry.status == AutoCalendarEntryStatus.Added }
+        val deleted = eventId?.let { writer.deleteEvent(it) }
+        val removed = deleted !is CalendarWriteResult.PermissionDenied && deleted !is CalendarWriteResult.Failed
+        val cancelled = entry.copy(
+            status = AutoCalendarEntryStatus.Cancelled,
+            eventId = if (removed) null else entry.eventId,
+            updatedAtMillis = now.toEpochMilli(),
+        )
+        entryStore.put(cancelled)
+        return cancelled
+    }
+
     private companion object {
         val ADDABLE = setOf(
             AutoCalendarEntryStatus.Suggested,

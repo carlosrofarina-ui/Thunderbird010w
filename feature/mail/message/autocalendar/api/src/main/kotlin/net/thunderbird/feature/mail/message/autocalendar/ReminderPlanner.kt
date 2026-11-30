@@ -26,8 +26,9 @@ object ReminderPlanner {
         zone: ZoneId,
         reminderMinutes: List<Int>,
         reminderHour: Int = AutoCalendarSettings.DEFAULT_REMINDER_HOUR,
+        startMinute: Int = 0,
     ): List<Int> {
-        val start = dueDate.atTime(reminderHour, 0)
+        val start = dueDate.atTime(reminderHour, startMinute)
         val startInstant = start.atZone(zone).toInstant()
         return reminderMinutes
             .filter { it in 0..MAX_MINUTES }

@@ -8,6 +8,7 @@ import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.notification.NotificationExtraActionProvider
 import com.fsck.k9.ui.autocalendar.AiBillExtractorAdapter
+import com.fsck.k9.ui.autocalendar.AiMeetingExtractorAdapter
 import com.fsck.k9.ui.autocalendar.AutoCalendarNotifications
 import com.fsck.k9.ui.autocalendar.AutoCalendarScheduler
 import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
@@ -40,6 +41,7 @@ import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarProcessor
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarScanner
 import net.thunderbird.feature.mail.message.autocalendar.BillExtractor
 import net.thunderbird.feature.mail.message.autocalendar.BillMessageSource
+import net.thunderbird.feature.mail.message.autocalendar.MeetingExtractor
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -56,6 +58,7 @@ val uiModule = module {
     factory { AutoCalendarEntryActions(entryStore = get(), writer = get(), settingsRepository = get()) }
     factory<BillMessageSource> { LegacyBillMessageSource(messagingController = get()) }
     factory<BillExtractor> { AiBillExtractorAdapter(aiExtractor = get()) }
+    factory<MeetingExtractor> { AiMeetingExtractorAdapter(aiExtractor = get()) }
     factory {
         AutoCalendarProcessor(
             scanStore = get(),
@@ -64,6 +67,7 @@ val uiModule = module {
             extractor = get(),
             actions = get(),
             notifier = get(),
+            meetingExtractor = get(),
         )
     }
     single {

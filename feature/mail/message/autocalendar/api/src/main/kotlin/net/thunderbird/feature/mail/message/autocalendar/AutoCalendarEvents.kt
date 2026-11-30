@@ -7,6 +7,8 @@ import java.time.ZoneId
 object AutoCalendarEvents {
     fun build(entry: AutoCalendarEntry, settings: AutoCalendarSettings, now: Instant, zone: ZoneId): AutoCalendarEvent {
         val candidate = entry.candidate
+        val meeting = candidate.meeting
+        if (meeting != null) return buildMeeting(entry, meeting, settings, now, zone)
         val amountText = candidate.amountCents?.let(AutoCalendarEventText::amount)
         return AutoCalendarEvent(
             title = AutoCalendarEventText.title(candidate.category, candidate.issuer, amountText),
@@ -26,6 +28,39 @@ object AutoCalendarEvents {
                 zone = zone,
                 reminderMinutes = settings.reminderMinutes,
                 reminderHour = settings.reminderHour,
+            ),
+        )
+    }
+
+    private fun buildMeeting(
+        entry: AutoCalendarEntry,
+        meeting: MeetingDetails,
+        settings: AutoCalendarSettings,
+        now: Instant,
+        zone: ZoneId,
+    ): AutoCalendarEvent {
+        val candidate = entry.candidate
+        return AutoCalendarEvent(
+            title = AutoCalendarEventText.title(candidate.category, candidate.issuer, null),
+            dueDate = candidate.dueDate,
+            startHour = meeting.startTime.hour,
+            startMinute = meeting.startTime.minute,
+            durationMinutes = meeting.durationMinutes.toLong(),
+            location = meeting.location,
+            showAsBusy = true,
+            zoneId = zone.id,
+            description = AutoCalendarEventText.meetingDescription(
+                sender = entry.sender.ifBlank { candidate.issuer },
+                subject = entry.subject,
+                location = meeting.location,
+            ),
+            reminderMinutes = ReminderPlanner.plan(
+                dueDate = candidate.dueDate,
+                now = now,
+                zone = zone,
+                reminderMinutes = settings.meetingReminderMinutes,
+                reminderHour = meeting.startTime.hour,
+                startMinute = meeting.startTime.minute,
             ),
         )
     }

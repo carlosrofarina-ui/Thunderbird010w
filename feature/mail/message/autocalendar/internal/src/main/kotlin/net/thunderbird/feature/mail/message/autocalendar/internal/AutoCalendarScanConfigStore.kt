@@ -20,6 +20,7 @@ import net.thunderbird.core.configstore.ConfigMigration
 import net.thunderbird.core.configstore.ConfigMigrationResult
 import net.thunderbird.core.configstore.ConfigStore
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarScanStore
 import net.thunderbird.feature.mail.message.autocalendar.BillPrefilterReason
 import net.thunderbird.feature.mail.message.autocalendar.EvaluatedMessage
@@ -104,6 +105,7 @@ internal object AutoCalendarScanCodec {
     private const val DATE = "date"
     private const val REASON = "reason"
     private const val RECORDED = "recorded"
+    private const val CATEGORY = "category"
 
     fun encodeCursors(cursors: Map<String, Long>): String = buildJsonObject {
         cursors.forEach { (account, cursor) -> put(account, JsonPrimitive(cursor)) }
@@ -125,6 +127,10 @@ internal object AutoCalendarScanCodec {
                     put(DATE, JsonPrimitive(item.dateMillis))
                     put(REASON, JsonPrimitive(item.reason.name))
                     put(RECORDED, JsonPrimitive(item.recordedAtMillis))
+                    // Bills have no category field, as before, so the stored data stays readable by older versions.
+                    if (item.category != AutoCalendarCategory.BillsAndInvoices) {
+                        put(CATEGORY, JsonPrimitive(item.category.key))
+                    }
                 },
             )
         }
@@ -163,10 +169,19 @@ internal object AutoCalendarScanCodec {
         val ids = text(ACCOUNT)?.let { account -> text(MESSAGE)?.let { message -> account to message } }
         val times = number(DATE)?.let { date -> number(RECORDED)?.let { recorded -> date to recorded } }
         val reason = text(REASON)?.let { name -> BillPrefilterReason.entries.firstOrNull { it.name == name } }
-        return if (ids != null && times != null && reason != null) {
-            PendingBillMessage(ids.first, ids.second, times.first, reason, times.second)
+        // No category (data saved before meetings existed) means a bill; an unknown one is dropped.
+        val rawCategory = text(CATEGORY)
+        val category = if (rawCategory == null) {
+            AutoCalendarCategory.BillsAndInvoices
         } else {
-            null
+            AutoCalendarCategory.fromKey(rawCategory)
+        }
+        return category?.let {
+            if (ids != null && times != null && reason != null) {
+                PendingBillMessage(ids.first, ids.second, times.first, reason, times.second, it)
+            } else {
+                null
+            }
         }
     }
 

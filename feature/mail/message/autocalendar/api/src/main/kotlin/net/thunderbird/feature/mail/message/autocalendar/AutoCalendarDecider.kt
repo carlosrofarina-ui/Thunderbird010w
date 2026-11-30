@@ -1,6 +1,7 @@
 package net.thunderbird.feature.mail.message.autocalendar
 
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 /** What to do with a bill the AI found. */
 sealed interface AutoCalendarOutcome {
@@ -35,10 +36,15 @@ object AutoCalendarDecider {
         confidence: Double,
         dedup: DedupDecision,
         today: LocalDate,
+        now: LocalDateTime = today.atStartOfDay(),
     ): AutoCalendarOutcome = when {
         candidate.category !in settings.categories -> AutoCalendarOutcome.Discard(DiscardReason.CategoryOff)
 
         candidate.dueDate.isBefore(today) -> AutoCalendarOutcome.Discard(DiscardReason.Expired)
+
+        // A meeting that already started today is over.
+        candidate.meeting != null && candidate.dueDate.atTime(candidate.meeting.startTime).isBefore(now) ->
+            AutoCalendarOutcome.Discard(DiscardReason.Expired)
 
         dedup is DedupDecision.Skip -> AutoCalendarOutcome.Discard(DiscardReason.Duplicate)
 

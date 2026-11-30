@@ -136,6 +136,9 @@ internal fun AutoCalendarSettingsContent(
             CalendarSection(state, onEvent)
         }
         ReminderSection(state, onEvent)
+        if (state.meetingsEnabled) {
+            MeetingReminderSection(state, onEvent)
+        }
         IntervalSection(state, onEvent)
         CategorySection(state, onEvent)
         ButtonOutlined(

@@ -42,6 +42,7 @@ private object Keys {
     val CALENDAR_ID = ConfigKey.LongKey("auto_calendar_calendar_id")
     val REMINDER_MINUTES = ConfigKey.StringKey("auto_calendar_reminder_minutes")
     val REMINDER_HOUR = ConfigKey.IntKey("auto_calendar_reminder_hour")
+    val MEETING_REMINDER_MINUTES = ConfigKey.StringKey("auto_calendar_meeting_reminder_minutes")
     val CATEGORIES = ConfigKey.StringKey("auto_calendar_categories")
     val INTERVAL_MINUTES = ConfigKey.IntKey("auto_calendar_interval_minutes")
     val INCLUDE_PAYMENT_CODE = ConfigKey.BooleanKey("auto_calendar_include_payment_code")
@@ -62,6 +63,7 @@ private class AutoCalendarSettingsConfigDefinition : ConfigDefinition<AutoCalend
         Keys.CALENDAR_ID,
         Keys.REMINDER_MINUTES,
         Keys.REMINDER_HOUR,
+        Keys.MEETING_REMINDER_MINUTES,
         Keys.CATEGORIES,
         Keys.INTERVAL_MINUTES,
         Keys.INCLUDE_PAYMENT_CODE,
@@ -75,6 +77,7 @@ private class AutoCalendarSettingsConfigDefinition : ConfigDefinition<AutoCalend
             this[Keys.CALENDAR_ID] = obj.calendarId ?: NO_CALENDAR
             this[Keys.REMINDER_MINUTES] = obj.reminderMinutes.joinToString(SEPARATOR)
             this[Keys.REMINDER_HOUR] = obj.reminderHour
+            this[Keys.MEETING_REMINDER_MINUTES] = obj.meetingReminderMinutes.joinToString(SEPARATOR)
             this[Keys.CATEGORIES] = obj.categories.joinToString(SEPARATOR) { it.key }
             this[Keys.INTERVAL_MINUTES] = obj.intervalMinutes
             this[Keys.INCLUDE_PAYMENT_CODE] = obj.includePaymentCode
@@ -92,6 +95,8 @@ private class AutoCalendarSettingsConfigDefinition : ConfigDefinition<AutoCalend
                 reminderMinutes = config[Keys.REMINDER_MINUTES]?.splitToList { it.toIntOrNull() }
                     ?: default.reminderMinutes,
                 reminderHour = config[Keys.REMINDER_HOUR] ?: default.reminderHour,
+                meetingReminderMinutes = config[Keys.MEETING_REMINDER_MINUTES]?.splitToList { it.toIntOrNull() }
+                    ?: default.meetingReminderMinutes,
                 categories = config[Keys.CATEGORIES]?.splitToList { AutoCalendarCategory.fromKey(it) }?.toSet()
                     ?: default.categories,
                 intervalMinutes = config[Keys.INTERVAL_MINUTES] ?: default.intervalMinutes,

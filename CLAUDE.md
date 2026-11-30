@@ -13,7 +13,7 @@ Antes de qualquer trabalho, leia nesta ordem:
 5. `docs/fork/web-vps.md` — guia de instalação do MandAI Web numa VPS; `web/README.md` e `web/SECURITY.md` para rodar,
    testar e as regras de segurança.
 6. `docs/fork/plano-agenda-automatica.md` — plano da agenda automática com IA (boletos e faturas), em 4 PRs; o PR-1
-   (base), o PR-2 (worker e pré-filtro) e o PR-3 (IA, modos e notificações) e o PR-4 (telas de configurações e histórico) estão feitos.
+   (base), o PR-2 (worker e pré-filtro) e o PR-3 (IA, modos e notificações) e o PR-4 (telas de configurações e histórico) estão feitos; o PR-70 acrescenta reuniões e compromissos.
 7. `AGENTS.md` — regras de arquitetura herdadas do projeto original.
 
 Regras que não podem ser esquecidas:

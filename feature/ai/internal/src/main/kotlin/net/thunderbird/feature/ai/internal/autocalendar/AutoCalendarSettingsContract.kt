@@ -21,12 +21,18 @@ internal interface AutoCalendarSettingsContract {
         val reminderMinutes: Set<Int> = emptySet(),
         val intervalMinutes: Int = AutoCalendarSettings.DEFAULT_INTERVAL_MINUTES,
         val billsEnabled: Boolean = true,
+        val meetingsEnabled: Boolean = false,
+        val meetingReminderMinutes: Set<Int> = emptySet(),
         val includePaymentCode: Boolean = false,
         val notificationsGranted: Boolean = true,
     ) {
         /** Reminder choices shown: the usual ones plus any other value that is already saved. */
         val reminderChoices: List<Int>
             get() = (REMINDER_CHOICES + reminderMinutes).distinct().sortedDescending()
+
+        /** Meeting reminder choices shown: the usual ones plus any other value that is already saved. */
+        val meetingReminderChoices: List<Int>
+            get() = (MEETING_REMINDER_CHOICES + meetingReminderMinutes).distinct().sortedDescending()
 
         val intervalChoices: List<Int>
             get() = (INTERVAL_CHOICES + intervalMinutes).distinct().sorted()
@@ -42,6 +48,8 @@ internal interface AutoCalendarSettingsContract {
         data class OnReminderToggle(val minutes: Int) : Event
         data class OnIntervalSelected(val minutes: Int) : Event
         data class OnBillsChange(val enabled: Boolean) : Event
+        data class OnMeetingsChange(val enabled: Boolean) : Event
+        data class OnMeetingReminderToggle(val minutes: Int) : Event
         data class OnPaymentCodeChange(val include: Boolean) : Event
         data object OnRequestCalendarPermissionClick : Event
         data object OnCalendarPermissionResult : Event
@@ -69,6 +77,7 @@ internal interface AutoCalendarSettingsContract {
             MINUTES_PER_HOUR,
             0,
         )
+        val MEETING_REMINDER_CHOICES = listOf(MINUTES_PER_HOUR, 30, 15, 10, 0)
         val INTERVAL_CHOICES = listOf(
             AutoCalendarSettings.MIN_INTERVAL_MINUTES,
             2 * AutoCalendarSettings.MIN_INTERVAL_MINUTES,

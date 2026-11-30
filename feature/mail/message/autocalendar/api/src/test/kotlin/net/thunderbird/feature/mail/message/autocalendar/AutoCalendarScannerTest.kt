@@ -175,6 +175,74 @@ class AutoCalendarScannerTest {
         assertThat(summary).isEqualTo(AutoCalendarScanSummary(0, 0))
     }
 
+    private val bothCategories = AutoCalendarSettings(
+        categories = setOf(AutoCalendarCategory.BillsAndInvoices, AutoCalendarCategory.Meetings),
+    )
+
+    @Test
+    fun `should record a meeting as its own pending record when meetings are on`() = runTest {
+        mailbox.messages += message("1", "Reunião amanhã às 15h")
+
+        val summary = testSubject.scan(bothCategories, now)
+
+        assertThat(summary.candidates).isEqualTo(1)
+        val pending = scanStore.getPending().single()
+        assertThat(pending.messageId).isEqualTo(MeetingKeys.entryKey("1"))
+        assertThat(pending.category).isEqualTo(AutoCalendarCategory.Meetings)
+    }
+
+    @Test
+    fun `should not look for meetings when only bills are on`() = runTest {
+        mailbox.messages += message("1", "Reunião amanhã às 15h")
+
+        val summary = testSubject.scan(AutoCalendarSettings(), now)
+
+        assertThat(summary.candidates).isEqualTo(0)
+        assertThat(scanStore.getPending()).isEmpty()
+    }
+
+    @Test
+    fun `should not look for bills when only meetings are on`() = runTest {
+        mailbox.messages += message("1", "Seu boleto vence em 10/12")
+        val settings = AutoCalendarSettings(categories = setOf(AutoCalendarCategory.Meetings))
+
+        testSubject.scan(settings, now)
+
+        assertThat(scanStore.getPending()).isEmpty()
+    }
+
+    @Test
+    fun `a message can be both a bill and a meeting`() = runTest {
+        mailbox.messages += message("1", "Boleto para pagamento e reunião amanhã às 15h")
+
+        val summary = testSubject.scan(bothCategories, now)
+
+        assertThat(summary.candidates).isEqualTo(1)
+        assertThat(scanStore.getPending().map { it.category }).containsExactly(
+            AutoCalendarCategory.BillsAndInvoices,
+            AutoCalendarCategory.Meetings,
+        )
+    }
+
+    @Test
+    fun `should use the attachment flag to find an invitation`() = runTest {
+        mailbox.messages += message("1", "Convite: Planejamento").copy(hasAttachments = true)
+
+        testSubject.scan(bothCategories, now)
+
+        assertThat(scanStore.getPending().single().category).isEqualTo(AutoCalendarCategory.Meetings)
+    }
+
+    @Test
+    fun `should not record a meeting twice`() = runTest {
+        mailbox.messages += message("1", "Reunião amanhã às 15h")
+
+        testSubject.scan(bothCategories, now)
+        testSubject.scan(bothCategories, now + hour)
+
+        assertThat(scanStore.getPending().size).isEqualTo(1)
+    }
+
     private class FakeMailbox : AutoCalendarMailbox {
         var accounts: List<String> = listOf("acc")
         val messages = mutableListOf<ScannedMessage>()
