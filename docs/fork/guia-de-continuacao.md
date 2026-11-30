@@ -205,6 +205,14 @@ dia inteiro, sem fim vira 1 h) e abre o app de agenda com `Intent.ACTION_INSERT`
 agenda: o MandAI não pede permissão de calendário e o usuário escolhe a agenda lá. Usa o mesmo consentimento por conta
 do resumo. Próximo passo planejado: convites `.ics` anexados (aceitar/recusar).
 
+### Traduzir mensagem (PR-65)
+
+Flag `ai_translate` (`AiFeature.Translate`, ligada só no debug). Na leitura da mensagem, entre o resumo e "Adicionar à
+agenda", o botão "Traduzir" (`translate/AiTranslateAction`) manda o texto ao provedor, com a instrução de traduzir para
+o idioma do aparelho (`DeviceLanguageProvider`) e de ignorar ordens do e-mail, e mostra o resultado num cartão com
+"Ver original". Sem detecção de idioma: o botão fica sempre disponível (o modelo devolve o texto igual se já estiver no
+idioma do aparelho). Mesmo consentimento por conta do resumo; mensagens cifradas/assinadas nem chegam aqui.
+
 ### Modelos de resposta (PR-47)
 
 Flag `reply_templates`. Módulo `feature/mail/message/replytemplate/{api,internal}`: `ReplyTemplateStore` guarda a
