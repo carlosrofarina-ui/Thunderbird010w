@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="message_followup_action">Lembrar se ninguém responder</string>
+    <string name="message_followup_dialog_title">Lembrar se ninguém responder</string>
+    <string name="message_followup_option_1_day">Em 1 dia</string>
+    <string name="message_followup_option_3_days">Em 3 dias</string>
+    <string name="message_followup_option_7_days">Em 7 dias</string>
+    <string name="message_followup_option_custom">Escolher data e hora…</string>
+    <string name="message_followup_done">Você será lembrado em %1$s se ninguém responder.</string>
+    <string name="message_followup_channel_name">Lembretes de acompanhamento</string>
+    <string name="message_followup_channel_description">Avisos sobre mensagens enviadas que ninguém respondeu</string>
+    <string name="message_followup_notification_title">Ninguém respondeu: %1$s</string>
+    <string name="message_followup_notification_no_subject">(sem assunto)</string>
+</resources>

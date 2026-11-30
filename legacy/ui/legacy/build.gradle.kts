@@ -42,6 +42,7 @@ dependencies {
     implementation(projects.feature.mail.message.senderlogo.api)
     implementation(projects.feature.mail.message.snooze.api)
     implementation(projects.feature.mail.message.sendlater.api)
+    implementation(projects.feature.mail.message.followup.api)
     implementation(projects.feature.funding.api)
     implementation(projects.feature.search.implLegacy)
     implementation(projects.feature.settings.import)

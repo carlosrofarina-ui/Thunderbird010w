@@ -136,6 +136,15 @@ rodada só. Ao terminar cada PR, mande a ele uma linha com o número do PR e o n
 
 Ao sincronizar com o projeto original (PR `main → develop`), esses são os arquivos onde pode haver conflito.
 
+### Lembrete de acompanhamento (PR-69)
+
+- Módulos `feature/mail/message/followup/{api,internal}`; flag `follow_up_reminder`. `FollowUpPolicy` (api) decide
+  entre esperar, descartar (houve resposta) e notificar; `DefaultFollowUpReminderStore` guarda os lembretes num
+  `ConfigStore` (`follow_up`/`reminders`).
+- Legado: `ui/followup/` (`FollowUpScheduler`, `FollowUpWorker`, `FollowUpDialog`), item "Lembrar se ninguém
+  responder" no menu da redação e agendamento no `SendMessageTask`. O worker usa `MessageStore.hasReplyTo`, que
+  consulta as tabelas `messages`/`threads`/`folders` já existentes (sem alterar o banco), e notifica em canal próprio.
+
 ### Notificações: "✨ Resumir" e push na Caixa de entrada (PR-37)
 
 - Flag `notification_ai_summary`: `AiSummaryNotificationActionProvider` (legacy/ui) entra no

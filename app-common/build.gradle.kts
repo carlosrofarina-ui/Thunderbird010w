@@ -57,6 +57,7 @@ dependencies {
     implementation(projects.feature.mail.message.senderlogo.internal)
     implementation(projects.feature.mail.message.snooze.internal)
     implementation(projects.feature.mail.message.sendlater.internal)
+    implementation(projects.feature.mail.message.followup.internal)
     implementation(projects.feature.migration.provider)
     implementation(projects.feature.notification.api)
     implementation(projects.feature.widget.messageList)

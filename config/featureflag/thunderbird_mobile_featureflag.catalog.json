@@ -110,6 +110,11 @@
       "description": "Enables scheduling a message to be sent at a later time."
     },
     {
+      "key": "follow_up_reminder",
+      "default": false,
+      "description": "Enables a reminder when nobody replies to a sent message after a chosen time."
+    },
+    {
       "key": "undo_send",
       "default": false,
       "description": "Enables a short delay after sending during which the send can be undone."
@@ -204,6 +209,7 @@
         "message_pin": true,
         "message_snooze": true,
         "send_later": true,
+        "follow_up_reminder": true,
         "undo_send": true,
         "copilot_hub": true,
         "sender_logos": true,
