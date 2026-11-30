@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-25.1",
+  "version": "2026-11-30.1",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -125,6 +125,11 @@
       "description": "Warns before sending a message to an address that looks like nobody reads it, e.g. no-reply@."
     },
     {
+      "key": "send_review",
+      "default": false,
+      "description": "Reviews the message before sending: forgotten attachment, empty subject and empty body."
+    },
+    {
       "key": "sender_logos",
       "default": false,
       "description": "Shows the logo from the sender's company website as the avatar in the message list."
@@ -180,6 +185,7 @@
         "ai_summarize": true,
         "ai_compose": true,
         "noreply_warning": true,
+        "send_review": true,
         "message_pin": true,
         "message_snooze": true,
         "send_later": true,
