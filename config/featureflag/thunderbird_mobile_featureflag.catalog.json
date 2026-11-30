@@ -170,6 +170,11 @@
       "description": "Shows a warning card in a message when local heuristics find signs of a scam (mismatched sender or link domains, Reply-To, IP or punycode links)."
     },
     {
+      "key": "quick_actions",
+      "default": false,
+      "description": "Shows a card with the main button of automatic system e-mails (e.g. View details) that opens the link in the browser."
+    },
+    {
       "key": "reply_templates",
       "default": false,
       "description": "Lets the user insert reusable reply templates in the composer."
@@ -209,6 +214,7 @@
         "ai_calendar_event": true,
         "calendar_invites": true,
         "phishing_alert": true,
+        "quick_actions": true,
         "reply_templates": true,
         "group_automated": true,
         "ai_calendar_auto": true,

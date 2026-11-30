@@ -154,6 +154,7 @@ include(
     ":feature:mail:message:autocalendar:internal",
     ":feature:mail:message:invite:api",
     ":feature:mail:message:phishing:api",
+    ":feature:mail:message:quickaction:api",
     ":feature:mail:message:senderlogo:api",
     ":feature:mail:message:senderlogo:internal",
     ":feature:mail:message:snooze:api",

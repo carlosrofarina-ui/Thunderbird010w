@@ -18,3 +18,4 @@
 :legacy:ui:legacy:testDebugUnitTest --tests *AutomatedMessageGroupingTest
 :feature:mail:message:autocalendar:api:testDebugUnitTest
 :feature:mail:message:autocalendar:internal:testDebugUnitTest
+:feature:mail:message:quickaction:api:testDebugUnitTest

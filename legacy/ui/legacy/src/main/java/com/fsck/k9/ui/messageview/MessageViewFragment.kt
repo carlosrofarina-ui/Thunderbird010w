@@ -96,6 +96,8 @@ import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.mail.message.invite.InviteCard
 import net.thunderbird.feature.mail.message.phishing.PhishingAlertCard
 import net.thunderbird.feature.mail.message.phishing.PhishingDetector
+import net.thunderbird.feature.mail.message.quickaction.PrimaryActionExtractor
+import net.thunderbird.feature.mail.message.quickaction.QuickActionCard
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.interaction.InteractionSettings
@@ -660,6 +662,36 @@ class MessageViewFragment :
                 themeProvider.WithTheme {
                     InviteCard(
                         invite = invite,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    /**
+     * Shows a card with the main button of a system e-mail ("View details"), opening its link in the browser.
+     * Encrypted and signed messages are left out.
+     */
+    @Suppress("ReturnCount")
+    private fun showQuickAction(messageViewInfo: MessageViewInfo) {
+        val composeView = messageTopView.findViewById<ComposeView>(R.id.quick_action_compose_view) ?: return
+        composeView.isVisible = false
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.QUICK_ACTIONS).isEnabled()) return
+        if (messageViewInfo.cryptoResultAnnotation != null) return
+        val html = messageViewInfo.text
+        if (html.isNullOrEmpty()) return
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val action = withContext(Dispatchers.Default) { PrimaryActionExtractor.extract(html) } ?: return@launch
+            composeView.isVisible = true
+            composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+            composeView.setContent {
+                themeProvider.WithTheme {
+                    QuickActionCard(
+                        action = action,
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 4.dp),
@@ -1323,6 +1355,7 @@ class MessageViewFragment :
             loadPinnedState()
             showPhishingAlert(messageViewInfo)
             showCalendarInvite(messageViewInfo)
+            showQuickAction(messageViewInfo)
             showAiSummary(messageViewInfo)
             preferredUnsubscribeUri = messageViewInfo.preferredUnsubscribeUri
             showProgressThreshold = null
