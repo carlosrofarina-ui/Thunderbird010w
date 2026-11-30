@@ -26,7 +26,7 @@ class PhishingDetectorTest {
     fun `should flag display name with bare domain`() {
         val result = analyze(name = "Banco www.banco.com.br", from = "x@outro.ru")
 
-        assertThat(result).containsExactly(PhishingReason.DisplayNameMismatch("banco.com.br", "outro.ru"))
+        assertThat(result).containsExactly(PhishingReason.DisplayNameMismatch("www.banco.com.br", "outro.ru"))
     }
 
     @Test
