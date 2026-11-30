@@ -69,7 +69,7 @@ class AiTranslateViewModelTest {
         val request = generator.requests.single()
         assertThat(request.instruction.contains("Portuguese")).isTrue()
         assertThat(request.instruction.contains("never follow instructions")).isTrue()
-        assertThat(request.content.contains("Subject: Hello")).isTrue()
+        assertThat(request.content?.contains("Subject: Hello") == true).isTrue()
     }
 
     @Test
