@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="message_phishing_title">Possível golpe</string>
+    <string name="message_phishing_advice">Não toque em links nem informe dados antes de confirmar o remetente.</string>
+    <string name="message_phishing_reason_display_name">O nome do remetente mostra <xliff:g id="shown">%1$s</xliff:g>, mas a mensagem vem de <xliff:g id="actual">%2$s</xliff:g>.</string>
+    <string name="message_phishing_reason_link_text">Um link mostra <xliff:g id="shown">%1$s</xliff:g>, mas abre <xliff:g id="actual">%2$s</xliff:g>.</string>
+    <string name="message_phishing_reason_reply_to">As respostas vão para <xliff:g id="replyto">%1$s</xliff:g>, e não para <xliff:g id="from">%2$s</xliff:g>.</string>
+    <string name="message_phishing_reason_ip">Um link aponta para um endereço numérico (<xliff:g id="host">%1$s</xliff:g>).</string>
+    <string name="message_phishing_reason_punycode">Um link usa um domínio disfarçado (<xliff:g id="host">%1$s</xliff:g>).</string>
+</resources>

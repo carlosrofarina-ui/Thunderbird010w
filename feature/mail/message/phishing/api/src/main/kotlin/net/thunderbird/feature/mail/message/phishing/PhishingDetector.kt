@@ -1,0 +1,134 @@
+package net.thunderbird.feature.mail.message.phishing
+
+/** A sign of a possible scam found in a message. Carries only domains, never message content. */
+sealed interface PhishingReason {
+    /** The sender's display name shows an address or domain ([shown]) that is not the real sender domain. */
+    data class DisplayNameMismatch(val shown: String, val actual: String) : PhishingReason
+
+    /** A link shows the domain [shown] but points to [actual]. */
+    data class LinkTextMismatch(val shown: String, val actual: String) : PhishingReason
+
+    /** The Reply-To domain differs from the From domain. */
+    data class ReplyToMismatch(val from: String, val replyTo: String) : PhishingReason
+
+    /** A link points to a numeric IP address. */
+    data class IpAddressLink(val host: String) : PhishingReason
+
+    /** A link points to a punycode (`xn--`) domain, often used for look-alike characters. */
+    data class PunycodeLink(val host: String) : PhishingReason
+}
+
+/** Local, heuristic detector for scam signs. Pure logic, no network and no AI. */
+object PhishingDetector {
+    private const val MAX_LINKS = 200
+
+    private val emailRegex = Regex("""[A-Za-z0-9._%+\-]+@([A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)+)""")
+    private val domainRegex = Regex("""(?<![A-Za-z0-9@\-])((?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,})(?![A-Za-z0-9\-])""")
+    private val anchorRegex = Regex(
+        """<a\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)')[^>]*>(.*?)</a>""",
+        setOf(RegexOption.IGNORE_CASE, RegexOption.DOT_MATCHES_ALL),
+    )
+    private val tagRegex = Regex("""<[^>]*>""")
+    private val ipv4Regex = Regex("""\d{1,3}(?:\.\d{1,3}){3}""")
+    private val shownUrlRegex = Regex("""(?i)(?:https?://|www\.)\S+|[a-z0-9\-]+(?:\.[a-z0-9\-]+)+(?:/\S*)?""")
+
+    /** Second-level suffixes that need three labels to form a registrable domain. */
+    private val twoPartSuffixes = setOf(
+        "com.br", "net.br", "org.br", "gov.br", "edu.br", "co.uk", "org.uk", "ac.uk", "gov.uk",
+        "com.au", "net.au", "org.au", "co.jp", "co.nz", "co.za", "co.in", "com.mx", "com.ar",
+        "com.pt", "com.cn", "com.tr", "com.co", "com.pe", "com.uy", "com.ve", "com.sg", "com.hk",
+    )
+
+    fun analyze(
+        fromName: String?,
+        fromAddress: String?,
+        replyToAddresses: List<String>,
+        html: String?,
+    ): List<PhishingReason> {
+        val reasons = LinkedHashSet<PhishingReason>()
+        val senderDomain = fromAddress?.let(::domainOfAddress)
+
+        if (senderDomain != null) {
+            checkDisplayName(fromName, senderDomain)?.let { reasons += it }
+            for (replyTo in replyToAddresses) {
+                val replyDomain = domainOfAddress(replyTo) ?: continue
+                if (registrableDomain(replyDomain) != registrableDomain(senderDomain)) {
+                    reasons += PhishingReason.ReplyToMismatch(senderDomain, replyDomain)
+                    break
+                }
+            }
+        }
+        if (!html.isNullOrEmpty()) checkLinks(html, reasons)
+        return reasons.toList()
+    }
+
+    private fun checkDisplayName(fromName: String?, senderDomain: String): PhishingReason? {
+        if (fromName.isNullOrBlank()) return null
+        val shown = emailRegex.find(fromName)?.groupValues?.get(1)
+            ?: domainRegex.find(fromName)?.groupValues?.get(1)
+            ?: return null
+        val shownDomain = shown.lowercase()
+        return if (registrableDomain(shownDomain) != registrableDomain(senderDomain)) {
+            PhishingReason.DisplayNameMismatch(shownDomain, senderDomain)
+        } else {
+            null
+        }
+    }
+
+    private fun checkLinks(html: String, reasons: MutableSet<PhishingReason>) {
+        for (match in anchorRegex.findAll(html).take(MAX_LINKS)) {
+            val href = decodeEntities(match.groupValues[1].ifEmpty { match.groupValues[2] }).trim()
+            val realHost = hostOfUrl(href) ?: continue
+            if (isIp(realHost)) reasons += PhishingReason.IpAddressLink(realHost)
+            if (realHost.split('.').any { it.startsWith("xn--") }) reasons += PhishingReason.PunycodeLink(realHost)
+
+            val text = decodeEntities(match.groupValues[3].replace(tagRegex, "")).trim()
+            val shownHost = if (shownUrlRegex.matches(text)) hostOfUrl(text) else null
+            if (shownHost != null && !isIp(shownHost) && !isIp(realHost) &&
+                registrableDomain(shownHost) != registrableDomain(realHost)
+            ) {
+                reasons += PhishingReason.LinkTextMismatch(shownHost, realHost)
+            }
+        }
+    }
+
+    /** Host of an http(s) URL (or of a bare domain/`www.` text), lowercased, without port or credentials. */
+    internal fun hostOfUrl(url: String): String? {
+        val lower = url.trim().lowercase()
+        val withoutScheme = when {
+            lower.startsWith("http://") -> lower.removePrefix("http://")
+            lower.startsWith("https://") -> lower.removePrefix("https://")
+            lower.contains("://") || lower.startsWith("mailto:") || lower.startsWith("tel:") -> return null
+            else -> lower
+        }
+        var authority = withoutScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+        authority = authority.substringAfterLast('@')
+        authority = if (authority.startsWith("[")) {
+            authority.substringBefore(']').removePrefix("[")
+        } else {
+            authority.substringBefore(':')
+        }
+        authority = authority.trimEnd('.')
+        return authority.ifEmpty { null }
+    }
+
+    private fun isIp(host: String): Boolean = ipv4Regex.matches(host) || host.contains(':')
+
+    internal fun domainOfAddress(address: String): String? {
+        val domain = address.substringAfterLast('@', "").trim().trimEnd('>').lowercase()
+        return domain.ifEmpty { null }
+    }
+
+    /** Simple registrable domain: last two labels, or three when the suffix is in [twoPartSuffixes]. */
+    internal fun registrableDomain(host: String): String {
+        val labels = host.lowercase().trimEnd('.').split('.').filter { it.isNotEmpty() }
+        if (labels.size <= 2) return labels.joinToString(".")
+        val lastTwo = labels.takeLast(2).joinToString(".")
+        return if (lastTwo in twoPartSuffixes) labels.takeLast(3).joinToString(".") else lastTwo
+    }
+
+    private fun decodeEntities(text: String): String {
+        return text.replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'")
+            .replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
+    }
+}

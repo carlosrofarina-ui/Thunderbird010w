@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-25.1",
+  "version": "2026-11-30.1",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -160,6 +160,11 @@
       "description": "Shows a card for calendar invitations (.ics) in a message, with a button that adds the event to the calendar app."
     },
     {
+      "key": "phishing_alert",
+      "default": false,
+      "description": "Shows a warning card in a message when local heuristics find signs of a scam (mismatched sender or link domains, Reply-To, IP or punycode links)."
+    },
+    {
       "key": "reply_templates",
       "default": false,
       "description": "Lets the user insert reusable reply templates in the composer."
@@ -192,6 +197,7 @@
         "startup_permissions": true,
         "ai_calendar_event": true,
         "calendar_invites": true,
+        "phishing_alert": true,
         "reply_templates": true,
         "group_automated": true,
         "ai_calendar_auto": true

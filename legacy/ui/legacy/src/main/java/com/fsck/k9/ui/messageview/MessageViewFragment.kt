@@ -94,6 +94,8 @@ import net.thunderbird.core.common.provider.AppNameProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.mail.message.invite.InviteCard
+import net.thunderbird.feature.mail.message.phishing.PhishingAlertCard
+import net.thunderbird.feature.mail.message.phishing.PhishingDetector
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.interaction.InteractionSettings
@@ -596,6 +598,43 @@ class MessageViewFragment :
                     subject = messageViewInfo.subject,
                     textProvider = { HtmlConverter.htmlToText(html) },
                     modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    /**
+     * Warns about signs of a scam found by local heuristics. A failure here never breaks the message screen.
+     */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException", "ReturnCount")
+    private fun showPhishingAlert(messageViewInfo: MessageViewInfo) {
+        val composeView = messageTopView.findViewById<ComposeView>(R.id.phishing_alert_compose_view) ?: return
+        composeView.isVisible = false
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.PHISHING_ALERT).isEnabled()) return
+        val message = messageViewInfo.message ?: return
+
+        val reasons = try {
+            val from = message.from?.firstOrNull()
+            PhishingDetector.analyze(
+                fromName = from?.personal,
+                fromAddress = from?.address,
+                replyToAddresses = message.replyTo.orEmpty().map { it.address },
+                html = messageViewInfo.text,
+            )
+        } catch (e: Exception) {
+            emptyList()
+        }
+        if (reasons.isEmpty()) return
+
+        composeView.isVisible = true
+        composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        composeView.setContent {
+            themeProvider.WithTheme {
+                PhishingAlertCard(
+                    reasons = reasons,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
                 )
             }
         }
@@ -1282,6 +1321,7 @@ class MessageViewFragment :
             mMessageViewInfo = messageViewInfo
             showMessage(messageViewInfo)
             loadPinnedState()
+            showPhishingAlert(messageViewInfo)
             showCalendarInvite(messageViewInfo)
             showAiSummary(messageViewInfo)
             preferredUnsubscribeUri = messageViewInfo.preferredUnsubscribeUri
