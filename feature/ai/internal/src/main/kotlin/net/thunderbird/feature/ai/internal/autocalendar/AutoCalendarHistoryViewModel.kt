@@ -55,8 +55,8 @@ internal class AutoCalendarHistoryViewModel(
                 }
             }
 
-
             Event.OnMessageShown -> updateState { it.copy(message = null) }
+
             Event.OnBackClick -> emitEffect(Effect.NavigateBack)
         }
     }
