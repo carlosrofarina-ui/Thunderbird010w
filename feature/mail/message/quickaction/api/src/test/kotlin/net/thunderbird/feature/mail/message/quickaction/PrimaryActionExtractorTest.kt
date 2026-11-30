@@ -34,7 +34,9 @@ class PrimaryActionExtractorTest {
 
     @Test
     fun `should accept role button`() {
-        val action = PrimaryActionExtractor.extract("""<a role="button" href="https://x.example.com/b">Seu painel</a>""")
+        val action = PrimaryActionExtractor.extract(
+            """<a role="button" href="https://x.example.com/b">Seu painel</a>""",
+        )
 
         assertThat(action?.url).isEqualTo("https://x.example.com/b")
     }
@@ -43,7 +45,8 @@ class PrimaryActionExtractorTest {
     fun `should pick the best link by score`() {
         val html = """
             <a href="https://x.example.com/weak">Open</a>
-            <a href="https://x.example.com/strong" role="button" style="background-color:#000;padding:8px">Approve request</a>
+            <a href="https://x.example.com/strong" role="button"
+              style="background-color:#000">Approve request</a>
         """.trimIndent()
 
         assertThat(PrimaryActionExtractor.extract(html)?.url).isEqualTo("https://x.example.com/strong")
