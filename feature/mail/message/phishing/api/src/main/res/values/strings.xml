@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="message_phishing_title">Possible scam</string>
+    <string name="message_phishing_advice">Do not tap links or share data until you confirm the sender.</string>
+    <string name="message_phishing_reason_display_name">The sender name shows <xliff:g id="shown">%1$s</xliff:g>, but the message comes from <xliff:g id="actual">%2$s</xliff:g>.</string>
+    <string name="message_phishing_reason_link_text">A link shows <xliff:g id="shown">%1$s</xliff:g> but opens <xliff:g id="actual">%2$s</xliff:g>.</string>
+    <string name="message_phishing_reason_reply_to">Replies go to <xliff:g id="replyto">%1$s</xliff:g>, not to <xliff:g id="from">%2$s</xliff:g>.</string>
+    <string name="message_phishing_reason_ip">A link points to a numeric address (<xliff:g id="host">%1$s</xliff:g>).</string>
+    <string name="message_phishing_reason_punycode">A link uses a look-alike domain (<xliff:g id="host">%1$s</xliff:g>).</string>
+    <string name="message_phishing_reason_credentials">A link hides its real destination (<xliff:g id="host">%1$s</xliff:g>) behind a fake address.</string>
+</resources>

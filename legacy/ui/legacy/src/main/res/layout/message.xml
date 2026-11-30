@@ -54,6 +54,13 @@ the 'message view theme' setting).
             </FrameLayout>
 
             <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/phishing_alert_compose_view"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                />
+
+            <androidx.compose.ui.platform.ComposeView
                 android:id="@+id/calendar_invite_compose_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

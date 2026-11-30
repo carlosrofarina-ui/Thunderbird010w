@@ -37,6 +37,7 @@ dependencies {
     implementation(projects.feature.mail.message.pin.api)
     implementation(projects.feature.mail.message.replytemplate.api)
     implementation(projects.feature.mail.message.invite.api)
+    implementation(projects.feature.mail.message.phishing.api)
     implementation(projects.feature.mail.message.quickaction.api)
     implementation(projects.feature.mail.message.senderlogo.api)
     implementation(projects.feature.mail.message.snooze.api)
