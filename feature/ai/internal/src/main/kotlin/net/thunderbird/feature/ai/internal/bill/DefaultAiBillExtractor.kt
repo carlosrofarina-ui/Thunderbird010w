@@ -32,6 +32,7 @@ internal class DefaultAiBillExtractor(
                 AiBillResult.NotConfigured
 
             !consentRepository.hasConsent(accountId) -> AiBillResult.NoConsent
+
             else -> null
         }
         if (notReady != null) return notReady
