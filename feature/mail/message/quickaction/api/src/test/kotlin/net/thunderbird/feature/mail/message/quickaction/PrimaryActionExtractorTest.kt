@@ -12,7 +12,8 @@ class PrimaryActionExtractorTest {
     fun `should find a styled button with an action verb`() {
         val html = """
             <p>Your request needs approval.</p>
-            <a href="https://app.example.com/req/42" style="background-color:#0a58ca;padding:10px 20px;border-radius:4px">
+            <a href="https://app.example.com/req/42"
+            style="background-color:#0a58ca;padding:10px 20px;border-radius:4px">
               VER DETALHES
             </a>
             <a href="https://example.com/unsubscribe?u=1">Descadastrar</a>
