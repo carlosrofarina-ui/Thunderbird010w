@@ -36,10 +36,14 @@ fun PhishingAlertCard(
 private fun reasonText(reason: PhishingReason): String = when (reason) {
     is PhishingReason.DisplayNameMismatch ->
         stringResource(R.string.message_phishing_reason_display_name, reason.shown, reason.actual)
+
     is PhishingReason.LinkTextMismatch ->
         stringResource(R.string.message_phishing_reason_link_text, reason.shown, reason.actual)
+
     is PhishingReason.ReplyToMismatch ->
         stringResource(R.string.message_phishing_reason_reply_to, reason.replyTo, reason.from)
+
     is PhishingReason.IpAddressLink -> stringResource(R.string.message_phishing_reason_ip, reason.host)
+
     is PhishingReason.PunycodeLink -> stringResource(R.string.message_phishing_reason_punycode, reason.host)
 }
