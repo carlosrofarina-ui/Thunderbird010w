@@ -1,7 +1,7 @@
 # Gradle test tasks the fork workflow runs after building the APK.
 # One task per line. Each feature PR adds the tests of the modules it introduces.
 :feature:ai:internal:testDebugUnitTest
-:feature:mail:message:composer:api:testDebugUnitTest --tests *NoReplyAddressTest
+:feature:mail:message:composer:api:testDebugUnitTest --tests *NoReplyAddressTest --tests *SendReviewCheckerTest
 :feature:mail:message:pin:internal:testDebugUnitTest
 :feature:mail:message:snooze:api:testDebugUnitTest
 :feature:mail:message:snooze:internal:testDebugUnitTest
@@ -19,3 +19,4 @@
 :feature:mail:message:autocalendar:internal:testDebugUnitTest
 :feature:mail:message:followup:api:testDebugUnitTest
 :feature:mail:message:followup:internal:testDebugUnitTest
+:feature:mail:message:quickaction:api:testDebugUnitTest

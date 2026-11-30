@@ -13,6 +13,10 @@
             android:exported="false"
             />
 
+        <receiver
+            android:name="com.fsck.k9.ui.autocalendar.AutoCalendarActionReceiver"
+            android:exported="false"
+            />
 
     </application>
 

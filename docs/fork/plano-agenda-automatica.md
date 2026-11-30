@@ -124,14 +124,31 @@ PRs.
 
 - Ainda sem IA e sem escrita na agenda. O log tem só as contagens de mensagens lidas e de candidatas.
 
-### PR-3 · Extração com IA, modos e notificações
+### PR-3 · `feat/63-auto-calendar-ai` · Extração com IA, modos e notificações
 
-- `BillPrompt` e `BillParser` (JSON estrito, validação, limite de confiança), no estilo de `CalendarEventPrompt` e
-  `CalendarEventParser`.
+- `feature/ai`: `AiBillExtractor` (api) e `DefaultAiBillExtractor` (internal), que checa flag `ai_calendar_auto`,
+  configuração do assistente e consentimento da conta antes de qualquer chamada. `BillPrompt` (texto do e-mail vai
+  como dado; o prompt manda ignorar instruções dele) e `BillParser` (JSON estrito, categoria `bill`, emissor e
+  vencimento obrigatórios, vencimento entre 30 dias no passado e 2 anos no futuro, confiança de 0,6 a 1, valor em
+  vários formatos, linha digitável só se parecer uma).
 
-- Aplicação da `DedupPolicy` e escrita pelo `CalendarWriter` conforme o modo.
+- `autocalendar:api`: `AutoCalendarProcessor` lê os pendentes (mais antigos primeiro), carrega o texto localmente
+  (`BillMessageSource`), chama o `BillExtractor`, aplica a `DedupPolicy` e a `AutoCalendarDecider`: Automático com
+  confiança de 0,85 ou mais e agenda escolhida adiciona direto; abaixo disso vira Perguntar; Só sugerir grava sem
+  notificar; evento já adicionado com dados novos é atualizado. Descartados (não é boleto, duplicado, vencido,
+  categoria desligada, cifrado ou assinado) saem dos pendentes e entram em `markEvaluated`. No máximo 10 chamadas de IA
+  por execução; falha do provedor ou assistente desligado para a execução e deixa o resto pendente; sem consentimento
+  a mensagem fica pendente sem enviar nada. `AutoCalendarEntryActions` faz adicionar, ignorar e desfazer.
 
-- Notificações com "Adicionar", "Ignorar" e "Desfazer" (receivers), canal de notificação próprio.
+- `AutoCalendarEntry` ganhou `sender`, `subject` e `paymentCode` (opcionais, a linha digitável só é guardada com a
+  opção ligada) para a descrição do evento quando o usuário toca em "Adicionar" depois.
+
+- `legacy/ui/legacy`: o worker chama o processador depois do scan; `AutoCalendarNotifications` (canal próprio
+  `auto_calendar`, botões Adicionar/Ignorar para sugestões e Desfazer para adicionados, só emissor, valor e vencimento
+  na notificação), `AutoCalendarActionReceiver` no manifest do módulo, `LegacyBillMessageSource` (detecta cifrado ou
+  assinado com `MessageCryptoStructureDetector`) e `AiBillExtractorAdapter`.
+
+- Sem tela de configurações: `enabled` e o modo ainda só mudam por código até o PR-4.
 
 ### PR-4 · Tela de configurações e histórico
 

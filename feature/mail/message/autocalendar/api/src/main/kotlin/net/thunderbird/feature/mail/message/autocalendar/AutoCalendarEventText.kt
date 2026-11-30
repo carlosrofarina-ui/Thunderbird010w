@@ -6,7 +6,15 @@ package net.thunderbird.feature.mail.message.autocalendar
  */
 object AutoCalendarEventText {
     private const val MAX_TITLE_LENGTH = 80
+    private const val CENTS_PER_UNIT = 100
+    private const val THOUSANDS_GROUP = 3
     private val WHITESPACE = Regex("\\s+")
+
+    /** `R$ 1.234,56`, always the same regardless of the device language. */
+    fun amount(cents: Long): String {
+        val reais = (cents / CENTS_PER_UNIT).toString().reversed().chunked(THOUSANDS_GROUP).joinToString(".").reversed()
+        return "R$ $reais,${(cents % CENTS_PER_UNIT).toString().padStart(2, '0')}"
+    }
 
     fun title(category: AutoCalendarCategory, issuer: String, amountText: String?): String {
         val prefix = when (category) {

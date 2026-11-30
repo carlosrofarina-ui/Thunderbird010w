@@ -1,13 +1,16 @@
 package net.thunderbird.feature.ai.internal
 
 import java.time.LocalDateTime
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import net.thunderbird.feature.ai.AiBillExtractor
 import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiTextGenerator
+import net.thunderbird.feature.ai.internal.bill.DefaultAiBillExtractor
 import net.thunderbird.feature.ai.internal.calendar.AiCalendarViewModel
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
@@ -32,6 +35,8 @@ import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentConfigStore
 import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentRepository
 import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageSummary
 import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageTextSummarizer
+import net.thunderbird.feature.ai.internal.translate.AiTranslateViewModel
+import net.thunderbird.feature.ai.internal.translate.DeviceLanguageProvider
 import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
@@ -100,6 +105,14 @@ val featureAiModule = module {
             textGenerator = get(),
         )
     }
+    single<AiBillExtractor> {
+        DefaultAiBillExtractor(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+        )
+    }
     viewModel {
         AiSummaryViewModel(
             availability = get(),
@@ -117,6 +130,20 @@ val featureAiModule = module {
             consentRepository = get(),
             textGenerator = get(),
             localDateTimeProvider = get(),
+            backgroundDispatcher = Dispatchers.Default,
+        )
+    }
+
+    single<DeviceLanguageProvider> {
+        DeviceLanguageProvider { Locale.getDefault().getDisplayLanguage(Locale.ENGLISH) }
+    }
+    viewModel {
+        AiTranslateViewModel(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+            deviceLanguageProvider = get(),
             backgroundDispatcher = Dispatchers.Default,
         )
     }

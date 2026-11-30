@@ -81,4 +81,8 @@
     <string name="ai_internal_calendar_working">Looking for a date…</string>
     <string name="ai_internal_calendar_not_found">No date for a meeting, deadline or delivery was found in this email.</string>
     <string name="ai_internal_calendar_no_app">No calendar app was found on this device.</string>
+    <string name="ai_internal_translate_action">Translate</string>
+    <string name="ai_internal_translate_title">Translation</string>
+    <string name="ai_internal_translate_original">Show original</string>
+    <string name="ai_internal_translate_empty">Nothing to translate in this email.</string>
 </resources>

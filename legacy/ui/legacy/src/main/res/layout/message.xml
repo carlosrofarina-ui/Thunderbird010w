@@ -61,6 +61,13 @@ the 'message view theme' setting).
                 />
 
             <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/quick_action_compose_view"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone"
+                />
+
+            <androidx.compose.ui.platform.ComposeView
                 android:id="@+id/ai_summary_compose_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

@@ -214,6 +214,14 @@ dia inteiro, sem fim vira 1 h) e abre o app de agenda com `Intent.ACTION_INSERT`
 agenda: o MandAI não pede permissão de calendário e o usuário escolhe a agenda lá. Usa o mesmo consentimento por conta
 do resumo. Próximo passo planejado: convites `.ics` anexados (aceitar/recusar).
 
+### Traduzir mensagem (PR-65)
+
+Flag `ai_translate` (`AiFeature.Translate`, ligada só no debug). Na leitura da mensagem, entre o resumo e "Adicionar à
+agenda", o botão "Traduzir" (`translate/AiTranslateAction`) manda o texto ao provedor, com a instrução de traduzir para
+o idioma do aparelho (`DeviceLanguageProvider`) e de ignorar ordens do e-mail, e mostra o resultado num cartão com
+"Ver original". Sem detecção de idioma: o botão fica sempre disponível (o modelo devolve o texto igual se já estiver no
+idioma do aparelho). Mesmo consentimento por conta do resumo; mensagens cifradas/assinadas nem chegam aqui.
+
 ### Modelos de resposta (PR-47)
 
 Flag `reply_templates`. Módulo `feature/mail/message/replytemplate/{api,internal}`: `ReplyTemplateStore` guarda a
@@ -329,6 +337,18 @@ Trabalho periódico e pré-filtro, ainda sem IA e sem escrever na agenda. Ver o 
 
 - Limitação conhecida: a tela de configurações é o PR-4; até lá `enabled` só muda por código, então nada roda no
   aparelho.
+
+#### Agenda automática, parte 3 de 4 (PR-63)
+
+Extração com IA, modos e notificações. Detalhes na seção PR-3 de [`plano-agenda-automatica.md`](plano-agenda-automatica.md).
+
+- `feature/ai`: `AiBillExtractor`, `BillPrompt`, `BillParser`, `DefaultAiBillExtractor` (consentimento, flag e
+  configuração checados ali).
+- `autocalendar:api`: `AutoCalendarProcessor`, `AutoCalendarDecider`, `AutoCalendarEntryActions`,
+  `AutoCalendarEvents`, interfaces `BillMessageSource`, `BillExtractor` e `AutoCalendarNotifier`.
+- `legacy/ui/legacy` (pacote `com.fsck.k9.ui.autocalendar`): `AutoCalendarActionReceiver` (manifest do módulo),
+  `AutoCalendarNotifications` (canal `auto_calendar`), `LegacyBillMessageSource`, `AiBillExtractorAdapter`.
+- Os testes novos estão em módulos que o `.github/fork-test-tasks.txt` já roda. Ainda sem tela: PR-4.
 
 ### MandAI Web (W1 a W8)
 

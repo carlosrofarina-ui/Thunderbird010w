@@ -60,11 +60,19 @@ enum class AutoCalendarEntryStatus {
     Failed,
 }
 
+/**
+ * @param sender Who sent the message, for the event description.
+ * @param subject Subject of the message, for the event description.
+ * @param paymentCode The "linha digitavel". Only kept when the user turned that option on.
+ */
 data class AutoCalendarEntry(
     val candidate: AutoCalendarCandidate,
     val status: AutoCalendarEntryStatus,
     val eventId: Long? = null,
     val updatedAtMillis: Long,
+    val sender: String = "",
+    val subject: String = "",
+    val paymentCode: String? = null,
 )
 
 object AutoCalendarEntries {
