@@ -30,14 +30,10 @@ object SendReviewChecker {
     /** Drops the quoted part: from a "wrote:" header on, and any line starting with `>`. */
     internal fun typedText(body: String?): String {
         if (body == null) return ""
-        val result = StringBuilder()
-        for (line in body.lines()) {
-            val trimmed = line.trim()
-            if (QUOTE_HEADER.matches(trimmed.lowercase())) break
-            if (trimmed.startsWith(">")) continue
-            result.append(line).append('\n')
-        }
-        return result.toString()
+        return body.lines()
+            .takeWhile { !QUOTE_HEADER.matches(it.trim().lowercase()) }
+            .filterNot { it.trim().startsWith(">") }
+            .joinToString("\n")
     }
 
     internal fun mentionsAttachment(text: String): Boolean {
