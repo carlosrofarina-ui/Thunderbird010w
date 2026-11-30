@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+    <string name="message_quickaction_title">Quick action</string>
+    <string name="message_quickaction_open">Open: <xliff:g id="label">%s</xliff:g></string>
+    <string name="message_quickaction_no_browser">No web browser was found on this device.</string>
+</resources>
