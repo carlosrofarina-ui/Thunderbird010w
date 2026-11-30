@@ -1,6 +1,8 @@
 package com.fsck.k9.activity;
 
 
+import com.fsck.k9.ui.followup.FollowUpDialog;
+import com.fsck.k9.ui.followup.FollowUpScheduler;
 import com.fsck.k9.ui.replytemplate.ReplyTemplateDialogs;
 import com.fsck.k9.ui.sendlater.SendLaterScheduler;
 import com.fsck.k9.ui.snooze.ScheduleTimeDialog;
@@ -249,6 +251,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private final MessageLoaderHelperFactory messageLoaderHelperFactory = DI.get(MessageLoaderHelperFactory.class);
     private final DefaultFolderProvider defaultFolderProvider = DI.get(DefaultFolderProvider.class);
     private final MessagingController messagingController = DI.get(MessagingController.class);
+    private final FollowUpScheduler followUpScheduler = DI.get(FollowUpScheduler.class);
     private final LegacyAccountManager accountManager = DI.get(LegacyAccountManager.class);
     private final GetDefaultAccountId getDefaultAccountId = DI.get(GetDefaultAccountId.class);
     private final GeneralSettingsManager generalSettingsManager = DI.get(GeneralSettingsManager.class);
@@ -310,6 +313,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private boolean noReplyWarningAccepted = false;
     /** When set, the message is kept in the Outbox until this time (epoch milliseconds). */
     private long sendAtMillis = 0;
+    private long followUpAtMillis = 0;
 
     private static final long UNDO_SEND_DELAY_MILLIS = 10_000;
     private final Handler undoSendHandler = new Handler(Looper.getMainLooper());
@@ -1407,6 +1411,15 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                     return Unit.INSTANCE;
                 }
             );
+        } else if (id == R.id.follow_up) {
+            FollowUpDialog.show(
+                this,
+                getSupportFragmentManager(),
+                untilMillis -> {
+                    followUpAtMillis = untilMillis;
+                    return Unit.INSTANCE;
+                }
+            );
         } else if (id == R.id.save) {
             checkToSaveDraftAndSave();
         } else if (id == R.id.discard) {
@@ -1483,6 +1496,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         if (sendLaterItem != null) {
             sendLaterItem.setVisible(
                 featureFlagProvider.provide(GeneratedFeatureFlagKey.SEND_LATER).isEnabled()
+            );
+        }
+
+        MenuItem followUpItem = menu.findItem(R.id.follow_up);
+        if (followUpItem != null) {
+            followUpItem.setVisible(
+                featureFlagProvider.provide(GeneratedFeatureFlagKey.FOLLOW_UP_REMINDER).isEnabled()
             );
         }
 
@@ -1905,11 +1925,13 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         final Flag flag;
         final SendLaterScheduler sendLaterScheduler;
         final long sendAtMillis;
+        final FollowUpScheduler followUpScheduler;
+        final long followUpAtMillis;
 
         SendMessageTask(MessagingController messagingController, AccountId accountId,
                 Contacts contacts, Message message, Long draftId, String plaintextSubject,
                 MessageReference messageReference, Flag flag, SendLaterScheduler sendLaterScheduler,
-                long sendAtMillis) {
+                long sendAtMillis, FollowUpScheduler followUpScheduler, long followUpAtMillis) {
             this.messagingController = messagingController;
             this.account = accountId;
             this.contacts = contacts;
@@ -1920,6 +1942,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             this.flag = flag;
             this.sendLaterScheduler = sendLaterScheduler;
             this.sendAtMillis = sendAtMillis;
+            this.followUpScheduler = followUpScheduler;
+            this.followUpAtMillis = followUpAtMillis;
         }
 
         @Override
@@ -1939,6 +1963,15 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                     sendLaterScheduler.holdUntil(account, message, sendAtMillis);
                 } catch (Exception e) {
                     Log.e(TAG, e, "Could not schedule the message, sending now");
+                }
+            }
+
+            if (followUpAtMillis > System.currentTimeMillis()) {
+                try {
+                    String subject = plaintextSubject != null ? plaintextSubject : message.getSubject();
+                    followUpScheduler.schedule(account, message, subject, followUpAtMillis);
+                } catch (Exception e) {
+                    Log.e(TAG, e, "Could not schedule the follow-up reminder");
                 }
             }
 
@@ -2054,7 +2087,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             currentMessageBuilder = null;
             SendMessageTask sendMessageTask = new SendMessageTask(messagingController, account.getId(), contacts,
                     message, draftMessageId, plaintextSubject, relatedMessageReference, relatedFlag,
-                    sendLaterScheduler, sendAtMillis);
+                    sendLaterScheduler, sendAtMillis, followUpScheduler, followUpAtMillis);
             if (sendAtMillis == 0 && featureFlagProvider.provide(GeneratedFeatureFlagKey.UNDO_SEND).isEnabled()) {
                 startUndoSendCountdown(sendMessageTask);
             } else {

@@ -77,6 +77,20 @@ object ScheduleTimeDialog {
             .show()
     }
 
+    /**
+     * Skips the presets and goes straight to the date and time pickers.
+     */
+    @JvmStatic
+    fun showCustom(
+        context: Context,
+        fragmentManager: FragmentManager,
+        @StringRes titleRes: Int,
+        @StringRes doneRes: Int,
+        onPicked: (Long) -> Unit,
+    ) {
+        pickDate(Request(context, fragmentManager, titleRes, doneRes, onPicked))
+    }
+
     private class Request(
         val context: Context,
         val fragmentManager: FragmentManager,

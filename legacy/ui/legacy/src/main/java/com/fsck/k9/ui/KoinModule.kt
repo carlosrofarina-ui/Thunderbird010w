@@ -15,6 +15,8 @@ import com.fsck.k9.ui.messagelist.LegacyMessageListFragment
 import com.fsck.k9.ui.messagelist.MessageListFragment
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract
 import com.fsck.k9.ui.messageview.LinkTextHandler
+import com.fsck.k9.ui.followup.FollowUpScheduler
+import com.fsck.k9.ui.followup.FollowUpWorker
 import com.fsck.k9.ui.sendlater.SendLaterScheduler
 import com.fsck.k9.ui.sendlater.SendLaterWorker
 import com.fsck.k9.ui.settings.AboutViewModel
@@ -43,6 +45,19 @@ val uiModule = module {
             parameters = parameters,
             scheduledSendStore = get(),
             messagingController = get(),
+        )
+    }
+    single { FollowUpScheduler(followUpReminderStore = get(), workManager = get()) }
+    factory { (parameters: WorkerParameters) ->
+        FollowUpWorker(
+            context = get(),
+            parameters = parameters,
+            followUpReminderStore = get(),
+            messageStoreManager = get(),
+            accountManager = get(),
+            notificationActionCreator = get(),
+            notificationResourceProvider = get(),
+            notificationManager = get(),
         )
     }
     single {
