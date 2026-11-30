@@ -8,9 +8,14 @@
     <string name="notification_ai_failed">Não foi possível resumir agora. Tente de novo.</string>
     <string name="notification_ai_no_text">Este e-mail ainda não foi baixado por completo. Abra-o para resumir.</string>
     <string name="auto_calendar_channel_name">Agenda automática</string>
-    <string name="auto_calendar_channel_description">Boletos e faturas encontrados nos seus e-mails</string>
+    <string name="auto_calendar_channel_description">Boletos e reuniões encontrados nos seus e-mails</string>
     <string name="auto_calendar_notification_suggestion_title">Adicionar vencimento à agenda?</string>
     <string name="auto_calendar_notification_added_title">Vencimento adicionado à agenda</string>
+    <string name="auto_calendar_meeting_notification_suggestion_title">Adicionar reunião à agenda?</string>
+    <string name="auto_calendar_meeting_notification_added_title">Reunião adicionada à agenda</string>
+    <string name="auto_calendar_meeting_notification_updated_title">Reunião atualizada na agenda</string>
+    <string name="auto_calendar_meeting_notification_cancelled_title">Reunião cancelada</string>
+    <string name="auto_calendar_meeting_notification_text">Reunião: %1$s — %2$s</string>
     <string name="auto_calendar_action_add">Adicionar</string>
     <string name="auto_calendar_action_ignore">Ignorar</string>
     <string name="auto_calendar_action_undo">Desfazer</string>

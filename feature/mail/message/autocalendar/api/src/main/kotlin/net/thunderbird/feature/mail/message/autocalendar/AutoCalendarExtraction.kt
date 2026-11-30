@@ -7,6 +7,8 @@ data class BillMessage(
     val sender: String,
     val subject: String,
     val text: String,
+    /** The `.ics` invitation of the message, read locally and never sent to the AI. */
+    val invite: MeetingInvite? = null,
 )
 
 sealed interface BillMessageLoad {
@@ -63,4 +65,10 @@ interface AutoCalendarNotifier {
     fun notifyAdded(entry: AutoCalendarEntry)
 
     fun cancel(accountUuid: String, messageId: String)
+
+    /** "Meeting cancelled", for a meeting that was in the calendar or suggested. */
+    fun notifyCancelled(entry: AutoCalendarEntry) = Unit
+
+    /** "Meeting updated", with an "Undo" button. */
+    fun notifyUpdated(entry: AutoCalendarEntry) = Unit
 }

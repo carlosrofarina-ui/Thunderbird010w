@@ -26,6 +26,7 @@ import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryContr
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryContract.Event
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryContract.Message
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryContract.State
+import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStatus
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEventText
@@ -94,23 +95,41 @@ private fun messageText(message: Message): String = when (message) {
 @Composable
 private fun EntryCard(entry: AutoCalendarEntry, onEvent: (Event) -> Unit) {
     val candidate = entry.candidate
+    val meeting = candidate.meeting
     val date = candidate.dueDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     CardOutlined(modifier = Modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
             modifier = Modifier.padding(BoltTheme.spacings.default),
         ) {
+            TextBodyMedium(text = typeText(entry.category))
             TextTitleMedium(text = candidate.issuer.ifBlank { entry.sender })
-            TextBodyMedium(
-                text = listOfNotNull(
-                    candidate.amountCents?.let(AutoCalendarEventText::amount),
-                    stringResource(R.string.ai_internal_autocal_due, date),
-                ).joinToString(" · "),
-            )
+            if (meeting != null) {
+                val time = meeting.startTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
+                TextBodyMedium(
+                    text = listOfNotNull(
+                        stringResource(R.string.ai_internal_autocal_starts, "$date $time"),
+                        meeting.location,
+                    ).joinToString(" · "),
+                )
+            } else {
+                TextBodyMedium(
+                    text = listOfNotNull(
+                        candidate.amountCents?.let(AutoCalendarEventText::amount),
+                        stringResource(R.string.ai_internal_autocal_due, date),
+                    ).joinToString(" · "),
+                )
+            }
             TextBodyMedium(text = statusText(entry.status))
             EntryActions(entry, onEvent)
         }
     }
+}
+
+@Composable
+private fun typeText(category: AutoCalendarCategory): String = when (category) {
+    AutoCalendarCategory.BillsAndInvoices -> stringResource(R.string.ai_internal_autocal_type_bill)
+    AutoCalendarCategory.Meetings -> stringResource(R.string.ai_internal_autocal_type_meeting)
 }
 
 @Composable
@@ -120,6 +139,7 @@ private fun statusText(status: AutoCalendarEntryStatus): String = when (status) 
     AutoCalendarEntryStatus.Ignored -> stringResource(R.string.ai_internal_autocal_status_ignored)
     AutoCalendarEntryStatus.Undone -> stringResource(R.string.ai_internal_autocal_status_undone)
     AutoCalendarEntryStatus.Failed -> stringResource(R.string.ai_internal_autocal_status_failed)
+    AutoCalendarEntryStatus.Cancelled -> stringResource(R.string.ai_internal_autocal_status_cancelled)
 }
 
 @Composable
@@ -142,8 +162,8 @@ private fun EntryActions(entry: AutoCalendarEntry, onEvent: (Event) -> Unit) {
                 onClick = { onEvent(Event.OnUndoClick(entry)) },
             )
 
-            // Ignored and undone entries stay as a record.
-            AutoCalendarEntryStatus.Ignored, AutoCalendarEntryStatus.Undone -> Unit
+            // Ignored, undone and cancelled entries stay as a record.
+            AutoCalendarEntryStatus.Ignored, AutoCalendarEntryStatus.Undone, AutoCalendarEntryStatus.Cancelled -> Unit
         }
     }
 }

@@ -53,7 +53,7 @@ Antes de começar:
 | 4.5 | **Ver quem leu seus e-mails**           | Confirmações de leitura recebidas, se houver                                   |
 | 4.6 | Perguntar "quando é a reunião técnica?" | Consentimento na primeira vez; resposta com a mensagem citada abaixo           |
 
-## 5. Agenda automática (boletos e faturas)
+## 5. Agenda automática (boletos, faturas e reuniões)
 
 Configurações → Configurações gerais → **Assistente de IA** → **Agenda automática** (só aparece no APK de teste, com a
 flag `ai_calendar_auto`). A conta precisa ter dado consentimento ao assistente.
@@ -69,6 +69,22 @@ flag `ai_calendar_auto`). A conta precisa ter dado consentimento ao assistente.
 | 5.7 | **Sugestões e histórico**                       | O boleto aparece como "Sugerido" com **Adicionar** e **Ignorar**                                                                                      |
 | 5.8 | **Adicionar**                                   | "Adicionado à agenda"; o evento existe na agenda Google, 9h do vencimento, com lembretes; com a opção da linha digitável ligada, ela vai na descrição |
 | 5.9 | **Desfazer**; depois, modo **Só sugerir**       | O evento some; no modo Só sugerir não há notificação, só a lista                                                                                      |
+
+### Reuniões e compromissos (PR-70)
+
+Na mesma tela, depois de **Reuniões e compromissos** ligado (vem desligado). A agenda e o modo são os dos boletos.
+
+|  #   |                             Passos                              |                                                    Esperado                                                    |
+|------|-----------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------|
+| 5.10 | Ligar **Reuniões e compromissos**                               | Aparece a seção **Lembretes das reuniões** (padrão: 15 minutos antes); os dois interruptores são independentes |
+| 5.11 | Receber um convite do Google Agenda ou do Outlook (`.ics`)      | Notificação "Reunião: título — data hora" com **Adicionar** e **Ignorar**; funciona sem a IA                   |
+| 5.12 | **Adicionar**                                                   | O evento está na agenda no horário real do convite (fuso certo), com a duração, o local e o lembrete           |
+| 5.13 | Receber a atualização do mesmo convite (novo horário)           | O evento existente muda de horário, sem criar outro; notificação "Reunião atualizada"                          |
+| 5.14 | Receber o cancelamento do convite                               | O evento some da agenda; notificação "Reunião cancelada"; no histórico, "Cancelada pelo remetente"             |
+| 5.15 | Receber um e-mail sem `.ics`: "Reunião amanhã às 15h na sala 2" | Sugestão com início amanhã 15h, 60 minutos, local "sala 2"; sem hora no texto, nada é sugerido                 |
+| 5.16 | Receber o mesmo convite duas vezes (ou encaminhado)             | Só um evento; o segundo é descartado                                                                           |
+| 5.17 | Deixar só **Reuniões** ligado, depois só **Boletos**            | Cada tipo só aparece quando seu interruptor está ligado; o histórico mostra o tipo de cada item                |
+| 5.18 | Um e-mail com boleto e convite ao mesmo tempo                   | Duas entradas separadas no histórico (boleto e reunião)                                                        |
 
 ## 6. Regressão
 

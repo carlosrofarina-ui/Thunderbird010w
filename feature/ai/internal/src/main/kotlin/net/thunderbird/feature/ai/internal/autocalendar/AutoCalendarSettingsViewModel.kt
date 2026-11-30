@@ -28,20 +28,38 @@ internal class AutoCalendarSettingsViewModel(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod")
     override fun event(event: Event) {
         when (event) {
             is Event.OnEnabledChange -> setEnabled(event.enabled)
+
             is Event.OnModeChange -> save { it.copy(mode = event.mode) }
+
             is Event.OnCalendarSelected -> save { it.copy(calendarId = event.calendarId) }
+
             is Event.OnReminderToggle -> save { it.copy(reminderMinutes = toggled(it.reminderMinutes, event.minutes)) }
+
             is Event.OnIntervalSelected -> save { it.copy(intervalMinutes = event.minutes) }
-            is Event.OnBillsChange -> save { it.copy(categories = categories(event.enabled)) }
+
+            is Event.OnBillsChange -> setCategory(AutoCalendarCategory.BillsAndInvoices, event.enabled)
+
+            is Event.OnMeetingsChange -> setCategory(AutoCalendarCategory.Meetings, event.enabled)
+
+            is Event.OnMeetingReminderToggle ->
+                save { it.copy(meetingReminderMinutes = toggled(it.meetingReminderMinutes, event.minutes)) }
+
             is Event.OnPaymentCodeChange -> save { it.copy(includePaymentCode = event.include) }
+
             Event.OnRequestCalendarPermissionClick -> emitEffect(Effect.RequestCalendarPermission)
+
             Event.OnCalendarPermissionResult -> viewModelScope.launch { refreshCalendars() }
+
             Event.OnRequestNotificationPermissionClick -> emitEffect(Effect.RequestNotificationPermission)
+
             is Event.OnNotificationPermissionResult -> updateState { it.copy(notificationsGranted = event.granted) }
+
             Event.OnHistoryClick -> emitEffect(Effect.OpenHistory)
+
             Event.OnBackClick -> emitEffect(Effect.NavigateBack)
         }
     }
@@ -55,8 +73,12 @@ internal class AutoCalendarSettingsViewModel(
     private fun toggled(current: List<Int>, minutes: Int): List<Int> =
         if (minutes in current) current - minutes else current + minutes
 
-    private fun categories(billsEnabled: Boolean): Set<AutoCalendarCategory> =
-        if (billsEnabled) setOf(AutoCalendarCategory.BillsAndInvoices) else emptySet()
+    private fun setCategory(category: AutoCalendarCategory, enabled: Boolean) {
+        save { it.copy(categories = it.categories.withCategory(category, enabled)) }
+    }
+
+    private fun Set<AutoCalendarCategory>.withCategory(category: AutoCalendarCategory, enabled: Boolean) =
+        if (enabled) this + category else this - category
 
     private fun save(transform: (AutoCalendarSettings) -> AutoCalendarSettings) {
         viewModelScope.launch {
@@ -75,6 +97,8 @@ internal class AutoCalendarSettingsViewModel(
                 reminderMinutes = settings.reminderMinutes.toSet(),
                 intervalMinutes = settings.intervalMinutes,
                 billsEnabled = AutoCalendarCategory.BillsAndInvoices in settings.categories,
+                meetingsEnabled = AutoCalendarCategory.Meetings in settings.categories,
+                meetingReminderMinutes = settings.meetingReminderMinutes.toSet(),
                 includePaymentCode = settings.includePaymentCode,
             )
         }

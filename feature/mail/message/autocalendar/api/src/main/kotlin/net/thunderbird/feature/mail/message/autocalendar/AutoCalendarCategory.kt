@@ -7,6 +7,9 @@ package net.thunderbird.feature.mail.message.autocalendar
 enum class AutoCalendarCategory(val key: String) {
     /** Bills and invoices ("boletos e faturas") with a due date. */
     BillsAndInvoices("bills"),
+
+    /** Meetings and appointments with a start date and time, from `.ics` invitations or from the text. */
+    Meetings("meetings"),
     ;
 
     companion object {

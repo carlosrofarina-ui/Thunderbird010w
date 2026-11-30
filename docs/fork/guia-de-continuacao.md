@@ -363,6 +363,26 @@ Telas de configurações e de histórico. Ver o PR-4 em [`plano-agenda-automatic
   para abrir as telas direto.
 - Os testes novos rodam em `:feature:ai:internal:testDebugUnitTest`, que já está em `.github/fork-test-tasks.txt`.
 
+#### Agenda automática: reuniões e compromissos (PR-70)
+
+Categoria `AutoCalendarCategory.Meetings`. Ver o PR-70 em [`plano-agenda-automatica.md`](plano-agenda-automatica.md).
+
+- `autocalendar:api`: `MeetingPrefilter`, `Meetings.kt` (`MeetingDetails`, `MeetingInvite`, `MeetingExtractor`,
+  `MeetingKeys`, `MeetingInviteDecider`), campo `meeting` em `AutoCalendarCandidate`, estado `Cancelled`,
+  `AutoCalendarEntryActions.cancelMeeting`, `AutoCalendarEvent` com minuto, duração, local e "ocupado", e
+  `AutoCalendarSettings.meetingReminderMinutes`. O `AutoCalendarProcessor` tem um ramo próprio para reuniões (convite
+  sem IA, texto com `MeetingExtractor`, que é opcional no construtor).
+- `invite:api`: `CalendarInvite` ganhou `uid`, `sequence` e `isCancelled` (com valores padrão).
+- `feature/ai`: `AiMeetingExtractor` (api) e `DefaultAiMeetingExtractor`, `MeetingPrompt`, `MeetingParser` (pacote
+  `meeting`). Usa a flag `ai_calendar_auto`.
+- Legado: `AiMeetingExtractorAdapter`, `LegacyBillMessageSource` (também lê o `.ics`, já fora da IA),
+  `LegacyAutoCalendarMailbox` (passa `hasAttachments`), notificações de reunião (sugestão, adicionada, atualizada e
+  cancelada) e textos em `mandai_notification_strings.xml`.
+- Armadilha: a mensagem pode ser boleto e reunião ao mesmo tempo, então a chave de pendente e de entrada da reunião
+  leva o sufixo `|meeting` (`MeetingKeys`). Quem lê a mensagem (`BillMessageSource.load`) recebe o id sem o sufixo;
+  nunca passe a chave da entrada para `MessageReference.parse`.
+- Os testes novos rodam em módulos que o `.github/fork-test-tasks.txt` já lista.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

@@ -6,6 +6,8 @@ import kotlinx.coroutines.flow.Flow
  * @param calendarId The calendar that receives the events, or `null` until the user picks one.
  * @param reminderMinutes Minutes before the start of the event, which is the due date at [reminderHour] local
  * time. The default fires one day before and on the day itself, both at that hour.
+ * @param meetingReminderMinutes Minutes before the start of a meeting, which has its own real start time. The
+ * default is one reminder 15 minutes before.
  * @param intervalMinutes How often new messages are checked. WorkManager does not run periodic work more often than
  * [MIN_INTERVAL_MINUTES].
  * @param includePaymentCode Whether the "linha digitavel" goes into the event description. Off by default, because
@@ -20,6 +22,7 @@ data class AutoCalendarSettings(
     val calendarId: Long? = null,
     val reminderMinutes: List<Int> = DEFAULT_REMINDER_MINUTES,
     val reminderHour: Int = DEFAULT_REMINDER_HOUR,
+    val meetingReminderMinutes: List<Int> = DEFAULT_MEETING_REMINDER_MINUTES,
     val categories: Set<AutoCalendarCategory> = setOf(AutoCalendarCategory.BillsAndInvoices),
     val intervalMinutes: Int = DEFAULT_INTERVAL_MINUTES,
     val includePaymentCode: Boolean = false,
@@ -30,6 +33,8 @@ data class AutoCalendarSettings(
     /** Same settings with out-of-range values brought back into range. */
     fun sanitized(): AutoCalendarSettings = copy(
         reminderMinutes = reminderMinutes.filter { it in 0..MAX_REMINDER_MINUTES }.distinct().sortedDescending(),
+        meetingReminderMinutes = meetingReminderMinutes.filter { it in 0..MAX_REMINDER_MINUTES }.distinct()
+            .sortedDescending(),
         reminderHour = reminderHour.coerceIn(0, LAST_HOUR),
         intervalMinutes = intervalMinutes.coerceAtLeast(MIN_INTERVAL_MINUTES),
         allowedSenders = allowedSenders.cleanSenders(),
@@ -52,6 +57,9 @@ data class AutoCalendarSettings(
 
         /** One day before and on the day itself. */
         val DEFAULT_REMINDER_MINUTES = listOf(MINUTES_PER_DAY, 0)
+
+        /** 15 minutes before the meeting starts. */
+        val DEFAULT_MEETING_REMINDER_MINUTES = listOf(15)
     }
 }
 

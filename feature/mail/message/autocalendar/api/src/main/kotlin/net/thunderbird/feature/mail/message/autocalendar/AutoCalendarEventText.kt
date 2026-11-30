@@ -17,9 +17,10 @@ object AutoCalendarEventText {
     }
 
     fun title(category: AutoCalendarCategory, issuer: String, amountText: String?): String {
-        val prefix = when (category) {
-            AutoCalendarCategory.BillsAndInvoices -> "Vence"
+        if (category == AutoCalendarCategory.Meetings) {
+            return issuer.trim().replace(WHITESPACE, " ").ifEmpty { "Reunião" }.take(MAX_TITLE_LENGTH)
         }
+        val prefix = "Vence"
         val name = issuer.trim().replace(WHITESPACE, " ").ifEmpty { "conta" }
         val amount = amountText?.trim()?.takeIf { it.isNotEmpty() }
         val title = if (amount != null) "$prefix: $name - $amount" else "$prefix: $name"
@@ -42,6 +43,14 @@ object AutoCalendarEventText {
         if (includePaymentCode) {
             paymentCode?.trim()?.takeIf { it.isNotEmpty() }?.let { add("Linha digitável: $it") }
         }
+        add("")
+        add("Adicionado automaticamente pelo MandAI.")
+    }.joinToString("\n")
+
+    fun meetingDescription(sender: String, subject: String, location: String?): String = buildList {
+        add("Remetente: ${sender.trim()}")
+        add("Assunto: ${subject.trim()}")
+        location?.trim()?.takeIf { it.isNotEmpty() }?.let { add("Local: $it") }
         add("")
         add("Adicionado automaticamente pelo MandAI.")
     }.joinToString("\n")

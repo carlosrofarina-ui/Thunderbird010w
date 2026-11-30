@@ -25,7 +25,11 @@ enum class SkipReason {
 }
 
 object DedupPolicy {
-    private val DECLINED = setOf(AutoCalendarEntryStatus.Ignored, AutoCalendarEntryStatus.Undone)
+    private val DECLINED = setOf(
+        AutoCalendarEntryStatus.Ignored,
+        AutoCalendarEntryStatus.Undone,
+        AutoCalendarEntryStatus.Cancelled,
+    )
     private val ACTIVE = setOf(AutoCalendarEntryStatus.Added, AutoCalendarEntryStatus.Suggested)
 
     /**
@@ -52,6 +56,7 @@ object DedupPolicy {
         return when (existing.status) {
             AutoCalendarEntryStatus.Ignored,
             AutoCalendarEntryStatus.Undone,
+            AutoCalendarEntryStatus.Cancelled,
             -> DedupDecision.Skip(SkipReason.UserDeclined)
 
             AutoCalendarEntryStatus.Added -> when {

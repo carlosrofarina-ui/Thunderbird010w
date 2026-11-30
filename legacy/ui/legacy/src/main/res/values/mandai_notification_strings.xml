@@ -8,9 +8,14 @@
     <string name="notification_ai_failed">Couldn\'t summarize right now. Try again.</string>
     <string name="notification_ai_no_text">This email isn\'t fully downloaded yet. Open it to summarize.</string>
     <string name="auto_calendar_channel_name">Automatic calendar</string>
-    <string name="auto_calendar_channel_description">Bills and invoices found in your emails</string>
+    <string name="auto_calendar_channel_description">Bills and meetings found in your emails</string>
     <string name="auto_calendar_notification_suggestion_title">Add due date to calendar?</string>
     <string name="auto_calendar_notification_added_title">Due date added to calendar</string>
+    <string name="auto_calendar_meeting_notification_suggestion_title">Add meeting to calendar?</string>
+    <string name="auto_calendar_meeting_notification_added_title">Meeting added to calendar</string>
+    <string name="auto_calendar_meeting_notification_updated_title">Meeting updated in calendar</string>
+    <string name="auto_calendar_meeting_notification_cancelled_title">Meeting cancelled</string>
+    <string name="auto_calendar_meeting_notification_text">Meeting: %1$s — %2$s</string>
     <string name="auto_calendar_action_add">Add</string>
     <string name="auto_calendar_action_ignore">Ignore</string>
     <string name="auto_calendar_action_undo">Undo</string>

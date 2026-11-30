@@ -79,6 +79,20 @@ internal fun ReminderSection(state: State, onEvent: (Event) -> Unit) {
 }
 
 @Composable
+internal fun MeetingReminderSection(state: State, onEvent: (Event) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default)) {
+        SectionTitle(stringResource(R.string.ai_internal_autocal_meeting_reminders_title))
+        state.meetingReminderChoices.forEach { minutes ->
+            CheckboxInput(
+                text = reminderLabel(minutes),
+                checked = minutes in state.meetingReminderMinutes,
+                onCheckedChange = { onEvent(Event.OnMeetingReminderToggle(minutes)) },
+            )
+        }
+    }
+}
+
+@Composable
 private fun reminderLabel(minutes: Int): String = when (minutes) {
     AutoCalendarSettingsContract.WEEK_MINUTES -> stringResource(R.string.ai_internal_autocal_reminder_week)
     2 * AutoCalendarSettings.MINUTES_PER_DAY -> stringResource(R.string.ai_internal_autocal_reminder_two_days)
@@ -129,6 +143,15 @@ internal fun CategorySection(state: State, onEvent: (Event) -> Unit) {
             text = stringResource(R.string.ai_internal_autocal_category_bills),
             checked = state.billsEnabled,
             onCheckedChange = { onEvent(Event.OnBillsChange(it)) },
+        )
+        CheckboxInput(
+            text = stringResource(R.string.ai_internal_autocal_category_meetings),
+            checked = state.meetingsEnabled,
+            onCheckedChange = { onEvent(Event.OnMeetingsChange(it)) },
+        )
+        TextBodyMedium(
+            text = stringResource(R.string.ai_internal_autocal_category_meetings_hint),
+            modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
         )
         CheckboxInput(
             text = stringResource(R.string.ai_internal_autocal_payment_code),

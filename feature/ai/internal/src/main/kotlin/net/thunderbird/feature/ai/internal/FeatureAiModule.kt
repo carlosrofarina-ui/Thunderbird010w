@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import net.thunderbird.feature.ai.AiBillExtractor
 import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiMeetingExtractor
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiTextGenerator
@@ -22,6 +23,7 @@ import net.thunderbird.feature.ai.internal.compose.LocalDateTimeProvider
 import net.thunderbird.feature.ai.internal.copilot.CopilotAskViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotViewModel
+import net.thunderbird.feature.ai.internal.meeting.DefaultAiMeetingExtractor
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
@@ -122,6 +124,14 @@ val featureAiModule = module {
     }
     single<AiBillExtractor> {
         DefaultAiBillExtractor(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+        )
+    }
+    single<AiMeetingExtractor> {
+        DefaultAiMeetingExtractor(
             availability = get(),
             settingsRepository = get(),
             consentRepository = get(),

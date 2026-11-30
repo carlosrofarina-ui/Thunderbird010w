@@ -1,15 +1,18 @@
 package net.thunderbird.feature.mail.message.autocalendar.internal
 
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeParseException
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import net.thunderbird.core.configstore.BaseConfigStore
@@ -28,6 +31,7 @@ import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntries
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStatus
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStore
+import net.thunderbird.feature.mail.message.autocalendar.MeetingDetails
 
 internal data class AutoCalendarEntryConfig(
     val entries: List<AutoCalendarEntry> = emptyList(),
@@ -87,6 +91,11 @@ internal object AutoCalendarEntryCodec {
     private const val SENDER = "sender"
     private const val SUBJECT = "subject"
     private const val CODE = "code"
+    private const val START = "start"
+    private const val DURATION = "duration"
+    private const val LOCATION = "location"
+    private const val UID = "uid"
+    private const val SEQUENCE = "sequence"
 
     fun encode(entries: List<AutoCalendarEntry>): String = buildJsonArray {
         entries.forEach { entry ->
@@ -98,6 +107,8 @@ internal object AutoCalendarEntryCodec {
                     put(DUE, JsonPrimitive(entry.candidate.dueDate.toString()))
                     entry.candidate.amountCents?.let { put(AMOUNT, JsonPrimitive(it)) }
                     put(ISSUER, JsonPrimitive(entry.candidate.issuer))
+                    // Only meetings have these; bills are written as before.
+                    entry.candidate.meeting?.let { putMeeting(it) }
                     put(STATUS, JsonPrimitive(entry.status.name))
                     entry.eventId?.let { put(EVENT, JsonPrimitive(it)) }
                     put(UPDATED, JsonPrimitive(entry.updatedAtMillis))
@@ -108,6 +119,14 @@ internal object AutoCalendarEntryCodec {
             )
         }
     }.toString()
+
+    private fun JsonObjectBuilder.putMeeting(meeting: MeetingDetails) {
+        put(START, JsonPrimitive(meeting.startTime.toString()))
+        put(DURATION, JsonPrimitive(meeting.durationMinutes))
+        meeting.location?.let { put(LOCATION, JsonPrimitive(it)) }
+        meeting.uid?.let { put(UID, JsonPrimitive(it)) }
+        put(SEQUENCE, JsonPrimitive(meeting.sequence))
+    }
 
     fun decode(raw: String): List<AutoCalendarEntry> {
         val array = runCatching { Json.parseToJsonElement(raw) as? JsonArray }.getOrNull().orEmpty()
@@ -138,8 +157,10 @@ internal object AutoCalendarEntryCodec {
         val message = text(MESSAGE)
         val category = text(CATEGORY)?.let(AutoCalendarCategory::fromKey)
         val due = text(DUE)?.let(::parseDate)
+        // A meeting without a readable start time is dropped; a bill never has one.
+        val meeting = toMeeting()
         return if (account != null && message != null && category != null) {
-            due?.let {
+            due?.takeIf { category != AutoCalendarCategory.Meetings || meeting != null }?.let {
                 AutoCalendarCandidate(
                     accountUuid = account,
                     messageId = message,
@@ -147,11 +168,30 @@ internal object AutoCalendarEntryCodec {
                     dueDate = it,
                     amountCents = this[AMOUNT]?.jsonPrimitive?.longOrNull,
                     issuer = text(ISSUER).orEmpty(),
+                    meeting = meeting,
                 )
             }
         } else {
             null
         }
+    }
+
+    private fun JsonObject.toMeeting(): MeetingDetails? {
+        val start = text(START)?.let(::parseTime) ?: return null
+        return MeetingDetails(
+            startTime = start,
+            durationMinutes = this[DURATION]?.jsonPrimitive?.intOrNull ?: MeetingDetails.DEFAULT_DURATION_MINUTES,
+            location = text(LOCATION),
+            uid = text(UID),
+            sequence = this[SEQUENCE]?.jsonPrimitive?.intOrNull ?: 0,
+        )
+    }
+
+    private fun parseTime(value: String): LocalTime? = try {
+        LocalTime.parse(value)
+    } catch (ignored: DateTimeParseException) {
+        // Unreadable stored time: the entry is dropped.
+        null
     }
 
     private fun JsonObject.text(key: String): String? = this[key]?.jsonPrimitive?.contentOrNull

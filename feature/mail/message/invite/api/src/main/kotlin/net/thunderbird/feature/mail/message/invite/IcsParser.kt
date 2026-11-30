@@ -12,12 +12,14 @@ import java.time.format.DateTimeFormatter
  * (`Z`) and floating times, all-day dates (`VALUE=DATE`), `DTEND` or `DURATION`, and escaped text. Returns `null`
  * when there is no usable event.
  */
+@Suppress("TooManyFunctions")
 object IcsParser {
 
     // Each guard rejects one missing or unreadable required field; early returns keep that readable.
     @Suppress("ReturnCount")
     fun parse(ics: String, deviceZone: ZoneId = ZoneId.systemDefault()): CalendarInvite? {
-        val event = firstEvent(unfold(ics)) ?: return null
+        val lines = unfold(ics)
+        val event = firstEvent(lines) ?: return null
 
         val summary = event["SUMMARY"]?.let { unescape(it.value) }?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val startProp = event["DTSTART"] ?: return null
@@ -41,8 +43,29 @@ object IcsParser {
             location = event["LOCATION"]?.let { unescape(it.value).trim() }?.takeIf { it.isNotEmpty() },
             description = event["DESCRIPTION"]?.let { unescape(it.value).trim() }?.takeIf { it.isNotEmpty() },
             organizer = event["ORGANIZER"]?.let { organizerOf(it) },
+            uid = uidOf(event),
+            sequence = sequenceOf(event),
+            isCancelled = isCancelled(event, lines),
         )
     }
+
+    private fun uidOf(event: Map<String, Property>): String? =
+        event["UID"]?.value?.trim()?.takeIf { it.isNotEmpty() }
+
+    private fun sequenceOf(event: Map<String, Property>): Int =
+        event["SEQUENCE"]?.value?.trim()?.toIntOrNull()?.coerceAtLeast(0) ?: 0
+
+    private fun isCancelled(event: Map<String, Property>, lines: List<String>): Boolean =
+        event["STATUS"]?.value?.trim().equals("CANCELLED", ignoreCase = true) ||
+            calendarMethod(lines).equals("CANCEL", ignoreCase = true)
+
+    /** The `METHOD` of the calendar object (it sits before the first event), or `null` when there is none. */
+    private fun calendarMethod(lines: List<String>): String? = lines
+        .takeWhile { !it.trim().equals("BEGIN:VEVENT", ignoreCase = true) }
+        .firstOrNull { it.trim().startsWith("METHOD:", ignoreCase = true) }
+        ?.trim()
+        ?.substring("METHOD:".length)
+        ?.trim()
 
     internal data class Property(val name: String, val params: Map<String, String>, val value: String)
 

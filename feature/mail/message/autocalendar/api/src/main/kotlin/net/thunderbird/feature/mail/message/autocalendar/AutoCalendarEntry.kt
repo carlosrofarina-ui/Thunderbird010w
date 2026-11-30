@@ -8,6 +8,9 @@ import java.time.LocalDate
  *
  * @param messageId Identifies the message inside the account, for example the folder with the server UID.
  * @param amountCents `null` when the message has no readable amount.
+ * @param issuer Who charges (bills) or the title of the meeting.
+ * @param meeting Only for [AutoCalendarCategory.Meetings]: the start time and the other details of the event.
+ * [dueDate] is then the day the meeting starts.
  */
 data class AutoCalendarCandidate(
     val accountUuid: String,
@@ -16,6 +19,7 @@ data class AutoCalendarCandidate(
     val dueDate: LocalDate,
     val amountCents: Long?,
     val issuer: String,
+    val meeting: MeetingDetails? = null,
 ) {
     /**
      * Whether [fingerprint] says something about the bill. Without amount and issuer every message would look like the
@@ -28,8 +32,18 @@ data class AutoCalendarCandidate(
      * Same bill, whichever message mentions it (the original and the "reminder" e-mails of the issuer).
      */
     val fingerprint: String
-        get() = listOf(category.key, dueDate.toString(), amountCents?.toString().orEmpty(), normalizedIssuer())
-            .joinToString("|")
+        get() = if (meeting != null) {
+            // Same invitation (by UID) or, without one, same title at the same start.
+            listOf(
+                category.key,
+                meeting.uid?.let { "uid:$it" } ?: "title:${normalizedIssuer()}",
+                dueDate.toString(),
+                meeting.startTime.toString(),
+            ).joinToString("|")
+        } else {
+            listOf(category.key, dueDate.toString(), amountCents?.toString().orEmpty(), normalizedIssuer())
+                .joinToString("|")
+        }
 
     private fun normalizedIssuer(): String = Normalizer.normalize(issuer, Normalizer.Form.NFD)
         .replace(DIACRITICS, "")
@@ -58,6 +72,9 @@ enum class AutoCalendarEntryStatus {
 
     /** Writing to the calendar failed; the next run tries again. */
     Failed,
+
+    /** The sender cancelled the meeting; the event was removed from the calendar when possible. */
+    Cancelled,
 }
 
 /**
@@ -73,7 +90,10 @@ data class AutoCalendarEntry(
     val sender: String = "",
     val subject: String = "",
     val paymentCode: String? = null,
-)
+) {
+    /** Bill or meeting. */
+    val category: AutoCalendarCategory get() = candidate.category
+}
 
 object AutoCalendarEntries {
     const val MAX_ENTRIES = 500

@@ -51,6 +51,7 @@ class LegacyAutoCalendarMailbox(
                         subject = message.subject.orEmpty(),
                         preview = message.preview.takeIf { it.isPreviewTextAvailable }?.previewText.orEmpty(),
                         dateMillis = message.internalDate,
+                        hasAttachments = message.hasAttachments,
                     )
                 }
             }

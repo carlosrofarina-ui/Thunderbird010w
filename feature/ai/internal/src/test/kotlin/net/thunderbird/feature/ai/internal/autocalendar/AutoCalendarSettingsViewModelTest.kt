@@ -129,6 +129,62 @@ class AutoCalendarSettingsViewModelTest {
         assertThat(testSubject.state.value.needsNotificationPermission).isFalse()
     }
 
+    @Test
+    fun `should start with bills on and meetings off`() = runTest {
+        val testSubject = createTestSubject()
+
+        assertThat(testSubject.state.value.billsEnabled).isTrue()
+        assertThat(testSubject.state.value.meetingsEnabled).isFalse()
+        assertThat(testSubject.state.value.meetingReminderMinutes).isEqualTo(setOf(15))
+    }
+
+    @Test
+    fun `should turn meetings on and off without touching the bills`() = runTest {
+        val repository = FakeAutoCalendarSettingsRepository()
+        val testSubject = createTestSubject(repository = repository)
+
+        testSubject.event(Event.OnMeetingsChange(true))
+
+        assertThat(repository.current.categories)
+            .isEqualTo(setOf(AutoCalendarCategory.BillsAndInvoices, AutoCalendarCategory.Meetings))
+        assertThat(testSubject.state.value.meetingsEnabled).isTrue()
+        assertThat(testSubject.state.value.billsEnabled).isTrue()
+
+        testSubject.event(Event.OnMeetingsChange(false))
+
+        assertThat(repository.current.categories).isEqualTo(setOf(AutoCalendarCategory.BillsAndInvoices))
+        assertThat(testSubject.state.value.meetingsEnabled).isFalse()
+    }
+
+    @Test
+    fun `should turn bills off without touching the meetings`() = runTest {
+        val repository = FakeAutoCalendarSettingsRepository(
+            AutoCalendarSettings(
+                categories = setOf(AutoCalendarCategory.BillsAndInvoices, AutoCalendarCategory.Meetings),
+            ),
+        )
+        val testSubject = createTestSubject(repository = repository)
+
+        testSubject.event(Event.OnBillsChange(false))
+
+        assertThat(repository.current.categories).isEqualTo(setOf(AutoCalendarCategory.Meetings))
+        assertThat(testSubject.state.value.billsEnabled).isFalse()
+        assertThat(testSubject.state.value.meetingsEnabled).isTrue()
+    }
+
+    @Test
+    fun `should toggle the meeting reminders apart from the bill reminders`() = runTest {
+        val repository = FakeAutoCalendarSettingsRepository()
+        val testSubject = createTestSubject(repository = repository)
+
+        testSubject.event(Event.OnMeetingReminderToggle(30))
+        testSubject.event(Event.OnMeetingReminderToggle(15))
+
+        assertThat(repository.current.meetingReminderMinutes).containsExactly(30)
+        assertThat(repository.current.reminderMinutes).containsExactly(1440, 0)
+        assertThat(testSubject.state.value.meetingReminderChoices.containsAll(listOf(60, 30, 15, 10, 0))).isTrue()
+    }
+
     private fun createTestSubject(
         repository: FakeAutoCalendarSettingsRepository = FakeAutoCalendarSettingsRepository(),
         writer: FakeCalendarWriter = FakeCalendarWriter(),

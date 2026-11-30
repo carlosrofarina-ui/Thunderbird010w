@@ -7,8 +7,9 @@ data class AutoCalendarScanSummary(
 )
 
 /**
- * One run of the periodic check: reads new Inbox messages of every account, applies the [BillPrefilter] and records
- * the candidates for the AI extraction. Does not call the AI and does not write to the calendar.
+ * One run of the periodic check: reads new Inbox messages of every account, applies the [BillPrefilter] and the
+ * [MeetingPrefilter] (each only when its category is on) and records the candidates for the extraction. Does not
+ * call the AI and does not write to the calendar.
  */
 class AutoCalendarScanner(
     private val mailbox: AutoCalendarMailbox,
@@ -22,6 +23,9 @@ class AutoCalendarScanner(
         maxMessages: Int = AutoCalendarScanPlan.MAX_MESSAGES_PER_RUN,
     ): AutoCalendarScanSummary {
         val prefilter = BillPrefilter(settings.allowedSenders, settings.ignoredSenders)
+        val meetingPrefilter = MeetingPrefilter(settings.allowedSenders, settings.ignoredSenders)
+        val bills = AutoCalendarCategory.BillsAndInvoices in settings.categories
+        val meetings = AutoCalendarCategory.Meetings in settings.categories
         val known = knownMessages()
         val accounts = mailbox.accountUuids()
         val budget = AutoCalendarScanPlan.budgetPerAccount(maxMessages, accounts.size)
@@ -38,7 +42,11 @@ class AutoCalendarScanner(
             val taken = unknown.take(budget)
 
             val evaluated = taken.map { it.messageId }
-            candidates += taken.count { record(prefilter, it, nowMillis) }
+            candidates += taken.count {
+                val isBill = bills && record(prefilter, it, nowMillis)
+                val isMeeting = meetings && recordMeeting(meetingPrefilter, it, nowMillis)
+                isBill || isMeeting
+            }
             scanned += taken.size
             if (evaluated.isNotEmpty()) scanStore.markEvaluated(accountUuid, evaluated, nowMillis)
 
@@ -57,8 +65,9 @@ class AutoCalendarScanner(
 
     private suspend fun knownMessages(): Set<Pair<String, String>> {
         val evaluated = scanStore.getEvaluated().map { it.accountUuid to it.messageId }
-        val pending = scanStore.getPending().map { it.accountUuid to it.messageId }
-        val entries = entryStore.getAll().map { it.candidate.accountUuid to it.candidate.messageId }
+        val pending = scanStore.getPending().map { it.accountUuid to MeetingKeys.sourceMessageId(it.messageId) }
+        val entries = entryStore.getAll()
+            .map { it.candidate.accountUuid to MeetingKeys.sourceMessageId(it.candidate.messageId) }
         return (evaluated + pending + entries).toSet()
     }
 
@@ -79,6 +88,35 @@ class AutoCalendarScanner(
                     dateMillis = message.dateMillis,
                     reason = result.reason,
                     recordedAtMillis = nowMillis,
+                ),
+            )
+        }
+        return result.isCandidate
+    }
+
+    private suspend fun recordMeeting(
+        prefilter: MeetingPrefilter,
+        message: ScannedMessage,
+        nowMillis: Long,
+    ): Boolean {
+        val result = prefilter.evaluate(
+            MeetingPrefilterInput(
+                senderName = message.senderName,
+                senderEmail = message.senderEmail,
+                subject = message.subject,
+                preview = message.preview,
+                hasAttachments = message.hasAttachments,
+            ),
+        )
+        if (result.isCandidate) {
+            scanStore.addPending(
+                PendingBillMessage(
+                    accountUuid = message.accountUuid,
+                    messageId = MeetingKeys.entryKey(message.messageId),
+                    dateMillis = message.dateMillis,
+                    reason = result.reason.toPendingReason(),
+                    recordedAtMillis = nowMillis,
+                    category = AutoCalendarCategory.Meetings,
                 ),
             )
         }

@@ -4,11 +4,14 @@ import app.k9mail.legacy.message.controller.MessageReference
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.crypto.MessageCryptoStructureDetector
 import com.fsck.k9.message.extractors.MessageFulltextCreator
+import com.fsck.k9.ui.messageview.CalendarInviteFinder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.thunderbird.feature.mail.message.autocalendar.BillMessage
 import net.thunderbird.feature.mail.message.autocalendar.BillMessageLoad
 import net.thunderbird.feature.mail.message.autocalendar.BillMessageSource
+import net.thunderbird.feature.mail.message.autocalendar.MeetingInvite
+import net.thunderbird.feature.mail.message.invite.CalendarInvite
 
 /**
  * Loads the body of a message from the local database. Encrypted and signed messages are reported as protected and
@@ -26,8 +29,9 @@ class LegacyBillMessageSource(
             if (MessageCryptoStructureDetector.findPrimaryEncryptedOrSignedPart(message, mutableListOf()) != null) {
                 return@withContext BillMessageLoad.Protected
             }
-            val text = MessageFulltextCreator.newInstance().createFulltext(message)?.trim()
-            if (text.isNullOrEmpty()) {
+            val text = MessageFulltextCreator.newInstance().createFulltext(message)?.trim().orEmpty()
+            val invite = CalendarInviteFinder.find(message)?.toMeetingInvite()
+            if (text.isEmpty() && invite == null) {
                 BillMessageLoad.Unavailable
             } else {
                 val sender = message.from.firstOrNull()
@@ -37,6 +41,7 @@ class LegacyBillMessageSource(
                             .orEmpty(),
                         subject = message.subject.orEmpty(),
                         text = text,
+                        invite = invite,
                     ),
                 )
             }
@@ -45,3 +50,14 @@ class LegacyBillMessageSource(
         }
     }
 }
+
+private fun CalendarInvite.toMeetingInvite() = MeetingInvite(
+    uid = uid,
+    sequence = sequence,
+    title = summary,
+    start = start,
+    end = end,
+    isAllDay = isAllDay,
+    location = location,
+    isCancelled = isCancelled,
+)

@@ -17,7 +17,7 @@ import net.thunderbird.feature.mail.message.autocalendar.CalendarWriter
 import net.thunderbird.feature.mail.message.autocalendar.WritableCalendar
 
 /**
- * Writes timed events (30 minutes, in the time zone of the device) with [CalendarContract]. Failures never carry
+ * Writes timed events (in the time zone of the device) with [CalendarContract]. Failures never carry
  * text of the event, only the name of the exception class, so nothing from an e-mail ends up in logs.
  */
 internal class AndroidCalendarWriter(
@@ -107,21 +107,29 @@ internal class AndroidCalendarWriter(
     }
 
     /**
-     * A timed event of 30 minutes that starts at the configured hour of the due date, in the time zone of the device.
-     * Reminders are then plain positive minutes before the start.
+     * A timed event that starts at the given time of the due date, in the time zone of the device, and lasts
+     * [AutoCalendarEvent.durationMinutes]. Reminders are then plain positive minutes before the start.
      */
     private fun eventValues(event: AutoCalendarEvent): ContentValues {
-        val startTime = event.dueDate.atTime(event.startHour, 0).atZone(ZoneId.of(event.zoneId))
+        val startTime = event.dueDate.atTime(event.startHour, event.startMinute).atZone(ZoneId.of(event.zoneId))
         val start = startTime.toInstant().toEpochMilli()
         return ContentValues().apply {
             put(CalendarContract.Events.TITLE, event.title)
             put(CalendarContract.Events.DESCRIPTION, event.description)
             put(CalendarContract.Events.DTSTART, start)
-            put(CalendarContract.Events.DTEND, start + TimeUnit.MINUTES.toMillis(AutoCalendarEvent.DURATION_MINUTES))
+            put(CalendarContract.Events.DTEND, start + TimeUnit.MINUTES.toMillis(event.durationMinutes))
+            put(CalendarContract.Events.EVENT_LOCATION, event.location.orEmpty())
             put(CalendarContract.Events.ALL_DAY, 0)
             put(CalendarContract.Events.EVENT_TIMEZONE, event.zoneId)
             put(CalendarContract.Events.HAS_ALARM, if (event.reminderMinutes.isEmpty()) 0 else 1)
-            put(CalendarContract.Events.AVAILABILITY, CalendarContract.Events.AVAILABILITY_FREE)
+            put(
+                CalendarContract.Events.AVAILABILITY,
+                if (event.showAsBusy) {
+                    CalendarContract.Events.AVAILABILITY_BUSY
+                } else {
+                    CalendarContract.Events.AVAILABILITY_FREE
+                },
+            )
         }
     }
 
