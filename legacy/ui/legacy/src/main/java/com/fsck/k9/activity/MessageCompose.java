@@ -159,6 +159,7 @@ import net.thunderbird.core.preference.GeneralSettingsManager;
 import net.thunderbird.core.ui.theme.manager.ThemeManager;
 import net.thunderbird.feature.mail.message.composer.dialog.SentFolderNotFoundConfirmationDialogFragmentFactory;
 import net.thunderbird.feature.mail.message.composer.recipient.NoReplyAddress;
+import net.thunderbird.feature.mail.message.composer.review.SendReviewChecker;
 import net.thunderbird.feature.mail.message.composer.signature.SignaturePreviewWebView;
 import net.thunderbird.feature.notification.api.command.outcome.CommandExecutionFailed;
 import net.thunderbird.feature.notification.api.content.NotificationFactoryCoroutineCompat;
@@ -308,6 +309,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private boolean finishAfterDraftSaved;
     private boolean alreadyNotifiedUserOfEmptySubject = false;
     private boolean noReplyWarningAccepted = false;
+    private boolean sendReviewAccepted = false;
     /** When set, the message is kept in the Outbox until this time (epoch milliseconds). */
     private long sendAtMillis = 0;
 
@@ -937,7 +939,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
     private void checkToSendMessage() {
-        if (subjectView.getText().length() == 0 && !alreadyNotifiedUserOfEmptySubject) {
+        boolean sendReviewEnabled = featureFlagProvider.provide(GeneratedFeatureFlagKey.SEND_REVIEW).isEnabled();
+        if (!sendReviewEnabled && subjectView.getText().length() == 0 && !alreadyNotifiedUserOfEmptySubject) {
             Toast.makeText(this, R.string.empty_subject, Toast.LENGTH_LONG).show();
             alreadyNotifiedUserOfEmptySubject = true;
             return;
@@ -955,11 +958,97 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return;
         }
 
+        if (showSendReviewIfNeeded()) {
+            return;
+        }
+
         if (showNoReplyWarningIfNeeded()) {
             return;
         }
 
         performSendAfterChecks();
+    }
+
+    private List<String> collectRecipientAddresses() {
+        List<String> addresses = new ArrayList<>();
+        for (Address address : recipientPresenter.getToAddresses()) {
+            addresses.add(address.getAddress());
+        }
+        for (Address address : recipientPresenter.getCcAddresses()) {
+            addresses.add(address.getAddress());
+        }
+        for (Address address : recipientPresenter.getBccAddresses()) {
+            addresses.add(address.getAddress());
+        }
+        return addresses;
+    }
+
+    /**
+     * Local review before sending (forgotten attachment, empty subject or body). When the no-reply warning also
+     * applies it is listed in this same dialog, so the user never sees two dialogs in a row.
+     *
+     * @return {@code true} if the dialog is shown and sending has to wait for the user's answer.
+     */
+    private boolean showSendReviewIfNeeded() {
+        if (sendReviewAccepted ||
+            !featureFlagProvider.provide(GeneratedFeatureFlagKey.SEND_REVIEW).isEnabled()) {
+            return false;
+        }
+
+        List<SendReviewChecker.Issue> issues = SendReviewChecker.review(
+            subjectView.getText().toString(),
+            messageContentView.getText().toString(),
+            !attachmentPresenter.getAttachments().isEmpty()
+        );
+        if (issues.isEmpty()) {
+            // Nothing to review: the regular no-reply warning, if any, keeps its own dialog.
+            return false;
+        }
+
+        StringBuilder message = new StringBuilder();
+        for (SendReviewChecker.Issue issue : issues) {
+            int resId;
+            switch (issue) {
+                case FORGOTTEN_ATTACHMENT:
+                    resId = net.thunderbird.feature.mail.message.composer.R.string.composer_review_attachment;
+                    break;
+                case EMPTY_SUBJECT:
+                    resId = net.thunderbird.feature.mail.message.composer.R.string.composer_review_subject;
+                    break;
+                default:
+                    resId = net.thunderbird.feature.mail.message.composer.R.string.composer_review_body;
+                    break;
+            }
+            message.append("\u2022 ").append(getString(resId)).append('\n');
+        }
+
+        boolean noReplyApplies = !noReplyWarningAccepted &&
+            featureFlagProvider.provide(GeneratedFeatureFlagKey.NOREPLY_WARNING).isEnabled();
+        String noReplyAddress = noReplyApplies ? NoReplyAddress.findNoReply(collectRecipientAddresses()) : null;
+        if (noReplyAddress != null) {
+            message.append("\u2022 ").append(getString(
+                net.thunderbird.feature.mail.message.composer.R.string.composer_noreply_warning_text,
+                noReplyAddress
+            )).append('\n');
+        }
+
+        final boolean includesNoReply = noReplyAddress != null;
+        new MaterialAlertDialogBuilder(this)
+            .setTitle(net.thunderbird.feature.mail.message.composer.R.string.composer_review_title)
+            .setMessage(message.toString().trim())
+            .setPositiveButton(
+                net.thunderbird.feature.mail.message.composer.R.string.composer_review_send,
+                (dialog, which) -> {
+                    sendReviewAccepted = true;
+                    if (includesNoReply) {
+                        noReplyWarningAccepted = true;
+                    }
+                    checkToSendMessage();
+                }
+            )
+            .setNegativeButton(net.thunderbird.feature.mail.message.composer.R.string.composer_review_back, null)
+            .show();
+        return true;
     }
 
     /**
@@ -973,18 +1062,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             return false;
         }
 
-        List<String> addresses = new ArrayList<>();
-        for (Address address : recipientPresenter.getToAddresses()) {
-            addresses.add(address.getAddress());
-        }
-        for (Address address : recipientPresenter.getCcAddresses()) {
-            addresses.add(address.getAddress());
-        }
-        for (Address address : recipientPresenter.getBccAddresses()) {
-            addresses.add(address.getAddress());
-        }
-
-        String noReplyAddress = NoReplyAddress.findNoReply(addresses);
+        String noReplyAddress = NoReplyAddress.findNoReply(collectRecipientAddresses());
         if (noReplyAddress == null) {
             return false;
         }
