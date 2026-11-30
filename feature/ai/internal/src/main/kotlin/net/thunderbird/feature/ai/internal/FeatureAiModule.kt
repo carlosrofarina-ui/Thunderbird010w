@@ -10,9 +10,9 @@ import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiTextGenerator
-import net.thunderbird.feature.ai.internal.bill.DefaultAiBillExtractor
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryViewModel
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarSettingsViewModel
+import net.thunderbird.feature.ai.internal.bill.DefaultAiBillExtractor
 import net.thunderbird.feature.ai.internal.calendar.AiCalendarViewModel
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient

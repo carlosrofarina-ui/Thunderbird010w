@@ -34,8 +34,12 @@ internal class AutoCalendarHistoryViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnAddClick -> run(event.entry) {
-                val result = actions.add(it.candidate.accountUuid, it.candidate.messageId, Instant.now(), ZoneId.systemDefault())
-                result.toMessage()
+                actions.add(
+                    it.candidate.accountUuid,
+                    it.candidate.messageId,
+                    Instant.now(),
+                    ZoneId.systemDefault(),
+                ).toMessage()
             }
 
             is Event.OnIgnoreClick -> run(event.entry) {
@@ -50,6 +54,7 @@ internal class AutoCalendarHistoryViewModel(
                     else -> null
                 }
             }
+
 
             Event.OnMessageShown -> updateState { it.copy(message = null) }
             Event.OnBackClick -> emitEffect(Effect.NavigateBack)

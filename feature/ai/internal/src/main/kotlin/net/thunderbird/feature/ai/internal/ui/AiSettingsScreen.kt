@@ -122,19 +122,24 @@ internal fun AiSettingsContent(
         AiSettingsActions(state = state, onEvent = onEvent)
         // Only shown when the flag ai_calendar_auto is on.
         if (onOpenAutoCalendar != null) {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
-                modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
-            ) {
-                TextTitleMedium(text = stringResource(R.string.ai_internal_autocal_entry_title))
-                TextBodyMedium(text = stringResource(R.string.ai_internal_autocal_entry_text))
-                ButtonOutlined(
-                    text = stringResource(R.string.ai_internal_autocal_entry_title),
-                    onClick = onOpenAutoCalendar,
-                    modifier = Modifier.testTag(AiSettingsTestTags.AUTO_CALENDAR),
-                )
-            }
+            AutoCalendarEntry(onClick = onOpenAutoCalendar)
         }
+    }
+}
+
+@Composable
+private fun AutoCalendarEntry(onClick: () -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+        modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
+    ) {
+        TextTitleMedium(text = stringResource(R.string.ai_internal_autocal_entry_title))
+        TextBodyMedium(text = stringResource(R.string.ai_internal_autocal_entry_text))
+        ButtonOutlined(
+            text = stringResource(R.string.ai_internal_autocal_entry_title),
+            onClick = onClick,
+            modifier = Modifier.testTag(AiSettingsTestTags.AUTO_CALENDAR),
+        )
     }
 }
 
