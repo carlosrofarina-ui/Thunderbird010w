@@ -4,11 +4,13 @@ import java.time.LocalDateTime
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import net.thunderbird.feature.ai.AiBillExtractor
 import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiTextGenerator
+import net.thunderbird.feature.ai.internal.bill.DefaultAiBillExtractor
 import net.thunderbird.feature.ai.internal.calendar.AiCalendarViewModel
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
@@ -97,6 +99,14 @@ val featureAiModule = module {
     single<AiMessageSummary> { DefaultAiMessageSummary() }
     single<AiMessageTextSummarizer> {
         DefaultAiMessageTextSummarizer(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+        )
+    }
+    single<AiBillExtractor> {
+        DefaultAiBillExtractor(
             availability = get(),
             settingsRepository = get(),
             consentRepository = get(),

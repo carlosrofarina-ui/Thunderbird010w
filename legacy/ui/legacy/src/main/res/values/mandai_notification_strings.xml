@@ -7,4 +7,11 @@
     <string name="notification_ai_not_configured">Set up the AI assistant in Settings to get summaries.</string>
     <string name="notification_ai_failed">Couldn\'t summarize right now. Try again.</string>
     <string name="notification_ai_no_text">This email isn\'t fully downloaded yet. Open it to summarize.</string>
+    <string name="auto_calendar_channel_name">Automatic calendar</string>
+    <string name="auto_calendar_channel_description">Bills and invoices found in your emails</string>
+    <string name="auto_calendar_notification_suggestion_title">Add due date to calendar?</string>
+    <string name="auto_calendar_notification_added_title">Due date added to calendar</string>
+    <string name="auto_calendar_action_add">Add</string>
+    <string name="auto_calendar_action_ignore">Ignore</string>
+    <string name="auto_calendar_action_undo">Undo</string>
 </resources>
