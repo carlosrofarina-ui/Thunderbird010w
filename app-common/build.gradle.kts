@@ -47,6 +47,8 @@ dependencies {
     implementation(projects.feature.account.setup)
     implementation(projects.feature.ai.api)
     implementation(projects.feature.ai.internal)
+    implementation(projects.feature.diagnostics.api)
+    implementation(projects.feature.diagnostics.internal)
     implementation(projects.feature.funding.api)
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.message.autocalendar.api)
