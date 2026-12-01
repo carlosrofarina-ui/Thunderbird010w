@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_internal_title">Assinaturas</string>
+    <string name="subscription_internal_intro">Remetentes que oferecem uma forma de sair da lista, com base nos e-mails recebidos nos últimos 30 dias.</string>
+    <string name="subscription_internal_load_failed">Não foi possível ler as assinaturas. Tente de novo mais tarde.</string>
+    <string name="subscription_internal_loading">Lendo assinaturas…</string>
+    <string name="subscription_internal_empty">Nenhuma lista encontrada na Caixa de entrada nos últimos 30 dias.</string>
+    <string name="subscription_internal_select_all">Selecionar todos</string>
+    <string name="subscription_internal_clear_selection">Limpar seleção</string>
+    <string name="subscription_internal_move_to_trash">Mover os e-mails do remetente para a lixeira</string>
+    <string name="subscription_internal_cancel_selected">Cancelar selecionadas</string>
+    <string name="subscription_internal_working">Cancelando…</string>
+    <string name="subscription_internal_message_count">%1$d e-mails nos últimos 30 dias</string>
+    <string name="subscription_internal_history_title">Já canceladas</string>
+    <string name="subscription_internal_history_entry">%1$s em %2$s</string>
+    <string name="subscription_internal_history_clear">Limpar histórico</string>
+    <string name="subscription_internal_confirm_title">Cancelar assinatura?</string>
+    <string name="subscription_internal_confirm_text">Cancelar %1$d assinatura(s) selecionada(s)?</string>
+    <string name="subscription_internal_confirm_move_to_trash">Os e-mails do remetente também serão movidos para a lixeira.</string>
+    <string name="subscription_internal_confirm">Cancelar assinatura</string>
+    <string name="subscription_internal_dismiss">Voltar</string>
+    <string name="subscription_internal_method_one_click">Um toque</string>
+    <string name="subscription_internal_method_mail">E-mail</string>
+    <string name="subscription_internal_method_link">Site</string>
+    <string name="subscription_internal_done">%1$d assinatura(s) cancelada(s).</string>
+    <string name="subscription_internal_partial">%1$d cancelada(s), %2$d com falha.</string>
+    <string name="subscription_internal_failed">Não foi possível cancelar. Tente de novo mais tarde.</string>
+</resources>
