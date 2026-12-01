@@ -27,5 +27,6 @@ internal class DefaultAiFeatureAvailability(
             AiFeature.AutoCalendar -> GeneratedFeatureFlagKey.AI_CALENDAR_AUTO
             AiFeature.Translate -> GeneratedFeatureFlagKey.AI_TRANSLATE
             AiFeature.Messaging -> GeneratedFeatureFlagKey.AI_MESSAGING
+            AiFeature.QuickReply -> GeneratedFeatureFlagKey.AI_QUICK_REPLY
         }
 }

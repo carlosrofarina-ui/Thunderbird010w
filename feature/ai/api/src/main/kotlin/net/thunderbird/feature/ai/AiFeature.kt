@@ -38,4 +38,9 @@ enum class AiFeature {
      * Forward alerts to Telegram and share messages and summaries to WhatsApp.
      */
     Messaging,
+
+    /**
+     * Suggest up to three short replies at the end of a message, with one tap to answer.
+     */
+    QuickReply,
 }
