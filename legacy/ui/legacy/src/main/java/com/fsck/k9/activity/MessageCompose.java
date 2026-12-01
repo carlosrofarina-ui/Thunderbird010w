@@ -6,6 +6,7 @@ import com.fsck.k9.ui.followup.FollowUpScheduler;
 import com.fsck.k9.ui.replytemplate.ReplyTemplateDialogs;
 import com.fsck.k9.ui.sendlater.SendLaterScheduler;
 import com.fsck.k9.ui.snooze.ScheduleTimeDialog;
+import com.fsck.k9.ui.voice.VoiceDictationHelper;
 import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplateStore;
 import net.thunderbird.feature.mail.message.signature.Signature;
 import net.thunderbird.feature.mail.message.signature.SignatureChipState;
@@ -278,6 +279,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private final CameraCaptureHandler cameraCaptureHandler = DI.get(CameraCaptureHandler.class);
     private final FeatureFlagProvider featureFlagProvider = DI.get(FeatureFlagProvider.class);
     private final AiFeatureAvailability aiFeatureAvailability = DI.get(AiFeatureAvailability.class);
+    private VoiceDictationHelper voiceDictationHelper;
     private final SendLaterScheduler sendLaterScheduler = DI.get(SendLaterScheduler.class);
     private final ReplyTemplateStore replyTemplateStore = DI.get(ReplyTemplateStore.class);
     private final SignatureComposer signatureComposer = DI.get(SignatureComposer.class);
@@ -687,6 +689,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         }
         setupSentFolderNotFoundDialogResults();
         setupAiComposeResults();
+        setupVoiceDictation();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
@@ -706,6 +709,17 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             this,
             (requestKey, result) -> insertAiComposeText(result.getString(AiComposeFragment.RESULT_TEXT))
         );
+    }
+
+    private void setupVoiceDictation() {
+        voiceDictationHelper = new VoiceDictationHelper(this, this::insertDictatedText);
+    }
+
+    private void insertDictatedText(@Nullable String text) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        insertTextAtCursor(text);
     }
 
     /**
@@ -1849,6 +1863,8 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             onReadReceipt();
         } else if (id == R.id.ai_compose) {
             showAiCompose();
+        } else if (id == R.id.voice_dictation) {
+            voiceDictationHelper.start();
         } else if (id == R.id.reply_templates) {
             ReplyTemplateDialogs.showPicker(this, replyTemplateStore, text -> {
                 insertReplyTemplate(text);
@@ -1862,6 +1878,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
     /** Inserts a reply template at the cursor, replacing any selected text. */
     private void insertReplyTemplate(String text) {
+        insertTextAtCursor(text);
+    }
+
+    /** Inserts text at the cursor, replacing any selected text. */
+    private void insertTextAtCursor(String text) {
         int start = Math.max(0, Math.min(messageContentView.getSelectionStart(), messageContentView.getSelectionEnd()));
         int end = Math.max(0, Math.max(messageContentView.getSelectionStart(), messageContentView.getSelectionEnd()));
         messageContentView.getText().replace(start, end, CrLfConverter.toLf(text));
@@ -1916,6 +1937,11 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         MenuItem aiComposeItem = menu.findItem(R.id.ai_compose);
         if (aiComposeItem != null) {
             aiComposeItem.setVisible(aiFeatureAvailability.isAvailable(AiFeature.Compose));
+        }
+
+        MenuItem voiceDictationItem = menu.findItem(R.id.voice_dictation);
+        if (voiceDictationItem != null) {
+            voiceDictationItem.setVisible(aiFeatureAvailability.isAvailable(AiFeature.Voice));
         }
 
         return true;

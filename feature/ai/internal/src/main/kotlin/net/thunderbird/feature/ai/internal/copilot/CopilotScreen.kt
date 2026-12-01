@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -72,6 +73,10 @@ import net.thunderbird.feature.ai.internal.ui.AiOnCardVariant
 import net.thunderbird.feature.ai.internal.ui.AiSparkleIcon
 import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
 import net.thunderbird.feature.ai.internal.ui.aiSurface
+import net.thunderbird.feature.ai.internal.voice.VoiceCommand
+import net.thunderbird.feature.ai.internal.voice.VoiceInputButton
+import net.thunderbird.feature.ai.internal.voice.VoiceSpeaker
+import net.thunderbird.feature.ai.internal.voice.VoiceTestTags
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -85,6 +90,7 @@ internal fun CopilotScreen(
     askViewModel: CopilotAskContract.ViewModel = koinViewModel<CopilotAskViewModel>(),
     mailbox: CopilotMailbox = koinInject(),
     availability: AiFeatureAvailability = koinInject(),
+    voiceSpeaker: VoiceSpeaker = koinInject(),
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -105,10 +111,17 @@ internal fun CopilotScreen(
         }
     }
     dispatchEvent = dispatch
-    val (askState, askDispatch) = askViewModel.observe { }
+    val (askState, askDispatch) = askViewModel.observe { effect ->
+        when (effect) {
+            is CopilotAskContract.Effect.Speak -> voiceSpeaker.speak(effect.text)
+            is CopilotAskContract.Effect.OpenComposer -> mailbox.compose(context, effect.text)
+        }
+    }
     val openShortcut = state.value.openShortcut
 
     BackHandler(enabled = openShortcut != null) { dispatch(CopilotContract.Event.OnBack) }
+
+    DisposableEffect(Unit) { onDispose { voiceSpeaker.stop() } }
 
     Scaffold(
         topBar = {
@@ -121,6 +134,7 @@ internal fun CopilotScreen(
             if (openShortcut == null) {
                 CopilotAskBar(
                     state = askState.value,
+                    showMicrophone = availability.isAvailable(AiFeature.Voice),
                     onEvent = { askDispatch(it) },
                 )
             }
@@ -139,9 +153,51 @@ internal fun CopilotScreen(
         )
     }
 
-    if (askState.value.isConsentDialogVisible) {
-        CopilotAskConsentDialog(onEvent = { askDispatch(it) })
+    CopilotAskDialogs(state = askState.value, onEvent = { askDispatch(it) })
+}
+
+@Composable
+private fun CopilotAskDialogs(
+    state: CopilotAskContract.State,
+    onEvent: (CopilotAskContract.Event) -> Unit,
+) {
+    if (state.isConsentDialogVisible) {
+        CopilotAskConsentDialog(onEvent = onEvent)
     }
+    state.pendingCommand?.let { command ->
+        VoiceCommandDialog(
+            command = command,
+            onConfirm = { onEvent(CopilotAskContract.Event.OnCommandConfirm) },
+            onCancel = { onEvent(CopilotAskContract.Event.OnCommandCancel) },
+        )
+    }
+}
+
+@Composable
+internal fun VoiceCommandDialog(
+    command: VoiceCommand,
+    onConfirm: () -> Unit,
+    onCancel: () -> Unit,
+) {
+    AlertDialog(
+        title = stringResource(R.string.ai_internal_voice_confirm_title),
+        text = voiceCommandDescription(command),
+        confirmText = stringResource(R.string.ai_internal_voice_confirm_run),
+        onConfirmClick = onConfirm,
+        onDismissRequest = onCancel,
+        dismissText = stringResource(R.string.ai_internal_voice_confirm_cancel),
+        onDismissClick = onCancel,
+        modifier = Modifier.testTag(VoiceTestTags.CONFIRM_DIALOG),
+    )
+}
+
+@Composable
+private fun voiceCommandDescription(command: VoiceCommand): String = when (command) {
+    is VoiceCommand.Reply -> stringResource(R.string.ai_internal_voice_confirm_reply, command.text)
+    is VoiceCommand.CreateTask -> stringResource(R.string.ai_internal_voice_confirm_task, command.description)
+    VoiceCommand.ReadImportant -> stringResource(R.string.ai_internal_voice_confirm_read)
+    VoiceCommand.TodayAgenda -> stringResource(R.string.ai_internal_voice_confirm_today)
+    is VoiceCommand.Question -> command.text
 }
 
 @Composable
@@ -330,6 +386,7 @@ private fun CopilotShortcutChip(
 @Composable
 private fun CopilotAskBar(
     state: CopilotAskContract.State,
+    showMicrophone: Boolean,
     onEvent: (CopilotAskContract.Event) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -362,6 +419,12 @@ private fun CopilotAskBar(
                     .weight(1f)
                     .testTag(CopilotTestTags.ASK),
             )
+            if (showMicrophone) {
+                VoiceInputButton(
+                    enabled = !state.isExecutingCommand,
+                    onText = { onEvent(CopilotAskContract.Event.OnTranscript(it)) },
+                )
+            }
             ButtonIcon(
                 onClick = { onEvent(CopilotAskContract.Event.OnAskClick) },
                 imageVector = Icons.Outlined.Send,

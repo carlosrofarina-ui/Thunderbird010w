@@ -20,9 +20,14 @@ internal class TaskListViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnDoneClick -> changeStatus(event.id, EmailTaskStatus.Done)
+
             is Event.OnReopenClick -> changeStatus(event.id, EmailTaskStatus.Open)
+
             is Event.OnDeleteClick -> delete(event.id)
-            is Event.OnOpenEmailClick -> emitEffect(Effect.OpenEmail(event.messageId))
+
+            is Event.OnOpenEmailClick -> if (event.messageId.isNotBlank()) {
+                emitEffect(Effect.OpenEmail(event.messageId))
+            }
         }
     }
 

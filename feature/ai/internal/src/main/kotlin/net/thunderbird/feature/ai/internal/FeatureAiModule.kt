@@ -105,6 +105,11 @@ import net.thunderbird.feature.ai.internal.usage.AndroidAiUsageNotifier
 import net.thunderbird.feature.ai.internal.usage.DefaultAiUsageConfigStore
 import net.thunderbird.feature.ai.internal.usage.DefaultAiUsageRecorder
 import net.thunderbird.feature.ai.internal.usage.DefaultAiUsageRepository
+import net.thunderbird.feature.ai.internal.voice.AndroidVoiceSpeaker
+import net.thunderbird.feature.ai.internal.voice.ResourceVoiceTextProvider
+import net.thunderbird.feature.ai.internal.voice.VoiceCommandExecutor
+import net.thunderbird.feature.ai.internal.voice.VoiceSpeaker
+import net.thunderbird.feature.ai.internal.voice.VoiceTextProvider
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
@@ -217,6 +222,19 @@ val featureAiModule = module {
         AutoCalendarHistoryViewModel(entryStore = get(), actions = get(), notifier = get())
     }
     single<CopilotNavigation> { DefaultCopilotNavigation() }
+    single<VoiceSpeaker> { AndroidVoiceSpeaker(context = get()) }
+    single<VoiceTextProvider> { ResourceVoiceTextProvider(context = get()) }
+    single {
+        VoiceCommandExecutor(
+            mailbox = get(),
+            entryStore = get(),
+            followUpStore = get(),
+            taskStore = get(),
+            clock = get(),
+            voiceTextProvider = get(),
+            textGenerator = get(),
+        )
+    }
     viewModel { CopilotViewModel(mailbox = get()) }
     viewModel {
         CopilotDigestViewModel(
@@ -234,6 +252,7 @@ val featureAiModule = module {
             consentRepository = get(),
             textGenerator = get(),
             mailbox = get(),
+            voiceCommandExecutor = get(),
         )
     }
     viewModel {

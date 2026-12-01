@@ -129,6 +129,10 @@ class LegacyCopilotMailbox(
         MessageActions.actionReply(context, reference, false, null)
     }
 
+    override fun compose(context: Context, text: String) {
+        MessageActions.actionCompose(context = context, initialText = text)
+    }
+
     private fun loadCandidates(): List<CopilotCandidate> {
         val since = System.currentTimeMillis() - LOOK_BACK_MILLIS
         return accountManager.findAll().flatMap { account -> loadCandidates(account, since) }

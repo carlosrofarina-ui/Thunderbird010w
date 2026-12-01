@@ -37,6 +37,7 @@ dependencies {
     testImplementation(projects.core.configstore.testing)
     testImplementation(projects.core.ui.compose.testing)
     testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.robolectric)
 }
 
 codeCoverage {

@@ -224,6 +224,8 @@ private class FakeBriefingMailbox(
     override fun openMessage(context: Context, key: String) = Unit
 
     override fun reply(context: Context, key: String) = Unit
+
+    override fun compose(context: Context, text: String) = Unit
 }
 
 private class FakeBriefingFollowUpStore(

@@ -68,4 +68,7 @@ interface CopilotMailbox {
     fun openMessage(context: Context, key: String)
 
     fun reply(context: Context, key: String)
+
+    /** Opens a new message with [text] already in the body. Nothing is sent. */
+    fun compose(context: Context, text: String)
 }

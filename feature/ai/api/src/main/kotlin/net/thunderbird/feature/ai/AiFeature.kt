@@ -74,4 +74,9 @@ enum class AiFeature {
      * Summarize a PDF, text, CSV or XLSX attachment and read bills and invoices from it.
      */
     Attachment,
+
+    /**
+     * Dictate into the AssistAI and the composer, and run the spoken action commands.
+     */
+    Voice,
 }

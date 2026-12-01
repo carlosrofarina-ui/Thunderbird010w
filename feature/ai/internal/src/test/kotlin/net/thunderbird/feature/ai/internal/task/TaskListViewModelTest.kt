@@ -96,6 +96,17 @@ class TaskListViewModelTest {
     }
 
     @Test
+    fun `should ignore opening an email when the task has none`() = runTest {
+        val testSubject = createTestSubject()
+
+        testSubject.effect.test {
+            testSubject.event(Event.OnOpenEmailClick(""))
+
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun `should hide the loading state when there are no tasks`() = runTest {
         val testSubject = createTestSubject()
 

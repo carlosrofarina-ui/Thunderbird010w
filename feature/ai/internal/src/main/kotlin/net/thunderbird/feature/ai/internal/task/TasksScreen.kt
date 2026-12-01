@@ -88,11 +88,13 @@ private fun TaskCard(
                         modifier = Modifier.testTag(TaskListTestTags.REOPEN),
                     )
                 }
-                ButtonOutlined(
-                    text = stringResource(R.string.ai_internal_tasks_open_email),
-                    onClick = { onEvent(TaskListContract.Event.OnOpenEmailClick(task.messageId)) },
-                    modifier = Modifier.testTag(TaskListTestTags.OPEN_EMAIL),
-                )
+                if (task.messageId.isNotBlank()) {
+                    ButtonOutlined(
+                        text = stringResource(R.string.ai_internal_tasks_open_email),
+                        onClick = { onEvent(TaskListContract.Event.OnOpenEmailClick(task.messageId)) },
+                        modifier = Modifier.testTag(TaskListTestTags.OPEN_EMAIL),
+                    )
+                }
                 ButtonOutlined(
                     text = stringResource(R.string.ai_internal_tasks_delete),
                     onClick = { onEvent(TaskListContract.Event.OnDeleteClick(task.id)) },

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_dictation_action">Ditar</string>
+    <string name="voice_dictation_permission_title">Usar o microfone</string>
+    <string name="voice_dictation_permission_text">O MandAI transcreve o que você fala no próprio aparelho. O áudio não sai do aparelho e não é enviado ao provedor de IA; só o texto transcrito é usado.</string>
+    <string name="voice_dictation_permission_allow">Permitir</string>
+    <string name="voice_dictation_permission_later">Agora não</string>
+    <string name="voice_dictation_permission_denied">A permissão do microfone é necessária para ditar. Você pode permitir depois nas configurações do Android.</string>
+    <string name="voice_dictation_unavailable">O reconhecimento de voz não está disponível neste aparelho.</string>
+    <string name="voice_dictation_empty">Não entendi. Tente de novo.</string>
+</resources>

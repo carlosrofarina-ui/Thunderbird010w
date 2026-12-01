@@ -18,6 +18,10 @@ import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
 import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
+import net.thunderbird.feature.ai.internal.voice.VoiceCommand
+import net.thunderbird.feature.ai.internal.voice.VoiceCommandExecutor
+import net.thunderbird.feature.ai.internal.voice.VoiceCommandParser
+import net.thunderbird.feature.ai.internal.voice.VoiceCommandResult
 
 internal interface CopilotAskContract {
     abstract class ViewModel(initialState: State) : BaseViewModel<State, Event, Effect>(initialState = initialState)
@@ -30,6 +34,8 @@ internal interface CopilotAskContract {
         val references: List<CopilotMessage> = emptyList(),
         val error: AiError? = null,
         val isConsentDialogVisible: Boolean = false,
+        val pendingCommand: VoiceCommand? = null,
+        val isExecutingCommand: Boolean = false,
     )
 
     sealed interface Event {
@@ -37,14 +43,24 @@ internal interface CopilotAskContract {
         data object OnAskClick : Event
         data object OnConsentAccept : Event
         data object OnConsentDecline : Event
+        data class OnTranscript(val text: String) : Event
+        data object OnCommandConfirm : Event
+        data object OnCommandCancel : Event
     }
 
-    sealed interface Effect
+    sealed interface Effect {
+        data class Speak(val text: String) : Effect
+        data class OpenComposer(val text: String) : Effect
+    }
 }
 
 /**
  * Answers questions about the mailbox with the AI provider, using the senders, subjects, dates and previews of the
  * most recent messages of the accounts the user consented for.
+ *
+ * The spoken commands that do not need the AI (reading important mail, the agenda of the day and creating a task) run
+ * on local data only. The dictated reply uses the AI provider with [AiPurpose.Voice] and falls back to the dictated
+ * text when it is not configured or fails. Nothing is ever sent from here.
  */
 internal class CopilotAskViewModel(
     private val availability: AiFeatureAvailability,
@@ -52,13 +68,22 @@ internal class CopilotAskViewModel(
     private val consentRepository: AiConsentRepository,
     private val textGenerator: AiTextGenerator,
     private val mailbox: CopilotMailbox,
+    private val voiceCommandExecutor: VoiceCommandExecutor,
 ) : CopilotAskContract.ViewModel(initialState = CopilotAskContract.State()) {
 
     private var askJob: Job? = null
+    private var commandJob: Job? = null
     private var pendingMessages: List<CopilotMessage> = emptyList()
 
     private val failureHandler = CoroutineExceptionHandler { _, _ ->
-        updateState { it.copy(isAnswering = false, error = AiError.Unknown, isConsentDialogVisible = false) }
+        updateState {
+            it.copy(
+                isAnswering = false,
+                isExecutingCommand = false,
+                error = AiError.Unknown,
+                isConsentDialogVisible = false,
+            )
+        }
     }
 
     init {
@@ -81,6 +106,12 @@ internal class CopilotAskViewModel(
                 pendingMessages = emptyList()
                 updateState { it.copy(isConsentDialogVisible = false, isAnswering = false) }
             }
+
+            is CopilotAskContract.Event.OnTranscript -> onTranscript(event.text)
+
+            CopilotAskContract.Event.OnCommandConfirm -> confirmCommand()
+
+            CopilotAskContract.Event.OnCommandCancel -> updateState { it.copy(pendingCommand = null) }
         }
     }
 
@@ -130,6 +161,37 @@ internal class CopilotAskViewModel(
 
                 is AiTextResult.Failed -> updateState { it.copy(isAnswering = false, error = result.error) }
             }
+        }
+    }
+
+    private fun onTranscript(text: String) {
+        when (val command = VoiceCommandParser.parse(text)) {
+            is VoiceCommand.Question -> updateState { it.copy(question = command.text, pendingCommand = null) }
+            else -> updateState { it.copy(pendingCommand = command) }
+        }
+    }
+
+    private fun confirmCommand() {
+        val command = state.value.pendingCommand ?: return
+        updateState { it.copy(pendingCommand = null, isExecutingCommand = true) }
+
+        commandJob?.cancel()
+        commandJob = viewModelScope.launch(failureHandler) {
+            val result = voiceCommandExecutor.execute(command, isAiAvailable = state.value.isAvailable)
+            when (result) {
+                is VoiceCommandResult.Speak -> {
+                    updateState { it.copy(answer = result.text) }
+                    emitEffect(CopilotAskContract.Effect.Speak(result.text))
+                }
+
+                is VoiceCommandResult.OpenComposer -> {
+                    updateState { it.copy(answer = result.message) }
+                    emitEffect(CopilotAskContract.Effect.OpenComposer(result.text))
+                }
+
+                null -> Unit
+            }
+            updateState { it.copy(isExecutingCommand = false) }
         }
     }
 
