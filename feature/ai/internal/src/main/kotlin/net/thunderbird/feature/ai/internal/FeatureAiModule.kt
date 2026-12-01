@@ -52,6 +52,8 @@ import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
 import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
 import net.thunderbird.feature.ai.internal.quickreply.QuickReplyCache
+import net.thunderbird.feature.ai.internal.search.AiSearchViewModel
+import net.thunderbird.feature.ai.internal.search.DefaultAiSearchAssistant
 import net.thunderbird.feature.ai.internal.settings.AiSettingsConfigStore
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
 import net.thunderbird.feature.ai.internal.settings.AndroidKeystoreSecretCipher
@@ -97,6 +99,7 @@ import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
 import net.thunderbird.feature.ai.navigation.MandaiBackupNavigation
+import net.thunderbird.feature.ai.search.AiSearchAssistant
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
 import okhttp3.OkHttpClient
 import org.koin.core.module.dsl.viewModel
@@ -353,6 +356,15 @@ val featureAiModule = module {
     }
 
     single<AiComposeAssistant> { DefaultAiComposeAssistant() }
+    single<AiSearchAssistant> { DefaultAiSearchAssistant() }
+    viewModel {
+        AiSearchViewModel(
+            availability = get(),
+            settingsRepository = get(),
+            usageRepository = get(),
+            textGenerator = get(),
+        )
+    }
     single<LocalDateTimeProvider> { LocalDateTimeProvider { LocalDateTime.now() } }
     viewModel {
         AiComposeViewModel(

@@ -111,6 +111,7 @@ import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.MessageListF
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.MessageListFragmentListener.Companion.MAX_PROGRESS
 import com.fsck.k9.ui.messagelist.debug.AuthDebugActions
 import com.fsck.k9.ui.messagelist.item.toMessageItemUi
+import com.fsck.k9.ui.search.AiSearchFragment
 import com.fsck.k9.ui.messageview.LastSelectedFolderStore
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.color.MaterialColors
@@ -1027,6 +1028,8 @@ class MessageListFragment :
     private fun prepareSearchMenu(menu: Menu) {
         val searchItem = menu.findItem(R.id.search)
         searchItem.isVisible = !isManualSearch
+        menu.findItem(R.id.ai_search)?.isVisible = !isManualSearch &&
+            featureFlagProvider.provide(GeneratedFeatureFlagKey.AI_SEARCH).isEnabled()
 
         if (!searchItem.isVisible) return
 
@@ -1122,6 +1125,7 @@ class MessageListFragment :
 
     private fun selectMenuItem(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.ai_search -> onAiSearch()
             R.id.search_remote -> onRemoteSearch()
             R.id.compose -> onCompose()
             R.id.select_all -> selectAll()
@@ -1148,6 +1152,14 @@ class MessageListFragment :
         }
 
         return true
+    }
+
+    private fun onAiSearch() {
+        AiSearchFragment.show(
+            fragmentManager = parentFragmentManager,
+            containerId = R.id.message_list_container,
+            initialQuestion = searchView?.query?.toString().orEmpty(),
+        )
     }
 
     private fun onSearchEverywhere() {

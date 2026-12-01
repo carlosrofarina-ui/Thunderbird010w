@@ -31,5 +31,6 @@ internal class DefaultAiFeatureAvailability(
             AiFeature.Tasks -> GeneratedFeatureFlagKey.AI_TASKS
             AiFeature.Briefing -> GeneratedFeatureFlagKey.AI_DAILY_BRIEFING
             AiFeature.Usage -> GeneratedFeatureFlagKey.AI_USAGE
+            AiFeature.Search -> GeneratedFeatureFlagKey.AI_SEARCH
         }
 }

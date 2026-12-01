@@ -17,5 +17,6 @@ class AiPurposeTest {
     fun `summary and translation are manual`() {
         assertThat(AiPurpose.Summary.isAutomatic).isFalse()
         assertThat(AiPurpose.Translate.isAutomatic).isFalse()
+        assertThat(AiPurpose.Search.isAutomatic).isFalse()
     }
 }

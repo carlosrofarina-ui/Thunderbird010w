@@ -21,6 +21,14 @@
         />
 
     <item
+        android:id="@+id/ai_search"
+        android:icon="@drawable/ic_ai_sparkle"
+        android:title="@string/mandai_ai_search_action"
+        android:visible="false"
+        app:showAsAction="always"
+        />
+
+    <item
         android:id="@+id/search_remote"
         android:icon="@drawable/ic_search_remote"
         android:title="@string/action_remote_search"

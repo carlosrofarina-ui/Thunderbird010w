@@ -441,6 +441,27 @@ item "Assinaturas" em Configurações.
 - Limitações: a varredura lê só a Caixa de entrada e guarda até 1000 mensagens por conta; o `mailto:` é enviado em
   segundo plano e não fica nos Enviados; remetentes que só oferecem página precisam do toque no navegador.
 
+### Busca em linguagem natural (PR-82)
+
+Flag `ai_search` (ligada só no debug). O ícone ✨ ao lado do campo de busca da lista abre uma folha onde o usuário
+descreve o que procura. A IA recebe só a pergunta e a data de hoje, e devolve um JSON com remetente, destinatário,
+palavras, período absoluto, anexo/tipo, não lido, com estrela, pasta e conta. O JSON é validado em
+`AiSearchFilterParser` (aceita bloco de código e datas relativas) antes de virar filtros; a folha mostra os chips,
+que podem ser removidos, limpos ou editados por um diálogo. Sem chave ou com o teto do PR-80 atingido, a folha já
+abre em modo de busca comum com aviso.
+
+- `feature/ai/api/search`: `AiSearchFilters`, `AiSearchConditions`, `AiSearchAssistant` e `AiSearchRequest`;
+  `AiPurpose.Search` é a função registrada no relatório de uso do PR-80.
+- `feature/ai/internal/search`: prompt, leitor de datas, parser, ViewModel MVI, chips e a folha Compose.
+- `feature/search/impl-legacy`: dois atributos de intervalo (`GREATER_THAN_OR_EQUAL`, `LESS_THAN_OR_EQUAL`) e o campo
+  `ATTACHMENT_NAME` (nome de anexo), usados pelos filtros de período e tipo de arquivo.
+- Legado: `AiSearchFragment` e `AiSearchLocalSearchFactory` montam um `LocalMessageSearch` e chamam
+  `MessageHomeActivity.actionDisplaySearch`; o item `ai_search` entrou nos dois menus da lista de mensagens.
+- Limitações: a busca remota (servidor) não recebe os filtros, só a local; pasta é limitada às pastas especiais
+  (Caixa de entrada, Enviados, Rascunhos, Lixeira, Arquivo, Spam, Caixa de saída); o tipo de anexo casa pelo nome do
+  arquivo, não pelo conteúdo. Os testes novos rodam em `:feature:ai:api`, `:feature:ai:internal` e
+  `:feature:search:impl-legacy`.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em
