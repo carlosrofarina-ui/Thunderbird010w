@@ -1,6 +1,7 @@
 package net.thunderbird.feature.ai.internal.telegram
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.isEqualTo
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.feature.ai.telegram.TelegramFailure
