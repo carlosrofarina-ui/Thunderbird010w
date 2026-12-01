@@ -100,6 +100,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
             }
         initializeAiAssistant()
         initializeDiagnostics()
+        initializeMandaiBackup()
 
         val listener = Preference.OnPreferenceChangeListener { _, newValue ->
             if (!(newValue as Boolean)) {
@@ -221,6 +222,22 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun initializeMandaiBackup() {
+        val preference = findPreference<Preference>(PREFERENCE_MANDAI_BACKUP) ?: return
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.MANDAI_BACKUP).isEnabled()) {
+            preference.remove()
+            return
+        }
+
+        preference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            FeatureLauncherActivity.launch(
+                context = requireContext(),
+                target = FeatureLauncherTarget.MandaiBackup,
+            )
+            true
+        }
+    }
+
     private fun initializeDataCollection() {
         if (!telemetryManager.isTelemetryFeatureIncluded()) {
             findPreference<Preference>(PREFERENCE_DATA_COLLECTION)?.remove()
@@ -278,6 +295,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         private const val PREFERENCE_DATA_COLLECTION = "data_collection"
         private const val PREFERENCE_AI_ASSISTANT = "ai_assistant"
         private const val PREFERENCE_DIAGNOSTICS = "diagnostics"
+        private const val PREFERENCE_MANDAI_BACKUP = "mandai_backup"
         const val DEFAULT_SYNC_FILENAME = "thunderbird-sync-logs"
 
         fun create(rootKey: String? = null) = GeneralSettingsFragment().withArguments {

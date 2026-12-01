@@ -397,6 +397,21 @@ Categoria `AutoCalendarCategory.Meetings`. Ver o PR-70 em [`plano-agenda-automat
   nunca passe a chave da entrada para `MessageReference.parse`.
 - Os testes novos rodam em módulos que o `.github/fork-test-tasks.txt` já lista.
 
+### Backup e restauração das configurações (PR-78)
+
+Plano em [`docs/plans/78.md`](../plans/78.md). Flag `mandai_backup` (desligada por padrão, ligada no debug), item
+"Backup do MandAI" em Configurações e tela Compose com duas seções: exportar e importar.
+
+- Arquivo JSON próprio (`mandai-backup-AAAAMMDD-HHMM.json`), com `format`/`version`; não usa o XML herdado do K-9.
+  Ele cobre as configurações de IA, agenda automática (modos, regras e até 500 entradas de histórico), tarefas
+  extraídas (até 500), modelos de resposta, follow-ups e briefing do dia.
+- Sem senha, a chave de API e os tokens do Telegram ficam fora do arquivo. Com a opção marcada, a senha (mínimo 8
+  caracteres) é obrigatória e o payload inteiro é cifrado com PBKDF2WithHmacSHA256 (210 mil iterações) + AES-256-GCM.
+- A importação decodifica e valida datas/enums antes de escrever; mostra as seções e as contagens e só restaura depois
+  de "Substituir configurações". Um import sem segredos preserva a chave/tokens já instalados.
+- Código em `feature/ai/internal/backup`; a tela abre por `FeatureLauncherTarget.MandaiBackup`. O WhatsApp não tem
+  configuração persistida e o consentimento por conta (`ai_consent`) fica de fora.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

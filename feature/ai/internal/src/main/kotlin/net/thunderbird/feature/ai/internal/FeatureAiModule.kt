@@ -16,6 +16,14 @@ import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryViewModel
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarSettingsViewModel
+import net.thunderbird.feature.ai.internal.backup.AndroidBackupFileGateway
+import net.thunderbird.feature.ai.internal.backup.BackupCipher
+import net.thunderbird.feature.ai.internal.backup.BackupFileGateway
+import net.thunderbird.feature.ai.internal.backup.BackupViewModel
+import net.thunderbird.feature.ai.internal.backup.DefaultMandaiBackupRepository
+import net.thunderbird.feature.ai.internal.backup.MandaiBackupRepository
+import net.thunderbird.feature.ai.internal.backup.MandaiBackupSerializer
+import net.thunderbird.feature.ai.internal.backup.Pbkdf2AesGcmBackupCipher
 import net.thunderbird.feature.ai.internal.bill.DefaultAiBillExtractor
 import net.thunderbird.feature.ai.internal.briefing.BriefingClock
 import net.thunderbird.feature.ai.internal.briefing.BriefingViewModel
@@ -37,6 +45,7 @@ import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigatio
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultDailyBriefingNavigation
+import net.thunderbird.feature.ai.internal.navigation.DefaultMandaiBackupNavigation
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
 import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
@@ -75,6 +84,7 @@ import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
+import net.thunderbird.feature.ai.navigation.MandaiBackupNavigation
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
 import okhttp3.OkHttpClient
 import org.koin.core.module.dsl.viewModel
@@ -98,6 +108,25 @@ val featureAiModule = module {
         DefaultDailyBriefingSettingsRepository(configStore = get())
     }
 
+    single<BackupCipher> { Pbkdf2AesGcmBackupCipher() }
+    single { MandaiBackupSerializer() }
+    single<BackupFileGateway> { AndroidBackupFileGateway(context = get()) }
+    single<MandaiBackupRepository> {
+        DefaultMandaiBackupRepository(
+            aiSettingsRepository = get(),
+            autoCalendarSettingsRepository = get(),
+            autoCalendarEntryStore = get(),
+            taskSettingsRepository = get(),
+            emailTaskStore = get(),
+            replyTemplateStore = get(),
+            followUpReminderStore = get(),
+            briefingSettingsRepository = get(),
+            cipher = get(),
+            serializer = get(),
+        )
+    }
+    viewModel { BackupViewModel(repository = get(), fileGateway = get()) }
+
     single<AiChatClient> {
         OpenAiCompatibleChatClient(
             okHttpClient = OkHttpClient.Builder()
@@ -113,6 +142,7 @@ val featureAiModule = module {
     single<AiSettingsNavigation> { DefaultAiSettingsNavigation() }
     single<AutoCalendarNavigation> { DefaultAutoCalendarNavigation() }
     single<DailyBriefingNavigation> { DefaultDailyBriefingNavigation() }
+    single<MandaiBackupNavigation> { DefaultMandaiBackupNavigation() }
     single<BriefingClock> { DefaultBriefingClock() }
     viewModel {
         BriefingViewModel(

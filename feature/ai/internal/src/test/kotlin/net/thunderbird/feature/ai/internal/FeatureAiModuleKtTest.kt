@@ -15,6 +15,7 @@ import net.thunderbird.feature.mail.message.autocalendar.CalendarWriter
 import net.thunderbird.feature.mail.message.autocalendar.EmailTaskStore
 import net.thunderbird.feature.mail.message.autocalendar.TaskSettingsRepository
 import net.thunderbird.feature.mail.message.followup.FollowUpReminderStore
+import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplateStore
 import okhttp3.OkHttpClient
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -44,6 +45,7 @@ class FeatureAiModuleKtTest : KoinTest {
                 TaskSettingsRepository::class,
                 EmailTaskStore::class,
                 FollowUpReminderStore::class,
+                ReplyTemplateStore::class,
             ),
         )
     }
