@@ -17,12 +17,18 @@ class AiPurposeTest {
                 AiPurpose.Briefing,
                 AiPurpose.Rules,
                 AiPurpose.Phishing,
+                AiPurpose.Signature,
             )
     }
 
     @Test
     fun `rules run on their own and are blocked by the monthly cap`() {
         assertThat(AiPurpose.Rules.isAutomatic).isTrue()
+    }
+
+    @Test
+    fun `signature suggestion runs on its own and respects the monthly cap`() {
+        assertThat(AiPurpose.Signature.isAutomatic).isTrue()
     }
 
     @Test
