@@ -15,6 +15,8 @@
 :legacy:core:testDebugUnitTest --tests *SingleMessageNotificationCreatorTest
 :mail:common:test --tests *CharsetSupportTest
 :feature:mail:message:replytemplate:internal:testDebugUnitTest
+:feature:mail:message:signature:api:testDebugUnitTest
+:feature:mail:message:signature:internal:testDebugUnitTest
 :feature:mail:message:invite:api:testDebugUnitTest
 :feature:mail:message:phishing:api:testDebugUnitTest
 :legacy:ui:legacy:testDebugUnitTest --tests *AutomatedMessageGroupingTest

@@ -23,6 +23,7 @@ dependencies {
 
     implementation(projects.feature.ai.api)
     implementation(projects.feature.mail.message.subscription.api)
+    implementation(projects.feature.mail.message.signature.api)
     implementation(projects.feature.diagnostics.api)
     implementation(projects.feature.funding.api)
     implementation(projects.feature.debugSettings)

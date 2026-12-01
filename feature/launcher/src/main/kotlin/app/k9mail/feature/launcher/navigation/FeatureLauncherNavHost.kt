@@ -28,6 +28,7 @@ import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsNavi
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.diagnostics.navigation.DiagnosticsNavigation
 import net.thunderbird.feature.funding.api.FundingNavigation
+import net.thunderbird.feature.mail.message.signature.navigation.SignatureSettingsNavigation
 import net.thunderbird.feature.mail.message.subscription.navigation.SubscriptionsNavigation
 import net.thunderbird.feature.navigation.changelog.api.ChangelogNavigation
 import net.thunderbird.feature.thundermail.navigation.ThundermailNavigation
@@ -59,6 +60,7 @@ fun FeatureLauncherNavHost(
     diagnosticsNavigation: DiagnosticsNavigation = koinInject(),
     mandaiBackupNavigation: MandaiBackupNavigation = koinInject(),
     subscriptionsNavigation: SubscriptionsNavigation = koinInject(),
+    signatureSettingsNavigation: SignatureSettingsNavigation = koinInject(),
 ) {
     val activity = LocalActivity.current as ComponentActivity
 
@@ -214,6 +216,12 @@ fun FeatureLauncherNavHost(
         )
 
         subscriptionsNavigation.registerRoutes(
+            navGraphBuilder = this,
+            onBack = onBack,
+            onFinish = { onBack() },
+        )
+
+        signatureSettingsNavigation.registerRoutes(
             navGraphBuilder = this,
             onBack = onBack,
             onFinish = { onBack() },

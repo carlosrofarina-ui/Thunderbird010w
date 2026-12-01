@@ -70,6 +70,7 @@ import net.thunderbird.feature.ai.internal.settings.AndroidKeystoreSecretCipher
 import net.thunderbird.feature.ai.internal.settings.DefaultAiSettingsConfigStore
 import net.thunderbird.feature.ai.internal.settings.DefaultAiSettingsRepository
 import net.thunderbird.feature.ai.internal.settings.SecretCipher
+import net.thunderbird.feature.ai.internal.signature.DefaultSignatureAiSuggester
 import net.thunderbird.feature.ai.internal.summary.AiConsentConfigStore
 import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
 import net.thunderbird.feature.ai.internal.summary.AiSummaryViewModel
@@ -115,6 +116,7 @@ import net.thunderbird.feature.mail.message.rule.MailRuleStore
 import net.thunderbird.feature.mail.message.rule.RuleEngine
 import net.thunderbird.feature.mail.message.rule.RuleHistoryStore
 import net.thunderbird.feature.mail.message.rule.RuleSemanticClassifier
+import net.thunderbird.feature.mail.message.signature.SignatureAiSuggester
 import okhttp3.OkHttpClient
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -275,6 +277,12 @@ val featureAiModule = module {
 
     single<AiConsentConfigStore> { DefaultAiConsentConfigStore(provider = get()) }
     single<AiConsentRepository> { DefaultAiConsentRepository(configStore = get()) }
+    single<SignatureAiSuggester> {
+        DefaultSignatureAiSuggester(
+            textGenerator = get(),
+            consentRepository = get(),
+        )
+    }
     single<AiMessageSummary> { DefaultAiMessageSummary() }
     single<AttachmentTextExtractor> {
         DefaultAttachmentTextExtractor(pdfTextReader = AndroidPdfTextReader(context = get()))

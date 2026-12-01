@@ -49,6 +49,9 @@ enum class AiPurpose(val isAutomatic: Boolean) {
     /** Checking a message for phishing signs. */
     Phishing(isAutomatic = true),
 
+    /** Picking one of the user's signatures when no rule matches the recipient. */
+    Signature(isAutomatic = true),
+
     /** The connection test in the AI settings. */
     ConnectionTest(isAutomatic = false),
 
