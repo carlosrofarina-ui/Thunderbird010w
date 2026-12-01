@@ -19,16 +19,20 @@ import com.fsck.k9.ui.base.extensions.currentLocale
 import com.fsck.k9.ui.briefing.DailyBriefingScheduler
 import com.fsck.k9.ui.tasks.TasksScheduler
 import java.util.Locale
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.plus
 import net.thunderbird.app.common.feature.LoggerLifecycleObserver
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.components.core.logging.file.FileLogSink
 import net.thunderbird.core.ui.theme.manager.ThemeManager
+import net.thunderbird.feature.diagnostics.DiagnosticsErrorKind
+import net.thunderbird.feature.diagnostics.DiagnosticsRecorder
 import net.thunderbird.legacy.logging.Log
 import org.koin.android.ext.android.inject
 import org.koin.core.module.Module
@@ -51,8 +55,12 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
     private val workManagerConfigurationProvider: WorkManagerConfigurationProvider by inject()
     protected val logger: Logger by inject()
     private val syncDebugFileLogSink: FileLogSink by inject(named("syncDebug"))
+    private val diagnosticsRecorder: DiagnosticsRecorder by inject()
 
-    private val appCoroutineScope: CoroutineScope = MainScope()
+    private val appCoroutineScope: CoroutineScope = MainScope() +
+        CoroutineExceptionHandler { _, throwable ->
+            diagnosticsRecorder.record(throwable, DiagnosticsErrorKind.Error)
+        }
     private var appLanguageManagerInitialized = false
 
     override fun attachBaseContext(base: Context?) {
@@ -82,7 +90,9 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
             messagingController.addListener(listener)
         }
         val originalHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler(ExceptionHandler(originalHandler, logger, syncDebugFileLogSink))
+        Thread.setDefaultUncaughtExceptionHandler(
+            ExceptionHandler(originalHandler, logger, syncDebugFileLogSink, diagnosticsRecorder),
+        )
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(LoggerLifecycleObserver(syncDebugFileLogSink))
     }

@@ -34,6 +34,7 @@ import net.thunderbird.feature.ai.AiFeatureAvailability
 import org.koin.android.ext.android.inject
 import org.koin.androidx.viewmodel.ext.android.viewModel
 
+@Suppress("TooManyFunctions")
 class GeneralSettingsFragment : PreferenceFragmentCompat() {
     private val viewModel: GeneralSettingsViewModel by viewModel()
     private val dataStore: GeneralSettingsDataStore by inject()
@@ -98,6 +99,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
                 true
             }
         initializeAiAssistant()
+        initializeDiagnostics()
 
         val listener = Preference.OnPreferenceChangeListener { _, newValue ->
             if (!(newValue as Boolean)) {
@@ -202,6 +204,23 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun initializeDiagnostics() {
+        val preference = findPreference<Preference>(PREFERENCE_DIAGNOSTICS) ?: return
+        val flag = featureFlagProvider.provide(GeneratedFeatureFlagKey.DIAGNOSTICS)
+        if (!flag.isEnabled()) {
+            preference.remove()
+            return
+        }
+
+        preference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            FeatureLauncherActivity.launch(
+                context = requireContext(),
+                target = FeatureLauncherTarget.Diagnostics,
+            )
+            true
+        }
+    }
+
     private fun initializeDataCollection() {
         if (!telemetryManager.isTelemetryFeatureIncluded()) {
             findPreference<Preference>(PREFERENCE_DATA_COLLECTION)?.remove()
@@ -258,6 +277,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         private const val PREFERENCE_SCREEN_DEBUGGING = "debug_preferences"
         private const val PREFERENCE_DATA_COLLECTION = "data_collection"
         private const val PREFERENCE_AI_ASSISTANT = "ai_assistant"
+        private const val PREFERENCE_DIAGNOSTICS = "diagnostics"
         const val DEFAULT_SYNC_FILENAME = "thunderbird-sync-logs"
 
         fun create(rootKey: String? = null) = GeneralSettingsFragment().withArguments {

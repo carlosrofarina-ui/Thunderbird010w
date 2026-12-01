@@ -6,6 +6,7 @@ import net.thunderbird.app.common.feature.account.appCommonFeatureAccountModule
 import net.thunderbird.app.common.feature.mail.appCommonFeatureMailModule
 import net.thunderbird.feature.account.avatar.di.featureAccountAvatarModule
 import net.thunderbird.feature.ai.internal.featureAiModule
+import net.thunderbird.feature.diagnostics.internal.featureDiagnosticsModule
 import net.thunderbird.feature.mail.message.autocalendar.internal.featureAutoCalendarModule
 import net.thunderbird.feature.mail.message.composer.internal.featureMessageComposerModule
 import net.thunderbird.feature.mail.message.followup.internal.featureMessageFollowUpModule
@@ -24,6 +25,7 @@ internal val appCommonFeatureModule = module {
     includes(appCommonFeatureAccountModule)
     includes(featureAccountAvatarModule)
     includes(featureAiModule)
+    includes(featureDiagnosticsModule)
     includes(featureAutoCalendarModule)
     includes(featureLauncherModule)
     includes(featureMessageComposerModule)

@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.4",
+  "version": "2026-12-01.5",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -218,6 +218,11 @@
       "key": "ai_daily_briefing",
       "default": true,
       "description": "Sends a daily notification with the meetings of the day, important unread messages, overdue follow-ups, tasks and a short AI summary."
+    },
+    {
+      "key": "diagnostics",
+      "default": false,
+      "description": "Captures app crashes and relevant errors locally and lets the user review and share them from settings."
     }
   ],
   "overrides": {
@@ -249,7 +254,8 @@
         "reply_templates": true,
         "group_automated": true,
         "ai_calendar_auto": true,
-        "ai_translate": true
+        "ai_translate": true,
+        "diagnostics": true
       },
       "daily": {
         "display_in_app_notifications": true,

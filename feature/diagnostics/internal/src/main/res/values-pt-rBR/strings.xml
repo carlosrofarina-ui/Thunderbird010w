@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_internal_intro">Erros recentes neste aparelho. Nada é enviado automaticamente.</string>
+    <string name="diagnostics_internal_loading">Carregando…</string>
+    <string name="diagnostics_internal_empty">Nenhum erro registrado.</string>
+    <string name="diagnostics_internal_share">Enviar diagnóstico</string>
+    <string name="diagnostics_internal_clear">Limpar</string>
+    <string name="diagnostics_internal_share_title">Enviar diagnóstico</string>
+    <string name="diagnostics_internal_share_subject">Diagnóstico do MandAI</string>
+    <string name="diagnostics_internal_kind_crash">Travamento</string>
+    <string name="diagnostics_internal_kind_error">Erro</string>
+</resources>
