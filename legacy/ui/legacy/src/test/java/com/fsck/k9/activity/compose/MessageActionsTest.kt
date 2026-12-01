@@ -2,8 +2,10 @@ package com.fsck.k9.activity.compose
 
 import android.app.Activity
 import app.k9mail.feature.launcher.FeatureLauncherActivity
+import app.k9mail.legacy.message.controller.MessageReference
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
 import assertk.assertions.isNotNull
 import com.fsck.k9.K9RobolectricTest
 import com.fsck.k9.activity.MessageCompose
@@ -64,6 +66,35 @@ class MessageActionsTest : K9RobolectricTest() {
         assertThat(startedIntent.component?.className).isEqualTo(MessageCompose::class.java.name)
         assertThat(startedIntent.action).isEqualTo(MessageCompose.ACTION_COMPOSE)
         assertThat(startedIntent.getStringExtra(MessageCompose.EXTRA_ACCOUNT)).isEqualTo(defaultAccountId.toString())
+    }
+
+    @Test
+    fun `reply intent carries the initial text when it is supplied`() {
+        val messageReference = MessageReference(AccountIdFactory.create(), folderId = 1L, uid = "uid-1")
+
+        val intent = MessageActions.getActionReplyIntent(
+            context = activity,
+            messageReference = messageReference,
+            replyAll = false,
+            decryptionResult = null,
+            initialText = "Sim, confirmo.",
+        )
+
+        assertThat(intent.getStringExtra(MessageCompose.EXTRA_INITIAL_TEXT)).isEqualTo("Sim, confirmo.")
+    }
+
+    @Test
+    fun `reply intent omits the initial text when it is not supplied`() {
+        val messageReference = MessageReference(AccountIdFactory.create(), folderId = 1L, uid = "uid-1")
+
+        val intent = MessageActions.getActionReplyIntent(
+            context = activity,
+            messageReference = messageReference,
+            replyAll = false,
+            decryptionResult = null,
+        )
+
+        assertThat(intent.hasExtra(MessageCompose.EXTRA_INITIAL_TEXT)).isFalse()
     }
 
     @Test

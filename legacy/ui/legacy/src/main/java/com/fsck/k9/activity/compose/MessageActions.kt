@@ -42,10 +42,12 @@ object MessageActions {
         messageReference: MessageReference,
         replyAll: Boolean,
         decryptionResult: Parcelable?,
+        initialText: String? = null,
     ): Intent {
         return Intent(context, MessageCompose::class.java).apply {
             putExtra(MessageCompose.EXTRA_MESSAGE_DECRYPTION_RESULT, decryptionResult)
             putExtra(MessageCompose.EXTRA_MESSAGE_REFERENCE, messageReference.toIdentityString())
+            if (initialText != null) putExtra(MessageCompose.EXTRA_INITIAL_TEXT, initialText)
             action = if (replyAll) {
                 MessageCompose.ACTION_REPLY_ALL
             } else {
@@ -55,10 +57,15 @@ object MessageActions {
     }
 
     @JvmStatic
-    fun getActionReplyIntent(context: Context, messageReference: MessageReference): Intent {
+    fun getActionReplyIntent(
+        context: Context,
+        messageReference: MessageReference,
+        initialText: String? = null,
+    ): Intent {
         return Intent(context, MessageCompose::class.java).apply {
             action = MessageCompose.ACTION_REPLY
             putExtra(MessageCompose.EXTRA_MESSAGE_REFERENCE, messageReference.toIdentityString())
+            if (initialText != null) putExtra(MessageCompose.EXTRA_INITIAL_TEXT, initialText)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }
@@ -73,8 +80,9 @@ object MessageActions {
         messageReference: MessageReference,
         replyAll: Boolean,
         decryptionResult: Parcelable?,
+        initialText: String? = null,
     ) {
-        context.startActivity(getActionReplyIntent(context, messageReference, replyAll, decryptionResult))
+        context.startActivity(getActionReplyIntent(context, messageReference, replyAll, decryptionResult, initialText))
     }
 
     /**
