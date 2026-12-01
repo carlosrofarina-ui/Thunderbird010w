@@ -65,6 +65,7 @@ class AiSettingsViewModelTest {
         // Assert
         assertThat(state.isEnabled).isTrue()
         assertThat(state.isThreadSummaryEnabled).isTrue()
+        assertThat(state.quickRepliesEnabled).isTrue()
         assertThat(state.baseUrl).isEqualTo("https://example.com/v1")
         assertThat(state.model).isEqualTo("some/model")
         assertThat(state.apiKey).isEqualTo("key")
@@ -98,6 +99,32 @@ class AiSettingsViewModelTest {
 
         // Assert
         assertThat(repository.saved).containsExactly(savedSettings.copy(isThreadSummaryEnabled = false))
+    }
+
+    @Test
+    fun `should save the quick replies switch`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(savedSettings)
+        val testSubject = createTestSubject(repository = repository)
+
+        // Act
+        testSubject.event(Event.OnQuickRepliesChange(false))
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(repository.saved).containsExactly(savedSettings.copy(quickRepliesEnabled = false))
+    }
+
+    @Test
+    fun `should show the saved quick replies switch`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(savedSettings.copy(quickRepliesEnabled = false))
+
+        // Act
+        val state = createTestSubject(repository = repository).state.value
+
+        // Assert
+        assertThat(state.quickRepliesEnabled).isFalse()
     }
 
     @Test

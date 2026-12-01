@@ -40,6 +40,7 @@ internal class AiSettingsViewModel(
                 it.copy(
                     isEnabled = settings.isEnabled,
                     isThreadSummaryEnabled = settings.isThreadSummaryEnabled,
+                    quickRepliesEnabled = settings.quickRepliesEnabled,
                     isTasksEnabled = tasksEnabled ?: it.isTasksEnabled,
                     baseUrl = settings.baseUrl,
                     model = settings.model,
@@ -56,6 +57,7 @@ internal class AiSettingsViewModel(
         when (event) {
             is Event.OnEnabledChange -> edit { it.copy(isEnabled = event.isEnabled) }
             is Event.OnThreadSummaryEnabledChange -> edit { it.copy(isThreadSummaryEnabled = event.isEnabled) }
+            is Event.OnQuickRepliesChange -> edit { it.copy(quickRepliesEnabled = event.isEnabled) }
             is Event.OnTasksEnabledChange -> edit { it.copy(isTasksEnabled = event.isEnabled) }
             is Event.OnBaseUrlChange -> edit { it.copy(baseUrl = event.baseUrl, isBaseUrlInvalid = false) }
             is Event.OnModelChange -> edit { it.copy(model = event.model) }
@@ -153,6 +155,7 @@ internal class AiSettingsViewModel(
     private fun State.toSettings() = AiSettings(
         isEnabled = isEnabled,
         isThreadSummaryEnabled = isThreadSummaryEnabled,
+        quickRepliesEnabled = quickRepliesEnabled,
         baseUrl = baseUrl,
         model = model,
         apiKey = apiKey,

@@ -209,6 +209,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     public static final String EXTRA_ACCOUNT = "account";
     public static final String EXTRA_MESSAGE_REFERENCE = "message_reference";
     public static final String EXTRA_MESSAGE_DECRYPTION_RESULT = "message_decryption_result";
+    public static final String EXTRA_INITIAL_TEXT = "initial_text";
 
     private static final String STATE_KEY_SOURCE_MESSAGE_PROCED =
             "com.fsck.k9.activity.MessageCompose.stateKeySourceMessageProced";
@@ -510,6 +511,14 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
 
         if (intentData.getExtraText() != null && messageContentView.getText().length() == 0) {
             messageContentView.setText(CrLfConverter.toLf(intentData.getExtraText()));
+        }
+
+        // Text chosen from an AI suggestion. Only on a fresh launch, so a restored draft is not changed.
+        if (savedInstanceState == null) {
+            String initialText = intent.getStringExtra(EXTRA_INITIAL_TEXT);
+            if (initialText != null && !initialText.isEmpty() && messageContentView.getText().length() == 0) {
+                messageContentView.setText(CrLfConverter.toLf(initialText));
+            }
         }
 
         List<Uri> uriList = intentData.getExtraStream();

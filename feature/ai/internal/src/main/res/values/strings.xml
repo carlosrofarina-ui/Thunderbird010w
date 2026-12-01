@@ -177,6 +177,12 @@
     <string name="ai_internal_thread_summary_owners">Who is doing what</string>
     <string name="ai_internal_thread_summary_cached">Saved summary. The conversation has no new messages since then.</string>
     <string name="ai_internal_thread_summary_consent_text">To summarize, the text of the messages in this conversation is sent to the AI provider you configured. Encrypted and signed messages are left out. This will apply to every message of this account where you ask the assistant for help. Nothing is sent unless you ask.</string>
+    <string name="ai_internal_quick_reply_title">Reply suggestions</string>
+    <string name="ai_internal_quick_reply_offer_text">Get up to three short replies for this message.</string>
+    <string name="ai_internal_quick_reply_action">Suggest replies</string>
+    <string name="ai_internal_quick_reply_empty">No suggestions for this message.</string>
+    <string name="ai_internal_quick_reply_consent_text">To suggest replies, the text of this message is sent to the AI provider you configured. This will apply to every message of this account where you ask the assistant for help. Nothing is sent unless you ask.</string>
+    <string name="ai_internal_settings_quick_replies">Offer reply suggestions in messages</string>
     <string name="ai_internal_settings_tasks">Find tasks in emails</string>
     <string name="ai_internal_tasks_title">Tasks</string>
     <string name="ai_internal_tasks_description">Things to do, found in your emails</string>

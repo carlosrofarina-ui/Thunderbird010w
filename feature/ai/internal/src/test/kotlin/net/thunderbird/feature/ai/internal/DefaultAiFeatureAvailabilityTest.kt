@@ -88,6 +88,18 @@ class DefaultAiFeatureAvailabilityTest {
     }
 
     @Test
+    fun `quick reply should be available only with its own flag and the assistant flag`() {
+        val withBoth = createTestSubject(
+            GeneratedFeatureFlagKey.AI_ASSISTANT,
+            GeneratedFeatureFlagKey.AI_QUICK_REPLY,
+        )
+        val onlyAssistant = createTestSubject(GeneratedFeatureFlagKey.AI_ASSISTANT)
+
+        assertThat(withBoth.isAvailable(AiFeature.QuickReply)).isTrue()
+        assertThat(onlyAssistant.isAvailable(AiFeature.QuickReply)).isFalse()
+    }
+
+    @Test
     fun `feature should be unavailable when assistant flag is disabled`() {
         // Arrange
         val testSubject = createTestSubject(GeneratedFeatureFlagKey.AI_COMPOSE)

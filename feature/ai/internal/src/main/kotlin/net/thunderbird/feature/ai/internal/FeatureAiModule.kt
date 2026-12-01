@@ -10,6 +10,7 @@ import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMeetingExtractor
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
+import net.thunderbird.feature.ai.AiQuickReplySuggestions
 import net.thunderbird.feature.ai.AiTaskExtractor
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryViewModel
@@ -28,6 +29,10 @@ import net.thunderbird.feature.ai.internal.meeting.DefaultAiMeetingExtractor
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
+import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
+import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
+import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
+import net.thunderbird.feature.ai.internal.quickreply.QuickReplyCache
 import net.thunderbird.feature.ai.internal.settings.AiSettingsConfigStore
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
 import net.thunderbird.feature.ai.internal.settings.AndroidKeystoreSecretCipher
@@ -215,6 +220,19 @@ val featureAiModule = module {
     single<AiThreadSummaryCache> { InMemoryAiThreadSummaryCache() }
     viewModel {
         AiThreadSummaryViewModel(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+            cache = get(),
+            backgroundDispatcher = Dispatchers.Default,
+        )
+    }
+
+    single<QuickReplyCache> { DefaultQuickReplyCache() }
+    single<AiQuickReplySuggestions> { DefaultAiQuickReplySuggestions() }
+    viewModel {
+        AiQuickReplyViewModel(
             availability = get(),
             settingsRepository = get(),
             consentRepository = get(),

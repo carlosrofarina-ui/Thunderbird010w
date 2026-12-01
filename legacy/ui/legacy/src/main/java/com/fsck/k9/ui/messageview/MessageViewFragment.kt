@@ -111,6 +111,7 @@ import net.thunderbird.core.ui.theme.manager.ThemeManager
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
+import net.thunderbird.feature.ai.AiQuickReplySuggestions
 import net.thunderbird.feature.ai.share.WhatsAppShare
 import net.thunderbird.feature.ai.telegram.TelegramAlert
 import net.thunderbird.feature.ai.telegram.TelegramAlertType
@@ -620,6 +621,51 @@ class MessageViewFragment :
                     textProvider = { HtmlConverter.htmlToText(html) },
                     threadKey = threadKey,
                     threadMessagesProvider = { loadAiThreadMessages(threadRootId) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    /**
+     * Offers short AI replies at the end of the message. Encrypted and signed messages are left out so their content
+     * never reaches the AI provider. Tapping a suggestion opens the composer as a reply with the text filled in; it
+     * never sends.
+     */
+    private fun showAiQuickReplies(messageViewInfo: MessageViewInfo) {
+        val composeView = messageTopView.findViewById<ComposeView>(R.id.ai_quick_reply_compose_view) ?: return
+        val html = messageViewInfo.text
+        if (!aiFeatureAvailability.isAvailable(AiFeature.QuickReply) ||
+            html.isNullOrEmpty() ||
+            messageViewInfo.cryptoResultAnnotation != null
+        ) {
+            composeView.isVisible = false
+            return
+        }
+
+        val senderAddress = messageViewInfo.message.from?.firstOrNull()?.address
+        val selfAddresses = account.identities.mapNotNull { it.email }
+
+        composeView.isVisible = true
+        composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        composeView.setContent {
+            themeProvider.WithTheme {
+                koinInject<AiQuickReplySuggestions>().Content(
+                    accountId = messageReference.accountId.toString(),
+                    messageKey = messageReference.toIdentityString(),
+                    subject = messageViewInfo.subject,
+                    senderAddress = senderAddress,
+                    selfAddresses = selfAddresses,
+                    textProvider = { HtmlConverter.htmlToText(html) },
+                    onReplyClick = { text ->
+                        MessageActions.actionReply(
+                            context = requireContext(),
+                            messageReference = messageReference,
+                            replyAll = false,
+                            decryptionResult = null,
+                            initialText = text,
+                        )
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -1451,6 +1497,7 @@ class MessageViewFragment :
             showCalendarInvite(messageViewInfo)
             showQuickAction(messageViewInfo)
             showAiSummary(messageViewInfo)
+            showAiQuickReplies(messageViewInfo)
             preferredUnsubscribeUri = messageViewInfo.preferredUnsubscribeUri
             showProgressThreshold = null
         }
