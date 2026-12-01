@@ -16,6 +16,7 @@ import com.fsck.k9.notification.NotificationChannelManager
 import com.fsck.k9.ui.autocalendar.AutoCalendarScheduler
 import com.fsck.k9.ui.base.AppLanguageManager
 import com.fsck.k9.ui.base.extensions.currentLocale
+import com.fsck.k9.ui.briefing.DailyBriefingScheduler
 import com.fsck.k9.ui.tasks.TasksScheduler
 import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
     private val messageListWidgetManager: MessageListWidgetManager by inject()
     private val autoCalendarScheduler: AutoCalendarScheduler by inject()
     private val tasksScheduler: TasksScheduler by inject()
+    private val dailyBriefingScheduler: DailyBriefingScheduler by inject()
     private val workManagerConfigurationProvider: WorkManagerConfigurationProvider by inject()
     protected val logger: Logger by inject()
     private val syncDebugFileLogSink: FileLogSink by inject(named("syncDebug"))
@@ -74,6 +76,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         messageListWidgetManager.init()
         autoCalendarScheduler.start(appCoroutineScope)
         tasksScheduler.start(appCoroutineScope)
+        dailyBriefingScheduler.start(appCoroutineScope)
 
         messagingListenerProvider.listeners.forEach { listener ->
             messagingController.addListener(listener)

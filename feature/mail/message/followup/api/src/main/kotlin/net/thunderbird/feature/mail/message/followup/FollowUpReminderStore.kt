@@ -10,5 +10,8 @@ interface FollowUpReminderStore {
 
     fun get(key: String): FollowUpReminder?
 
+    /** Every reminder still waiting for its time, in no particular order. */
+    fun getAll(): List<FollowUpReminder>
+
     fun remove(key: String)
 }

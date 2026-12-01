@@ -24,4 +24,8 @@
     <string name="tasks_notification_title">Task due soon</string>
     <string name="tasks_notification_text">%1$s · due %2$s</string>
     <string name="tasks_action_done">Done</string>
+    <string name="daily_briefing_channel_name">Daily briefing</string>
+    <string name="daily_briefing_channel_description">Your meetings, tasks and important emails of the day</string>
+    <string name="daily_briefing_notification_title">Daily briefing</string>
+    <string name="daily_briefing_notification_text">Your meetings, tasks, follow-ups and important unread emails for today.</string>
 </resources>

@@ -22,6 +22,7 @@ import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarRoute
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
+import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsNavigation
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.funding.api.FundingNavigation
@@ -51,6 +52,7 @@ fun FeatureLauncherNavHost(
     aiSettingsNavigation: AiSettingsNavigation = koinInject(),
     copilotNavigation: CopilotNavigation = koinInject(),
     autoCalendarNavigation: AutoCalendarNavigation = koinInject(),
+    dailyBriefingNavigation: DailyBriefingNavigation = koinInject(),
 ) {
     val activity = LocalActivity.current as ComponentActivity
 
@@ -182,6 +184,12 @@ fun FeatureLauncherNavHost(
         )
 
         copilotNavigation.registerRoutes(
+            navGraphBuilder = this,
+            onBack = onBack,
+            onFinish = { onBack() },
+        )
+
+        dailyBriefingNavigation.registerRoutes(
             navGraphBuilder = this,
             onBack = onBack,
             onFinish = { onBack() },

@@ -12,6 +12,7 @@ import net.thunderbird.feature.account.settings.api.AccountSettingsRoute
 import net.thunderbird.feature.ai.navigation.AiSettingsRoute
 import net.thunderbird.feature.ai.navigation.AutoCalendarRoute
 import net.thunderbird.feature.ai.navigation.CopilotRoute
+import net.thunderbird.feature.ai.navigation.DailyBriefingRoute
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.funding.api.FundingRoute
 import net.thunderbird.feature.navigation.changelog.api.ChangeLogMode
@@ -99,4 +100,6 @@ sealed class FeatureLauncherTarget(
     data object AutoCalendarHistory : FeatureLauncherTarget(deepLinkUri = AutoCalendarRoute.History.route().toUri())
 
     data object Copilot : FeatureLauncherTarget(deepLinkUri = CopilotRoute.route().toUri())
+
+    data object DailyBriefing : FeatureLauncherTarget(deepLinkUri = DailyBriefingRoute.route().toUri())
 }

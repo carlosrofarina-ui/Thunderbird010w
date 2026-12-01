@@ -14,6 +14,7 @@ import net.thunderbird.feature.mail.message.autocalendar.CalendarPermission
 import net.thunderbird.feature.mail.message.autocalendar.CalendarWriter
 import net.thunderbird.feature.mail.message.autocalendar.EmailTaskStore
 import net.thunderbird.feature.mail.message.autocalendar.TaskSettingsRepository
+import net.thunderbird.feature.mail.message.followup.FollowUpReminderStore
 import okhttp3.OkHttpClient
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -42,6 +43,7 @@ class FeatureAiModuleKtTest : KoinTest {
                 TelegramScheduler::class,
                 TaskSettingsRepository::class,
                 EmailTaskStore::class,
+                FollowUpReminderStore::class,
             ),
         )
     }

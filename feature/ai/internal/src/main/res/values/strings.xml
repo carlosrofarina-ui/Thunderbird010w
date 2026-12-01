@@ -192,4 +192,22 @@
     <string name="ai_internal_tasks_reopen">Reopen</string>
     <string name="ai_internal_tasks_open_email">Open email</string>
     <string name="ai_internal_tasks_delete">Delete</string>
+    <string name="ai_internal_briefing_title">Daily briefing</string>
+    <string name="ai_internal_briefing_empty">Nothing for today. Enjoy the free time!</string>
+    <string name="ai_internal_briefing_summary_title">Quick summary</string>
+    <string name="ai_internal_briefing_summary_loading">Summarizing…</string>
+    <string name="ai_internal_briefing_summary_failed">Couldn\'t make the summary right now.</string>
+    <string name="ai_internal_briefing_summary_retry">Try again</string>
+    <string name="ai_internal_briefing_meetings_title">Today\'s meetings</string>
+    <string name="ai_internal_briefing_important_title">Important unread emails</string>
+    <string name="ai_internal_briefing_followups_title">Overdue follow-ups</string>
+    <string name="ai_internal_briefing_tasks_title">Tasks due</string>
+    <string name="ai_internal_briefing_starts">Starts %1$s</string>
+    <string name="ai_internal_briefing_followup_due">Waiting since %1$s</string>
+    <string name="ai_internal_briefing_task_due">Due %1$s</string>
+    <string name="ai_internal_briefing_settings_title">Daily briefing</string>
+    <string name="ai_internal_briefing_settings_text">A notification once a day with the meetings and tasks of the day, important unread emails, overdue follow-ups and a short AI summary. Only titles, dates, subjects and counts are sent to the AI provider.</string>
+    <string name="ai_internal_briefing_settings_enabled">Send the daily briefing</string>
+    <string name="ai_internal_briefing_settings_hour">Hour</string>
+    <string name="ai_internal_briefing_settings_minute">Minute</string>
 </resources>

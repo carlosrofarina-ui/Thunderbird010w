@@ -29,5 +29,6 @@ internal class DefaultAiFeatureAvailability(
             AiFeature.Messaging -> GeneratedFeatureFlagKey.AI_MESSAGING
             AiFeature.QuickReply -> GeneratedFeatureFlagKey.AI_QUICK_REPLY
             AiFeature.Tasks -> GeneratedFeatureFlagKey.AI_TASKS
+            AiFeature.Briefing -> GeneratedFeatureFlagKey.AI_DAILY_BRIEFING
         }
 }

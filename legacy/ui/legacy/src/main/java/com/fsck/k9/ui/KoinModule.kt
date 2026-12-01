@@ -14,6 +14,8 @@ import com.fsck.k9.ui.autocalendar.AutoCalendarScheduler
 import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
 import com.fsck.k9.ui.autocalendar.LegacyAutoCalendarMailbox
 import com.fsck.k9.ui.autocalendar.LegacyBillMessageSource
+import com.fsck.k9.ui.briefing.DailyBriefingScheduler
+import com.fsck.k9.ui.briefing.DailyBriefingWorker
 import com.fsck.k9.ui.copilot.LegacyCopilotMailbox
 import com.fsck.k9.ui.tasks.AiTaskExtractorAdapter
 import com.fsck.k9.ui.tasks.LegacyTaskMailbox
@@ -136,6 +138,23 @@ val uiModule = module {
             parameters = parameters,
             scheduledSendStore = get(),
             messagingController = get(),
+        )
+    }
+    single {
+        DailyBriefingScheduler(
+            workManager = get(),
+            settingsRepository = get(),
+            availability = get(),
+        )
+    }
+    factory { (parameters: WorkerParameters) ->
+        DailyBriefingWorker(
+            context = get(),
+            parameters = parameters,
+            availability = get(),
+            settingsRepository = get(),
+            notificationResourceProvider = get(),
+            notificationManager = get(),
         )
     }
     single { FollowUpScheduler(followUpReminderStore = get(), workManager = get()) }
