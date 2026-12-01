@@ -144,7 +144,7 @@ class AiSearchViewModelTest {
 
             val effect = awaitItem() as Effect.Search
             assertThat(effect.question).isEqualTo("boletos")
-            assertThat(effect.filters?.senders).isEmpty()
+            assertThat(effect.filters?.senders.orEmpty()).isEmpty()
             assertThat(effect.filters?.text).isEqualTo(listOf("PDF"))
         }
     }

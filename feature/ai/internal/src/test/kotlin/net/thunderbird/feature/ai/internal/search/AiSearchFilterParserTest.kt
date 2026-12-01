@@ -22,8 +22,8 @@ class AiSearchFilterParserTest {
 
         val filters = AiSearchFilterParser.parse(raw, today)
 
-        assertThat(filters?.senders).containsExactly("fornecedor.com")
-        assertThat(filters?.text).containsExactly("boleto")
+        assertThat(filters?.senders.orEmpty()).containsExactly("fornecedor.com")
+        assertThat(filters?.text.orEmpty()).containsExactly("boleto")
         assertThat(filters?.from).isEqualTo(LocalDate.of(2026, 10, 1))
         assertThat(filters?.to).isEqualTo(LocalDate.of(2026, 10, 31))
         assertThat(filters?.hasAttachment).isEqualTo(true)
@@ -40,7 +40,7 @@ class AiSearchFilterParserTest {
 
         val filters = AiSearchFilterParser.parse(raw, today)
 
-        assertThat(filters?.text).containsExactly("relatório")
+        assertThat(filters?.text.orEmpty()).containsExactly("relatório")
         assertThat(filters?.folder).isEqualTo(AiSearchFolder.Sent)
     }
 
@@ -70,7 +70,7 @@ class AiSearchFilterParserTest {
 
         val filters = AiSearchFilterParser.parse(raw, today)
 
-        assertThat(filters?.senders).containsExactly("a@example.com")
+        assertThat(filters?.senders.orEmpty()).containsExactly("a@example.com")
     }
 
     @Test
