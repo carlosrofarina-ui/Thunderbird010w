@@ -25,4 +25,9 @@
         android:id="@+id/share"
         android:title="@string/send_alternate_action"
         />
+    <item
+        android:id="@+id/share_whatsapp"
+        android:title="@string/share_whatsapp_action"
+        android:visible="false"
+        />
 </menu>

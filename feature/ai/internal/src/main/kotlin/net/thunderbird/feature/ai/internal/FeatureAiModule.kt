@@ -40,17 +40,28 @@ import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentConfigStore
 import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentRepository
 import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageSummary
 import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageTextSummarizer
+import net.thunderbird.feature.ai.internal.telegram.DefaultTelegramMessaging
+import net.thunderbird.feature.ai.internal.telegram.DefaultTelegramStateConfigStore
+import net.thunderbird.feature.ai.internal.telegram.DefaultTelegramStateStore
+import net.thunderbird.feature.ai.internal.telegram.ResourceTelegramTextProvider
+import net.thunderbird.feature.ai.internal.telegram.TelegramBotClient
+import net.thunderbird.feature.ai.internal.telegram.TelegramClient
+import net.thunderbird.feature.ai.internal.telegram.TelegramStateConfigStore
+import net.thunderbird.feature.ai.internal.telegram.TelegramStateStore
+import net.thunderbird.feature.ai.internal.telegram.TelegramTextProvider
 import net.thunderbird.feature.ai.internal.translate.AiTranslateViewModel
 import net.thunderbird.feature.ai.internal.translate.DeviceLanguageProvider
 import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
+import net.thunderbird.feature.ai.telegram.TelegramMessaging
 import okhttp3.OkHttpClient
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 private const val READ_TIMEOUT_SECONDS = 120L
+private const val TELEGRAM_READ_TIMEOUT_SECONDS = 30L
 
 val featureAiModule = module {
     factory<AiFeatureAvailability> {
@@ -108,7 +119,33 @@ val featureAiModule = module {
         )
     }
     viewModel {
-        AiSettingsViewModel(settingsRepository = get(), chatClient = get())
+        AiSettingsViewModel(
+            settingsRepository = get(),
+            chatClient = get(),
+            telegramMessaging = get(),
+            telegramScheduler = get(),
+        )
+    }
+
+    single<TelegramClient> {
+        TelegramBotClient(
+            okHttpClient = OkHttpClient.Builder()
+                .readTimeout(TELEGRAM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build(),
+            ioDispatcher = Dispatchers.IO,
+        )
+    }
+    single<TelegramStateConfigStore> { DefaultTelegramStateConfigStore(provider = get()) }
+    single<TelegramStateStore> { DefaultTelegramStateStore(configStore = get()) }
+    single<TelegramTextProvider> { ResourceTelegramTextProvider(context = get()) }
+    single<TelegramMessaging> {
+        DefaultTelegramMessaging(
+            availability = get(),
+            settingsRepository = get(),
+            client = get(),
+            stateStore = get(),
+            textProvider = get(),
+        )
     }
 
     single<AiConsentConfigStore> { DefaultAiConsentConfigStore(provider = get()) }

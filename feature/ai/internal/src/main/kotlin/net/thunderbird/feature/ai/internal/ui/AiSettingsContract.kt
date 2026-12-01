@@ -3,6 +3,7 @@ package net.thunderbird.feature.ai.internal.ui
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.internal.settings.AiSettings
+import net.thunderbird.feature.ai.telegram.TelegramFailure
 
 internal interface AiSettingsContract {
 
@@ -16,7 +17,19 @@ internal interface AiSettingsContract {
         val isBaseUrlInvalid: Boolean = false,
         val isSaved: Boolean = false,
         val connectionTest: ConnectionTest = ConnectionTest.Idle,
+        val telegramEnabled: Boolean = true,
+        val telegramBotToken: String = "",
+        val telegramChatId: String = "",
+        val telegramTest: TelegramTest = TelegramTest.Idle,
     )
+
+    sealed interface TelegramTest {
+        data object Idle : TelegramTest
+        data object Running : TelegramTest
+        data object Success : TelegramTest
+        data object NotConfigured : TelegramTest
+        data class Failure(val reason: TelegramFailure) : TelegramTest
+    }
 
     sealed interface ConnectionTest {
         data object Idle : ConnectionTest
@@ -30,6 +43,10 @@ internal interface AiSettingsContract {
         data class OnBaseUrlChange(val baseUrl: String) : Event
         data class OnModelChange(val model: String) : Event
         data class OnApiKeyChange(val apiKey: String) : Event
+        data class OnTelegramEnabledChange(val isEnabled: Boolean) : Event
+        data class OnTelegramBotTokenChange(val botToken: String) : Event
+        data class OnTelegramChatIdChange(val chatId: String) : Event
+        data object OnTelegramTestClick : Event
         data object OnSaveClick : Event
         data object OnTestConnectionClick : Event
         data object OnBackClick : Event

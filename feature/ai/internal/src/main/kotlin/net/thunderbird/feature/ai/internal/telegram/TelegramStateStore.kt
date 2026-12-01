@@ -42,7 +42,8 @@ internal interface TelegramStateStore {
 
     suspend fun target(telegramMessageId: Long): TelegramForwardTarget?
 
-    /** @return `true` when [key] was not forwarded before and is now marked as forwarded. */
+    suspend fun isForwarded(key: String): Boolean
+
     suspend fun markForwarded(key: String): Boolean
 }
 
@@ -74,6 +75,9 @@ internal class DefaultTelegramStateStore(
         val type = runCatching { TelegramAlertType.valueOf(stored.alertType) }.getOrNull() ?: return null
         return TelegramForwardTarget(stored.messageKey, type)
     }
+
+    override suspend fun isForwarded(key: String): Boolean =
+        key in decodeForwarded(configStore.config.first().forwardedKeysJson)
 
     override suspend fun markForwarded(key: String): Boolean {
         var wasNew = false

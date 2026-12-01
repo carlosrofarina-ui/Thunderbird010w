@@ -102,6 +102,18 @@ class DefaultAiFeatureAvailabilityTest {
         assertThat(result).isFalse()
     }
 
+    @Test
+    fun `messaging should be available only with its own flag and the assistant flag`() {
+        val withBoth = createTestSubject(
+            GeneratedFeatureFlagKey.AI_ASSISTANT,
+            GeneratedFeatureFlagKey.AI_MESSAGING,
+        )
+        val onlyAssistant = createTestSubject(GeneratedFeatureFlagKey.AI_ASSISTANT)
+
+        assertThat(withBoth.isAvailable(AiFeature.Messaging)).isTrue()
+        assertThat(onlyAssistant.isAvailable(AiFeature.Messaging)).isFalse()
+    }
+
     private fun createTestSubject(vararg enabledFlags: FeatureFlagKey): DefaultAiFeatureAvailability {
         return DefaultAiFeatureAvailability(
             featureFlagProvider = FakeFeatureFlagProvider(enabledFlags.toSet()),

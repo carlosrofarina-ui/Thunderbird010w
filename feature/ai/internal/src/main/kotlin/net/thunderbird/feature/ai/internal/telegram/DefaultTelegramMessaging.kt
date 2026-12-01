@@ -41,21 +41,22 @@ internal class DefaultTelegramMessaging(
         val settings = settingsRepository.settings.first()
         if (!settings.isTelegramActive) return TelegramSendResult.NotConfigured
 
-        if (alert.type == TelegramAlertType.ImportantEmail) {
-            val dedupeKey = alert.messageKey ?: DEDUPE_PREFIX + alert.title
-            if (!stateStore.markForwarded(dedupeKey)) return TelegramSendResult.Skipped
-        }
+        val dedupeKey = dedupeKeyOf(alert)
+        if (dedupeKey != null && stateStore.isForwarded(dedupeKey)) return TelegramSendResult.Skipped
 
         val result = client.sendMessage(
             botToken = settings.telegramBotToken,
             chatId = settings.telegramChatId,
             text = textProvider.alertText(alert),
         )
-        if (result is TelegramClientResult.Success && alert.messageKey != null) {
-            stateStore.saveTarget(
-                telegramMessageId = result.value,
-                target = TelegramForwardTarget(alert.messageKey, alert.type),
-            )
+        if (result is TelegramClientResult.Success) {
+            dedupeKey?.let { stateStore.markForwarded(it) }
+            alert.messageKey?.let { messageKey ->
+                stateStore.saveTarget(
+                    telegramMessageId = result.value,
+                    target = TelegramForwardTarget(messageKey, alert.type),
+                )
+            }
         }
         return result.toSendResult()
     }
@@ -90,7 +91,11 @@ internal class DefaultTelegramMessaging(
         is TelegramClientResult.Failure -> TelegramSendResult.Failed(reason)
     }
 
-    private companion object {
-        const val DEDUPE_PREFIX = "important|"
+    private fun dedupeKeyOf(alert: TelegramAlert): String? {
+        val messageKey = alert.messageKey ?: return null
+        return when (alert.type) {
+            TelegramAlertType.ImportantEmail, TelegramAlertType.Phishing -> "${alert.type.name}|$messageKey"
+            TelegramAlertType.Appointment, TelegramAlertType.FollowUp -> null
+        }
     }
 }

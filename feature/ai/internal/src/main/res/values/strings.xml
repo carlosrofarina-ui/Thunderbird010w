@@ -161,10 +161,13 @@
     <string name="ai_internal_telegram_error_server">Telegram answered with an error</string>
     <string name="ai_internal_telegram_error_invalid_response">Telegram answered in an unexpected format</string>
     <string name="ai_internal_telegram_test_message">✅ MandAI: Telegram test message. Your alerts will arrive here.</string>
+    <string name="ai_internal_telegram_alert_format_short">%1$s · %2$s</string>
     <string name="ai_internal_telegram_alert_format">%1$s · %2$s\n%3$s</string>
     <string name="ai_internal_telegram_label_important">📬 Important e-mail</string>
     <string name="ai_internal_telegram_label_appointment">📅 Appointment detected</string>
     <string name="ai_internal_telegram_label_follow_up">⏰ Overdue follow-up</string>
     <string name="ai_internal_telegram_label_phishing">⚠️ Possible scam</string>
+    <string name="ai_internal_summary_share_whatsapp">Share to WhatsApp</string>
+    <string name="ai_internal_whatsapp_not_installed">WhatsApp is not installed</string>
     <string name="ai_internal_summary_share_whatsapp">Share on WhatsApp</string>
 </resources>

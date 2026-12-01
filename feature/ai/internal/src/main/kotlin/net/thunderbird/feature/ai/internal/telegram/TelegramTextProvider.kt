@@ -29,6 +29,11 @@ internal class ResourceTelegramTextProvider(
                 TelegramAlertType.Phishing -> R.string.ai_internal_telegram_label_phishing
             },
         )
-        return context.getString(R.string.ai_internal_telegram_alert_format, label, alert.title, alert.body)
+        val body = alert.body.trim()
+        return if (body.isEmpty()) {
+            context.getString(R.string.ai_internal_telegram_alert_format_short, label, alert.title)
+        } else {
+            context.getString(R.string.ai_internal_telegram_alert_format, label, alert.title, body)
+        }
     }
 }

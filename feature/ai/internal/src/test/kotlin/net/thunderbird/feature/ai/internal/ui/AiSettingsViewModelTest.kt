@@ -20,9 +20,14 @@ import net.thunderbird.feature.ai.internal.FakeAiChatClient
 import net.thunderbird.feature.ai.internal.FakeAiSettingsRepository
 import net.thunderbird.feature.ai.internal.client.AiConnection
 import net.thunderbird.feature.ai.internal.settings.AiSettings
+import net.thunderbird.feature.ai.internal.telegram.FakeTelegramMessaging
+import net.thunderbird.feature.ai.internal.telegram.FakeTelegramScheduler
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.TelegramTest
+import net.thunderbird.feature.ai.telegram.TelegramFailure
+import net.thunderbird.feature.ai.telegram.TelegramSendResult
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AiSettingsViewModelTest {
@@ -166,11 +171,144 @@ class AiSettingsViewModelTest {
         }
     }
 
+    @Test
+    fun `should show the saved telegram settings`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(
+            savedSettings.copy(telegramEnabled = false, telegramBotToken = "test-token", telegramChatId = "test-chat"),
+        )
+
+        // Act
+        val state = createTestSubject(repository = repository).state.value
+
+        // Assert
+        assertThat(state.telegramEnabled).isFalse()
+        assertThat(state.telegramBotToken).isEqualTo("test-token")
+        assertThat(state.telegramChatId).isEqualTo("test-chat")
+    }
+
+    @Test
+    fun `should save the telegram settings and schedule the worker`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(savedSettings)
+        val scheduler = FakeTelegramScheduler()
+        val testSubject = createTestSubject(repository = repository, scheduler = scheduler)
+
+        // Act
+        testSubject.event(Event.OnTelegramBotTokenChange(" test-token "))
+        testSubject.event(Event.OnTelegramChatIdChange("test-chat"))
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(repository.saved.last().telegramBotToken).isEqualTo("test-token")
+        assertThat(repository.saved.last().telegramChatId).isEqualTo("test-chat")
+        assertThat(scheduler.applied).containsExactly(true)
+    }
+
+    @Test
+    fun `should cancel the worker when the telegram token is cleared`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(
+            savedSettings.copy(telegramBotToken = "test-token", telegramChatId = "test-chat"),
+        )
+        val scheduler = FakeTelegramScheduler()
+        val testSubject = createTestSubject(repository = repository, scheduler = scheduler)
+
+        // Act
+        testSubject.event(Event.OnTelegramBotTokenChange(""))
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(scheduler.applied).containsExactly(false)
+    }
+
+    @Test
+    fun `should not schedule the worker when messaging is not available`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(
+            savedSettings.copy(telegramBotToken = "test-token", telegramChatId = "test-chat"),
+        )
+        val scheduler = FakeTelegramScheduler()
+        val testSubject = createTestSubject(
+            repository = repository,
+            messaging = FakeTelegramMessaging(available = false),
+            scheduler = scheduler,
+        )
+
+        // Act
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(scheduler.applied).containsExactly(false)
+    }
+
+    @Test
+    fun `should send the telegram test with the typed values`() = runTest {
+        // Arrange
+        val messaging = FakeTelegramMessaging()
+        val testSubject = createTestSubject(messaging = messaging)
+        testSubject.event(Event.OnTelegramBotTokenChange("test-token"))
+        testSubject.event(Event.OnTelegramChatIdChange("test-chat"))
+
+        // Act
+        testSubject.event(Event.OnTelegramTestClick)
+
+        // Assert
+        assertThat(messaging.tests).containsExactly("test-token" to "test-chat")
+        assertThat(testSubject.state.value.telegramTest).isEqualTo(TelegramTest.Success)
+    }
+
+    @Test
+    fun `should report the telegram test failure`() = runTest {
+        // Arrange
+        val messaging = FakeTelegramMessaging(
+            testResult = TelegramSendResult.Failed(TelegramFailure.Unauthorized),
+        )
+        val testSubject = createTestSubject(messaging = messaging)
+
+        // Act
+        testSubject.event(Event.OnTelegramTestClick)
+
+        // Assert
+        assertThat(testSubject.state.value.telegramTest)
+            .isEqualTo(TelegramTest.Failure(TelegramFailure.Unauthorized))
+    }
+
+    @Test
+    fun `should report not configured when the telegram fields are empty`() = runTest {
+        // Arrange
+        val messaging = FakeTelegramMessaging(testResult = TelegramSendResult.NotConfigured)
+        val testSubject = createTestSubject(messaging = messaging)
+
+        // Act
+        testSubject.event(Event.OnTelegramTestClick)
+
+        // Assert
+        assertThat(testSubject.state.value.telegramTest).isEqualTo(TelegramTest.NotConfigured)
+    }
+
+    @Test
+    fun `should clear the telegram test result when a field is edited`() = runTest {
+        // Arrange
+        val testSubject = createTestSubject()
+        testSubject.event(Event.OnTelegramTestClick)
+
+        // Act
+        testSubject.event(Event.OnTelegramChatIdChange("other-chat"))
+
+        // Assert
+        assertThat(testSubject.state.value.telegramTest).isEqualTo(TelegramTest.Idle)
+    }
+
     private fun createTestSubject(
         repository: FakeAiSettingsRepository = FakeAiSettingsRepository(savedSettings),
         chatClient: FakeAiChatClient = FakeAiChatClient(),
+        messaging: FakeTelegramMessaging = FakeTelegramMessaging(),
+        scheduler: FakeTelegramScheduler = FakeTelegramScheduler(),
     ) = AiSettingsViewModel(
         settingsRepository = repository,
         chatClient = chatClient,
+        telegramMessaging = messaging,
+        telegramScheduler = scheduler,
     )
 }
