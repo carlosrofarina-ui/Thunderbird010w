@@ -15,6 +15,9 @@ interface AiMessageSummary {
      * @param messageKey Stable identifier of the message, used to keep the summary while the message stays open.
      * @param subject The subject of the message, if known.
      * @param textProvider Returns the plain text of the message. Called only when a summary is requested.
+     * @param threadKey Stable identifier of the conversation, used to cache its summary.
+     * @param threadMessagesProvider Returns every message of the conversation, oldest or newest first.
+     *   Called only when the user asks to summarize the conversation.
      */
     @Composable
     fun Content(
@@ -22,6 +25,8 @@ interface AiMessageSummary {
         messageKey: String,
         subject: String?,
         textProvider: () -> String,
+        threadKey: String,
+        threadMessagesProvider: suspend () -> List<AiThreadMessage>,
         modifier: Modifier,
     )
 }

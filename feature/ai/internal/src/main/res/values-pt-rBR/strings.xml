@@ -145,4 +145,12 @@
     <string name="ai_internal_autocal_message_no_calendar">Escolha uma agenda nas configurações primeiro</string>
     <string name="ai_internal_autocal_message_permission">Falta o acesso à agenda. Permita nas configurações</string>
     <string name="ai_internal_autocal_message_failed">Algo deu errado. Tente de novo</string>
+    <string name="ai_internal_settings_thread_summary">Oferecer resumo da conversa inteira</string>
+    <string name="ai_internal_thread_summary_action">Resumir a conversa inteira</string>
+    <string name="ai_internal_thread_summary_title">Resumo da conversa</string>
+    <string name="ai_internal_thread_summary_decisions">Decisões</string>
+    <string name="ai_internal_thread_summary_pending">Pendências</string>
+    <string name="ai_internal_thread_summary_owners">Quem faz o quê</string>
+    <string name="ai_internal_thread_summary_cached">Resumo salvo. A conversa não recebeu mensagens novas desde então.</string>
+    <string name="ai_internal_thread_summary_consent_text">Para resumir, o texto das mensagens desta conversa é enviado ao provedor de IA que você configurou. Mensagens cifradas ou assinadas ficam de fora. Isso valerá para todas as mensagens desta conta em que você pedir ajuda ao assistente. Nada é enviado sem você pedir.</string>
 </resources>

@@ -17,6 +17,7 @@ internal class DefaultAiSettingsRepository(
     override val settings: Flow<AiSettings> = configStore.config.map { config ->
         AiSettings(
             isEnabled = config.isEnabled,
+            isThreadSummaryEnabled = config.isThreadSummaryEnabled,
             baseUrl = config.baseUrl,
             model = config.model,
             apiKey = config.encryptedApiKey.takeIf { it.isNotEmpty() }?.let(secretCipher::decrypt).orEmpty(),
@@ -28,6 +29,7 @@ internal class DefaultAiSettingsRepository(
         configStore.update {
             AiSettingsConfig(
                 isEnabled = settings.isEnabled,
+                isThreadSummaryEnabled = settings.isThreadSummaryEnabled,
                 baseUrl = settings.baseUrl.trim().trimEnd('/'),
                 model = settings.model.trim(),
                 encryptedApiKey = encryptedApiKey,
