@@ -39,7 +39,7 @@ class BriefingSummaryPromptTest {
             tasks = listOf(task("Enviar contrato")),
         )
 
-        val prompt = BriefingSummaryPrompt.content(content)
+        val prompt = BriefingSummaryPrompt.content(content).orEmpty()
 
         assertThat(prompt).contains("09:30")
         assertThat(prompt).contains("Reunião com o cliente")
