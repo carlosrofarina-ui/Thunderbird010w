@@ -229,8 +229,7 @@
         "reply_templates": true,
         "group_automated": true,
         "ai_calendar_auto": true,
-        "ai_translate": true,
-        "ai_messaging": true
+        "ai_translate": true
       },
       "daily": {
         "display_in_app_notifications": true,
