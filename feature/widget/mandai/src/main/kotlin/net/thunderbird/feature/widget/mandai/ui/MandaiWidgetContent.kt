@@ -19,6 +19,7 @@ import androidx.glance.action.clickable
 import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -32,7 +33,6 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
-import androidx.glance.unit.ColorProvider
 import app.k9mail.feature.launcher.FeatureLauncherActivity
 import app.k9mail.feature.launcher.FeatureLauncherTarget
 import app.k9mail.legacy.message.controller.MessageReference
@@ -51,11 +51,18 @@ import net.thunderbird.feature.widget.mandai.WidgetMeeting
 import net.thunderbird.feature.widget.mandai.WidgetTask
 
 private const val EXPANDED_HEIGHT_DP = 180
-private const val BRAND_BLUE_COLOR = 0xFF0F48A1
+private const val BRAND_BLUE_DAY_COLOR = 0xFF0F48A1
+private const val BRAND_BLUE_NIGHT_COLOR = 0xFF9CC3FF
 private const val BRAND_CYAN_COLOR = 0xFF00B0FE
 
-private val BrandBlue = ColorProvider(Color(BRAND_BLUE_COLOR))
-private val BrandCyan = ColorProvider(Color(BRAND_CYAN_COLOR))
+private val BrandBlue = ColorProvider(
+    day = Color(BRAND_BLUE_DAY_COLOR),
+    night = Color(BRAND_BLUE_NIGHT_COLOR),
+)
+private val BrandCyan = ColorProvider(
+    day = Color(BRAND_CYAN_COLOR),
+    night = Color(BRAND_CYAN_COLOR),
+)
 private val ExpandedThreshold = EXPANDED_HEIGHT_DP.dp
 
 @Composable
