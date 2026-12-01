@@ -8,6 +8,7 @@ import kotlinx.coroutines.launch
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -165,7 +166,14 @@ internal class AiComposeViewModel(
 
     private fun generate(request: PendingRequest) {
         lastRequest = request
-        run(AiTextRequest(instruction = INSTRUCTION, content = buildContent(request)), restoreOnFailure = null)
+        run(
+            AiTextRequest(
+                instruction = INSTRUCTION,
+                content = buildContent(request),
+                purpose = AiPurpose.Compose,
+            ),
+            restoreOnFailure = null,
+        )
     }
 
     /**
@@ -179,10 +187,24 @@ internal class AiComposeViewModel(
         updateState { it.copy(previousDrafts = it.previousDrafts + current.draft) }
         if (change == null) {
             val request = lastRequest ?: return
-            run(AiTextRequest(instruction = INSTRUCTION, content = buildContent(request)), current.draft)
+            run(
+                AiTextRequest(
+                    instruction = INSTRUCTION,
+                    content = buildContent(request),
+                    purpose = AiPurpose.Compose,
+                ),
+                current.draft,
+            )
         } else {
             val content = "Change: $change\n\nEmail:\n${current.draft}"
-            run(AiTextRequest(instruction = REFINE_INSTRUCTION, content = content), current.draft)
+            run(
+                AiTextRequest(
+                    instruction = REFINE_INSTRUCTION,
+                    content = content,
+                    purpose = AiPurpose.Compose,
+                ),
+                current.draft,
+            )
         }
     }
 

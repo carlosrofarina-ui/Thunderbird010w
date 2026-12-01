@@ -10,6 +10,7 @@ import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -138,6 +139,7 @@ internal class AiCalendarViewModel(
             AiTextRequest(
                 instruction = CalendarEventPrompt.instruction(localDateTimeProvider.now()),
                 content = CalendarEventPrompt.content(request.subject, text),
+                purpose = AiPurpose.CalendarEvent,
             ),
         ).collect { result ->
             when (result) {

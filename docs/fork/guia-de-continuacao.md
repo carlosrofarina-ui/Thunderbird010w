@@ -412,6 +412,18 @@ Plano em [`docs/plans/78.md`](../plans/78.md). Flag `mandai_backup` (desligada p
 - Código em `feature/ai/internal/backup`; a tela abre por `FeatureLauncherTarget.MandaiBackup`. O WhatsApp não tem
   configuração persistida e o consentimento por conta (`ai_consent`) fica de fora.
 
+### Uso e custo da IA (PR-80)
+
+Plano em [`docs/plans/80.md`](../plans/80.md). Flag `ai_usage` (ligada só no debug). O ponto único é o
+`OpenAiCompatibleChatClient`, que passa a pedir `usage` ao OpenRouter (`usage.include` e `stream_options.include_usage`)
+e chama `AiUsageRecorder`. O custo do provedor vence; sem ele, o `AiPriceTable` estima por caracteres divididos por 4.
+O histórico fica num `ConfigStore` com backend exclusivo `ai_usage` (até 2000 chamadas, só função, modelo, tokens e
+custo). `DefaultAiTextGenerator` aplica o teto de `AiSettings.monthlyLimitUsd`: em 100% bloqueia só as funções
+automáticas (`AiPurpose.isAutomatic`: agenda automática, tarefas, briefing e phishing) e avisa uma vez por mês em 80%
+com notificação local. As ações manuais continuam, porque o toque do usuário é a confirmação. A tela "Uso da IA" abre
+por um botão na tela de configurações de IA e mostra total do mês, por função e por dia, com o campo do teto e o botão
+de limpar histórico.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

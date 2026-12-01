@@ -27,6 +27,7 @@ internal class DefaultAiSettingsRepository(
                 ?.let(secretCipher::decrypt).orEmpty(),
             telegramChatId = config.encryptedTelegramChatId.takeIf { it.isNotEmpty() }
                 ?.let(secretCipher::decrypt).orEmpty(),
+            monthlyLimitUsd = config.monthlyLimitUsd,
         )
     }
 
@@ -47,6 +48,7 @@ internal class DefaultAiSettingsRepository(
                 telegramEnabled = settings.telegramEnabled,
                 encryptedTelegramBotToken = encryptedTelegramBotToken,
                 encryptedTelegramChatId = encryptedTelegramChatId,
+                monthlyLimitUsd = settings.monthlyLimitUsd,
             )
         }
     }

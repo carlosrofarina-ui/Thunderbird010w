@@ -4,6 +4,7 @@ import kotlinx.coroutines.flow.first
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiSummaryResult
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
@@ -35,7 +36,9 @@ internal class DefaultAiMessageTextSummarizer(
 
         val summary = StringBuilder()
         var failure: AiSummaryResult.Failed? = null
-        textGenerator.generate(AiTextRequest(instruction = INSTRUCTION, content = content)).collect { result ->
+        textGenerator.generate(
+            AiTextRequest(instruction = INSTRUCTION, content = content, purpose = AiPurpose.Summary),
+        ).collect { result ->
             when (result) {
                 is AiTextResult.Delta -> summary.append(result.text)
                 AiTextResult.Completed -> Unit

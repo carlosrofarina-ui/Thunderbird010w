@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.feature.ai.AiError
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTaskResult
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
@@ -34,6 +35,7 @@ class DefaultAiTaskExtractorTest {
         assertThat(result).isInstanceOf(AiTaskResult.Found::class)
         assertThat((result as AiTaskResult.Found).tasks).hasSize(1)
         assertThat(generator.requests).hasSize(1)
+        assertThat(generator.requests.single().purpose).isEqualTo(AiPurpose.Tasks)
     }
 
     @Test

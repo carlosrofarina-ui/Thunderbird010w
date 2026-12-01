@@ -15,6 +15,9 @@ import kotlinx.serialization.json.Json
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
+import net.thunderbird.feature.ai.internal.usage.AiProviderUsage
+import net.thunderbird.feature.ai.internal.usage.AiUsageRecorder
+import net.thunderbird.feature.ai.internal.usage.NoOpAiUsageRecorder
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -30,6 +33,7 @@ import okhttp3.Response
 internal class OpenAiCompatibleChatClient(
     private val okHttpClient: OkHttpClient,
     private val ioDispatcher: CoroutineDispatcher,
+    private val usageRecorder: AiUsageRecorder = NoOpAiUsageRecorder,
 ) : AiChatClient {
 
     private val json = Json {
@@ -47,7 +51,7 @@ internal class OpenAiCompatibleChatClient(
         val call = okHttpClient.newCall(httpRequest)
         val cancellationHandle = currentCoroutineContext().job.invokeOnCompletion { call.cancel() }
         try {
-            call.execute().use { response -> emitResponse(response) }
+            call.execute().use { response -> emitResponse(response, connection, request) }
         } catch (_: IOException) {
             emit(AiTextResult.Failed(AiError.Network))
         } finally {
@@ -62,7 +66,13 @@ internal class OpenAiCompatibleChatClient(
         }
         val body = json.encodeToString(
             ChatRequest.serializer(),
-            ChatRequest(model = connection.model, messages = messages, stream = true),
+            ChatRequest(
+                model = connection.model,
+                messages = messages,
+                stream = true,
+                usage = UsageRequest(include = true),
+                streamOptions = StreamOptions(includeUsage = true),
+            ),
         )
 
         return Request.Builder()
@@ -73,7 +83,12 @@ internal class OpenAiCompatibleChatClient(
             .build()
     }
 
-    private suspend fun FlowCollector<AiTextResult>.emitResponse(response: Response) {
+    @Suppress("ReturnCount")
+    private suspend fun FlowCollector<AiTextResult>.emitResponse(
+        response: Response,
+        connection: AiConnection,
+        request: AiTextRequest,
+    ) {
         if (!response.isSuccessful) {
             emit(AiTextResult.Failed(response.code.toAiError()))
             return
@@ -86,21 +101,42 @@ internal class OpenAiCompatibleChatClient(
             .map { it.removePrefix(DATA_PREFIX).trim() }
             .takeWhile { it != DONE_MARKER }
 
-        var receivedText = false
+        val receivedText = StringBuilder()
+        var providerUsage: ChatUsage? = null
         for (data in events) {
-            val text = try {
-                json.decodeFromString(ChatChunk.serializer(), data).choices.firstOrNull()?.delta?.content
+            val chunk = try {
+                json.decodeFromString(ChatChunk.serializer(), data)
             } catch (_: SerializationException) {
                 emit(AiTextResult.Failed(AiError.InvalidResponse))
                 return
             }
+            chunk.usage?.let { providerUsage = it }
+            val text = chunk.choices.firstOrNull()?.delta?.content
             if (!text.isNullOrEmpty()) {
-                receivedText = true
+                receivedText.append(text)
                 emit(AiTextResult.Delta(text))
             }
         }
 
-        emit(if (receivedText) AiTextResult.Completed else AiTextResult.Failed(AiError.InvalidResponse))
+        if (receivedText.isEmpty()) {
+            emit(AiTextResult.Failed(AiError.InvalidResponse))
+            return
+        }
+
+        runCatching {
+            usageRecorder.record(
+                purpose = request.purpose,
+                model = connection.model,
+                promptText = request.instruction + request.content.orEmpty(),
+                completionText = receivedText.toString(),
+                usage = AiProviderUsage(
+                    promptTokens = providerUsage?.promptTokens,
+                    completionTokens = providerUsage?.completionTokens,
+                    costUsd = providerUsage?.cost,
+                ),
+            )
+        }
+        emit(AiTextResult.Completed)
     }
 
     private fun Int.toAiError(): AiError = when (this) {
@@ -114,6 +150,18 @@ internal class OpenAiCompatibleChatClient(
         val model: String,
         val messages: List<ChatMessage>,
         val stream: Boolean,
+        val usage: UsageRequest? = null,
+        @SerialName("stream_options") val streamOptions: StreamOptions? = null,
+    )
+
+    @Serializable
+    private data class UsageRequest(
+        val include: Boolean,
+    )
+
+    @Serializable
+    private data class StreamOptions(
+        @SerialName("include_usage") val includeUsage: Boolean,
     )
 
     @Serializable
@@ -125,6 +173,14 @@ internal class OpenAiCompatibleChatClient(
     @Serializable
     private data class ChatChunk(
         val choices: List<ChatChoice> = emptyList(),
+        val usage: ChatUsage? = null,
+    )
+
+    @Serializable
+    private data class ChatUsage(
+        @SerialName("prompt_tokens") val promptTokens: Int? = null,
+        @SerialName("completion_tokens") val completionTokens: Int? = null,
+        val cost: Double? = null,
     )
 
     @Serializable

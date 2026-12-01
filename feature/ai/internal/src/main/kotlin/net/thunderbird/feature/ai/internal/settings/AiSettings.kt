@@ -10,9 +10,14 @@ internal data class AiSettings(
     val telegramEnabled: Boolean = true,
     val telegramBotToken: String = "",
     val telegramChatId: String = "",
+    val monthlyLimitUsd: Double = 0.0,
 ) {
     val isComplete: Boolean
         get() = isBaseUrlValid(baseUrl) && model.isNotBlank() && apiKey.isNotBlank()
+
+    /** A limit of zero or less means no monthly spending cap. */
+    val hasMonthlyLimit: Boolean
+        get() = monthlyLimitUsd > 0.0
 
     val isTelegramActive: Boolean
         get() = telegramEnabled && telegramBotToken.isNotBlank() && telegramChatId.isNotBlank()

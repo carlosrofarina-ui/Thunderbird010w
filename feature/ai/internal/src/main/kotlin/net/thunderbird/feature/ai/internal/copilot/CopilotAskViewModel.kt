@@ -10,6 +10,7 @@ import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -117,6 +118,7 @@ internal class CopilotAskViewModel(
         val request = AiTextRequest(
             instruction = CopilotAskPrompt.INSTRUCTION,
             content = CopilotAskPrompt.buildContent(question, messages, ZoneId.systemDefault()),
+            purpose = AiPurpose.Copilot,
         )
         textGenerator.generate(request).collect { result ->
             when (result) {

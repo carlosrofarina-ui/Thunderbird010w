@@ -54,4 +54,9 @@ enum class AiFeature {
      * a short summary made by the AI.
      */
     Briefing,
+
+    /**
+     * Record the cost of each AI call, show a usage report and enforce an optional monthly spending cap.
+     */
+    Usage,
 }

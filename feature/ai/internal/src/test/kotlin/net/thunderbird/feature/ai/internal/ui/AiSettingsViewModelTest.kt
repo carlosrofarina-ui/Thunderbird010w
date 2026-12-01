@@ -30,6 +30,8 @@ import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.TelegramTest
+import net.thunderbird.feature.ai.internal.usage.AiUsageTotals
+import net.thunderbird.feature.ai.internal.usage.FakeAiUsageRepository
 import net.thunderbird.feature.ai.telegram.TelegramFailure
 import net.thunderbird.feature.ai.telegram.TelegramSendResult
 import net.thunderbird.feature.mail.message.autocalendar.TaskSettings
@@ -386,6 +388,31 @@ class AiSettingsViewModelTest {
         assertThat(testSubject.state.value.telegramTest).isEqualTo(TelegramTest.Idle)
     }
 
+    @Test
+    fun `should keep the monthly limit when saving the settings`() = runTest {
+        val repository = FakeAiSettingsRepository(savedSettings.copy(monthlyLimitUsd = 3.0))
+        val testSubject = createTestSubject(repository = repository)
+
+        testSubject.event(Event.OnModelChange("other/model"))
+        testSubject.event(Event.OnSaveClick)
+
+        assertThat(repository.saved.single().monthlyLimitUsd).isEqualTo(3.0)
+    }
+
+    @Test
+    fun `should warn in the settings when the usage is above 80 percent`() = runTest {
+        val usageRepository = FakeAiUsageRepository().apply {
+            totalsOverride = AiUsageTotals(totalUsd = 0.9)
+        }
+
+        val testSubject = createTestSubject(
+            repository = FakeAiSettingsRepository(savedSettings.copy(monthlyLimitUsd = 1.0)),
+            usageRepository = usageRepository,
+        )
+
+        assertThat(testSubject.state.value.usageWarning).isTrue()
+    }
+
     private fun createTestSubject(
         repository: FakeAiSettingsRepository = FakeAiSettingsRepository(savedSettings),
         chatClient: FakeAiChatClient = FakeAiChatClient(),
@@ -393,6 +420,7 @@ class AiSettingsViewModelTest {
         scheduler: FakeTelegramScheduler = FakeTelegramScheduler(),
         tasksRepository: FakeTaskSettingsRepository = FakeTaskSettingsRepository(),
         briefingRepository: FakeDailyBriefingSettingsRepository = FakeDailyBriefingSettingsRepository(),
+        usageRepository: FakeAiUsageRepository = FakeAiUsageRepository(),
     ) = AiSettingsViewModel(
         settingsRepository = repository,
         chatClient = chatClient,
@@ -400,6 +428,7 @@ class AiSettingsViewModelTest {
         telegramScheduler = scheduler,
         tasksSettingsRepository = tasksRepository,
         briefingSettingsRepository = briefingRepository,
+        usageRepository = usageRepository,
     )
 }
 

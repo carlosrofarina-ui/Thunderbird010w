@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -121,7 +122,13 @@ internal class AiThreadSummaryViewModel(
 
     private suspend fun generate(threadKey: String, fingerprint: String, content: String) {
         val raw = StringBuilder()
-        textGenerator.generate(AiTextRequest(instruction = ThreadSummaryPrompt.INSTRUCTION, content = content))
+        textGenerator.generate(
+            AiTextRequest(
+                instruction = ThreadSummaryPrompt.INSTRUCTION,
+                content = content,
+                purpose = AiPurpose.ThreadSummary,
+            ),
+        )
             .collect { result ->
                 when (result) {
                     is AiTextResult.Delta -> {

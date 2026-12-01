@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -87,7 +88,11 @@ internal class BriefingViewModel(
         updateState { it.copy(summary = "", isSummaryLoading = true, summaryFailed = false) }
         summaryJob = viewModelScope.launch(failureHandler) {
             textGenerator.generate(
-                AiTextRequest(instruction = BriefingSummaryPrompt.INSTRUCTION, content = prompt),
+                AiTextRequest(
+                    instruction = BriefingSummaryPrompt.INSTRUCTION,
+                    content = prompt,
+                    purpose = AiPurpose.Briefing,
+                ),
             ).collect { result ->
                 when (result) {
                     is AiTextResult.Delta -> updateState { it.copy(summary = it.summary + result.text) }

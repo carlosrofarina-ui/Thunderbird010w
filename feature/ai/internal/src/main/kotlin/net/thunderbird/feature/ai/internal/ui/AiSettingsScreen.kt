@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -36,6 +40,7 @@ import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.State
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.TelegramTest
+import net.thunderbird.feature.ai.internal.usage.AiUsageScreen
 import net.thunderbird.feature.ai.telegram.TelegramFailure
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -53,6 +58,15 @@ internal fun AiSettingsScreen(
         when (effect) {
             Effect.NavigateBack -> onBack()
         }
+    }
+    var showUsage by rememberSaveable { mutableStateOf(false) }
+
+    if (showUsage) {
+        AiUsageScreen(
+            onBack = { showUsage = false },
+            modifier = modifier,
+        )
+        return
     }
 
     Scaffold(
@@ -76,6 +90,11 @@ internal fun AiSettingsScreen(
             showQuickReplies = availability.isAvailable(AiFeature.QuickReply),
             showTasks = availability.isAvailable(AiFeature.Tasks),
             showBriefing = availability.isAvailable(AiFeature.Briefing),
+            onOpenUsage = if (availability.isAvailable(AiFeature.Usage)) {
+                { showUsage = true }
+            } else {
+                null
+            },
         )
     }
 }
@@ -91,6 +110,7 @@ internal fun AiSettingsContent(
     showQuickReplies: Boolean = false,
     showTasks: Boolean = false,
     showBriefing: Boolean = false,
+    onOpenUsage: (() -> Unit)? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -103,6 +123,14 @@ internal fun AiSettingsContent(
             text = stringResource(R.string.ai_internal_settings_privacy_notice),
             modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
         )
+        if (state.usageWarning) {
+            TextBodyMedium(
+                text = stringResource(R.string.ai_internal_usage_warning),
+                modifier = Modifier
+                    .padding(horizontal = BoltTheme.spacings.double)
+                    .testTag(AiSettingsTestTags.USAGE_WARNING),
+            )
+        }
         AiSettingsSwitches(
             state = state,
             onEvent = onEvent,
@@ -140,10 +168,48 @@ internal fun AiSettingsContent(
         if (showTelegram) TelegramSection(state = state, onEvent = onEvent)
         if (showBriefing) BriefingSection(state = state, onEvent = onEvent)
         AiSettingsActions(state = state, onEvent = onEvent)
-        // Only shown when the flag ai_calendar_auto is on.
-        if (onOpenAutoCalendar != null) {
-            AutoCalendarEntry(onClick = onOpenAutoCalendar)
-        }
+        SettingsEntries(onOpenAutoCalendar = onOpenAutoCalendar, onOpenUsage = onOpenUsage)
+    }
+}
+
+@Composable
+private fun SettingsEntries(
+    onOpenAutoCalendar: (() -> Unit)?,
+    onOpenUsage: (() -> Unit)?,
+) {
+    // Only shown when the flag ai_calendar_auto is on.
+    if (onOpenAutoCalendar != null) {
+        AutoCalendarEntry(onClick = onOpenAutoCalendar)
+    }
+    // Only shown when the flag ai_usage is on.
+    if (onOpenUsage != null) {
+        AiSettingsEntry(
+            title = stringResource(R.string.ai_internal_usage_title),
+            text = stringResource(R.string.ai_internal_usage_intro),
+            onClick = onOpenUsage,
+            testTag = AiSettingsTestTags.USAGE,
+        )
+    }
+}
+
+@Composable
+private fun AiSettingsEntry(
+    title: String,
+    text: String,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+        modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
+    ) {
+        TextTitleMedium(text = title)
+        TextBodyMedium(text = text)
+        ButtonOutlined(
+            text = title,
+            onClick = onClick,
+            modifier = Modifier.testTag(testTag),
+        )
     }
 }
 
@@ -376,6 +442,8 @@ internal object AiSettingsTestTags {
     const val MODEL = "AiSettingsModel"
     const val API_KEY = "AiSettingsApiKey"
     const val AUTO_CALENDAR = "AiSettingsAutoCalendar"
+    const val USAGE = "AiSettingsUsage"
+    const val USAGE_WARNING = "AiSettingsUsageWarning"
     const val TELEGRAM_ENABLED = "AiSettingsTelegramEnabled"
     const val TELEGRAM_TOKEN = "AiSettingsTelegramToken"
     const val TELEGRAM_CHAT_ID = "AiSettingsTelegramChatId"

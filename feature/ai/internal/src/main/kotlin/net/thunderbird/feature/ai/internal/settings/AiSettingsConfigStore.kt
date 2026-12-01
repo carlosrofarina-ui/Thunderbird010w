@@ -24,6 +24,7 @@ internal data class AiSettingsConfig(
     val telegramEnabled: Boolean = true,
     val encryptedTelegramBotToken: String = "",
     val encryptedTelegramChatId: String = "",
+    val monthlyLimitUsd: Double = 0.0,
 )
 
 internal interface AiSettingsConfigStore : ConfigStore<AiSettingsConfig>
@@ -43,9 +44,10 @@ private object AiSettingsConfigKeys {
     val TELEGRAM_ENABLED = ConfigKey.BooleanKey("ai_telegram_enabled")
     val ENCRYPTED_TELEGRAM_BOT_TOKEN = ConfigKey.StringKey("ai_encrypted_telegram_bot_token")
     val ENCRYPTED_TELEGRAM_CHAT_ID = ConfigKey.StringKey("ai_encrypted_telegram_chat_id")
+    val MONTHLY_LIMIT_USD = ConfigKey.DoubleKey("ai_monthly_limit_usd")
 }
 
-private const val CONFIG_VERSION = 3
+private const val CONFIG_VERSION = 4
 
 private class AiSettingsConfigDefinition : ConfigDefinition<AiSettingsConfig> {
     override val version: Int = CONFIG_VERSION
@@ -61,6 +63,7 @@ private class AiSettingsConfigDefinition : ConfigDefinition<AiSettingsConfig> {
         AiSettingsConfigKeys.TELEGRAM_ENABLED,
         AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_BOT_TOKEN,
         AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_CHAT_ID,
+        AiSettingsConfigKeys.MONTHLY_LIMIT_USD,
     )
     override val mapper: ConfigMapper<AiSettingsConfig> = AiSettingsConfigMapper()
     override val migration: ConfigMigration = object : ConfigMigration {
@@ -83,6 +86,7 @@ private class AiSettingsConfigMapper : ConfigMapper<AiSettingsConfig> {
         this[AiSettingsConfigKeys.TELEGRAM_ENABLED] = obj.telegramEnabled
         this[AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_BOT_TOKEN] = obj.encryptedTelegramBotToken
         this[AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_CHAT_ID] = obj.encryptedTelegramChatId
+        this[AiSettingsConfigKeys.MONTHLY_LIMIT_USD] = obj.monthlyLimitUsd
     }
 
     override fun fromConfig(config: Config): AiSettingsConfig {
@@ -101,6 +105,7 @@ private class AiSettingsConfigMapper : ConfigMapper<AiSettingsConfig> {
                 ?: default.encryptedTelegramBotToken,
             encryptedTelegramChatId = config[AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_CHAT_ID]
                 ?: default.encryptedTelegramChatId,
+            monthlyLimitUsd = config[AiSettingsConfigKeys.MONTHLY_LIMIT_USD] ?: default.monthlyLimitUsd,
         )
     }
 }

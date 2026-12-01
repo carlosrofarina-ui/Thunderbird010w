@@ -28,6 +28,7 @@ internal interface AiSettingsContract {
         val telegramBotToken: String = "",
         val telegramChatId: String = "",
         val telegramTest: TelegramTest = TelegramTest.Idle,
+        val usageWarning: Boolean = false,
     )
 
     sealed interface TelegramTest {
