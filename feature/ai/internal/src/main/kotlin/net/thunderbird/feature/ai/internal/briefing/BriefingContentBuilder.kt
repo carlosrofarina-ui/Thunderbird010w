@@ -64,9 +64,10 @@ internal object BriefingContentBuilder {
     private fun dueTasks(tasks: List<EmailTask>, today: LocalDate): List<EmailTask> = tasks
         .asSequence()
         .filter { task ->
+            val dueDate = task.dueDate
             task.status == EmailTaskStatus.Open &&
-                task.dueDate != null &&
-                !task.dueDate.isAfter(today)
+                dueDate != null &&
+                !dueDate.isAfter(today)
         }
         .sortedWith(compareBy<EmailTask> { it.dueDate }.thenBy { it.description.lowercase() })
         .take(MAX_TASKS)
