@@ -35,6 +35,7 @@ dependencies {
     implementation(projects.feature.ai.api)
     implementation(projects.feature.diagnostics.api)
     implementation(projects.feature.mail.message.autocalendar.api)
+    implementation(projects.feature.mail.message.rule.api)
     implementation(projects.feature.mail.message.pin.api)
     implementation(projects.feature.mail.message.replytemplate.api)
     implementation(projects.feature.mail.message.invite.api)

@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.8",
+  "version": "2026-12-01.9",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -238,6 +238,11 @@
       "key": "ai_search",
       "default": false,
       "description": "Turns a natural-language question into structured search filters with the AI assistant."
+    },
+    {
+      "key": "ai_rules",
+      "default": false,
+      "description": "Turns a rule written in natural language into structured conditions and an action, and applies it to new Inbox messages."
     }
   ],
   "overrides": {
@@ -273,7 +278,8 @@
         "diagnostics": true,
         "mandai_backup": true,
         "ai_usage": true,
-        "ai_search": true
+        "ai_search": true,
+        "ai_rules": true
       },
       "daily": {
         "display_in_app_notifications": true,
