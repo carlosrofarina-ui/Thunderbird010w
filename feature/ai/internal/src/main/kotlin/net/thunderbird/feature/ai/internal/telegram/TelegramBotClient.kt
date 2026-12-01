@@ -92,7 +92,8 @@ internal class TelegramBotClient(
             if (!response.ok) {
                 TelegramClientResult.Failure(TelegramFailure.InvalidResponse)
             } else {
-                TelegramClientResult.Success(response.result.mapNotNull(UpdateDto::toIncomingMessage))
+                // Every update is returned, even without a message, so the caller can advance the offset past it.
+                TelegramClientResult.Success(response.result.map(UpdateDto::toIncomingMessage))
             }
         }
     }
@@ -153,15 +154,12 @@ internal class TelegramBotClient(
         @SerialName("update_id") val updateId: Long = 0,
         val message: IncomingMessageDto? = null,
     ) {
-        fun toIncomingMessage(): TelegramIncomingMessage? {
-            val message = message ?: return null
-            return TelegramIncomingMessage(
-                updateId = updateId,
-                messageId = message.messageId,
-                replyToMessageId = message.replyToMessage?.messageId,
-                text = message.text,
-            )
-        }
+        fun toIncomingMessage(): TelegramIncomingMessage = TelegramIncomingMessage(
+            updateId = updateId,
+            messageId = message?.messageId ?: 0L,
+            replyToMessageId = message?.replyToMessage?.messageId,
+            text = message?.text,
+        )
     }
 
     @Serializable

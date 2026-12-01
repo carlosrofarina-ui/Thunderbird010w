@@ -124,7 +124,7 @@ class TelegramBotClientTest {
     }
 
     @Test
-    fun `get updates should keep only messages with a derived reply`() = runTest {
+    fun `get updates should return every update so the offset can advance`() = runTest {
         // Arrange
         server.enqueue(
             json(
@@ -138,7 +138,14 @@ class TelegramBotClientTest {
         val result = testSubject.getUpdates("test-token", offset = 0)
 
         // Assert
-        assertThat(result).isEqualTo(TelegramClientResult.Success(emptyList<TelegramIncomingMessage>()))
+        assertThat(result).isEqualTo(
+            TelegramClientResult.Success(
+                listOf(
+                    TelegramIncomingMessage(updateId = 1, messageId = 5, replyToMessageId = null, text = "no reply"),
+                    TelegramIncomingMessage(updateId = 2, messageId = 0, replyToMessageId = null, text = null),
+                ),
+            ),
+        )
         assertThat(server.takeRequest().path).isEqualTo("/bottest-token/getUpdates?offset=0&timeout=0")
     }
 
