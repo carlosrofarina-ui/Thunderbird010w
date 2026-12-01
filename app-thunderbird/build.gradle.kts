@@ -284,6 +284,7 @@ dependencies {
     androidTestImplementation(libs.androidx.test.uiautomator)
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.kotlinx.coroutines.core)
+    androidTestImplementation(projects.core.android.account)
     androidTestImplementation(projects.feature.account.api)
     androidTestImplementation(projects.feature.account.common)
     androidTestImplementation(projects.feature.account.setup)

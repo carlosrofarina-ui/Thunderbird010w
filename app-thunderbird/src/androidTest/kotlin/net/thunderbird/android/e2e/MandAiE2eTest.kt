@@ -218,7 +218,7 @@ class MandAiE2eTest {
 
     private fun dumpUi(name: String) {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val directory = context.getExternalFilesDir("e2e") ?: return
+        val directory = File(context.filesDir, "e2e")
         directory.mkdirs()
         runCatching {
             FileOutputStream(File(directory, "$name.xml")).use { output ->

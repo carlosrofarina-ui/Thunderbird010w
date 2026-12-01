@@ -8,6 +8,7 @@ import com.fsck.k9.mail.AuthType
 import com.fsck.k9.mail.ConnectionSecurity
 import com.fsck.k9.mail.ServerSettings
 import kotlinx.coroutines.runBlocking
+import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.account.AccountId
 import net.thunderbird.feature.account.AccountIdFactory
 import net.thunderbird.feature.account.usecase.GetDefaultAccountId
@@ -20,7 +21,10 @@ import org.koin.core.context.GlobalContext
  */
 fun ensureE2eAccount(): AccountId {
     val koin = GlobalContext.get()
-    koin.get<GetDefaultAccountId>()()?.let { return it }
+    koin.get<GetDefaultAccountId>()()?.let { existingAccountId ->
+        koin.get<LegacyAccountManager>().updateSync(existingAccountId) { it.copy(isUploadSentMessages = false) }
+        return existingAccountId
+    }
 
     val creator = koin.get<AccountSetupExternalContract.AccountCreator>()
     val account = Account(
@@ -59,12 +63,18 @@ fun ensureE2eAccount(): AccountId {
         ),
     )
 
-    return when (val result = runBlocking { creator.createAccount(account) }) {
+    val accountId = when (val result = runBlocking { creator.createAccount(account) }) {
         is AccountSetupExternalContract.AccountCreator.AccountCreatorResult.Success -> result.accountId
 
         is AccountSetupExternalContract.AccountCreator.AccountCreatorResult.Error ->
             error("Could not create the E2E account: ${result.message}")
     }
+
+    // O GreenMail não recebe o papel de "Enviados" automático; sem desligar o upload o app abre o aviso de pasta
+    // de enviados ausente e não manda a mensagem. O teste verifica a entrega por SMTP, não a cópia em Enviados.
+    koin.get<LegacyAccountManager>().updateSync(accountId) { it.copy(isUploadSentMessages = false) }
+
+    return accountId
 }
 
 /**
