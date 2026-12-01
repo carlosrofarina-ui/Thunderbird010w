@@ -4,8 +4,6 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import android.view.View
-import java.io.File
-import java.io.FileOutputStream
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -40,6 +38,8 @@ import app.k9mail.feature.launcher.FeatureLauncherActivity
 import app.k9mail.feature.launcher.FeatureLauncherTarget
 import com.fsck.k9.ui.R
 import com.fsck.k9.ui.settings.SettingsActivity
+import java.io.File
+import java.io.FileOutputStream
 import net.thunderbird.app.common.MainActivity
 import org.hamcrest.Matcher
 import org.hamcrest.Matchers.containsString
