@@ -66,30 +66,7 @@ class LegacySubscriptionRepository(
         cancelledKeys: Set<String>,
     ): List<SubscriptionSender> {
         val inboxFolderId = account.inboxFolderId ?: return emptyList()
-
-        val loaded = runCatching {
-            messageListRepository.getMessages(
-                accountId = account.id,
-                selection = "${MessageColumns.FOLDER_ID} = ?",
-                selectionArgs = arrayOf(inboxFolderId.toString()),
-                sortOrder = "${MessageColumns.DATE} DESC, ${MessageColumns.ID} DESC LIMIT $MAX_MESSAGES_PER_ACCOUNT",
-            ) { message ->
-                val from = message.fromAddresses.firstOrNull()
-                LoadedMessage(
-                    sender = SubscriptionMessage(
-                        key = MessageReference(account.id, message.folderId, message.messageServerId)
-                            .toIdentityString(),
-                        accountId = account.id.toString(),
-                        address = from?.address.orEmpty(),
-                        name = from?.personal,
-                        dateMillis = message.messageDate,
-                    ),
-                    reference = MessageReference(account.id, message.folderId, message.messageServerId),
-                )
-            }
-        }.getOrDefault(emptyList())
-
-        val allByAddress = loaded
+        val allByAddress = loadMessages(account, inboxFolderId)
             .filter { it.sender.address.isNotBlank() }
             .groupBy { it.sender.address.lowercase() }
         val recentByAddress = allByAddress.mapValues { (_, messages) ->
@@ -100,24 +77,56 @@ class LegacySubscriptionRepository(
             .sortedByDescending { it.value.size }
             .take(MAX_HEADER_LOOKUPS)
             .mapNotNull { (address, recent) ->
-                val key = SubscriptionKey.of(account.id.toString(), address)
-                if (key in cancelledKeys) return@mapNotNull null
-
-                val latest = recent.maxBy { it.sender.dateMillis }
-                val method = runCatching {
-                    SubscriptionHeaders.methodOf(messageRepository.getHeaders(latest.reference))
-                }.getOrNull() ?: return@mapNotNull null
-
-                referencesBySender[key] = allByAddress[address].orEmpty().map { it.reference }
-                SubscriptionSender(
-                    accountId = account.id.toString(),
-                    address = address,
-                    name = latest.sender.name?.takeIf { it.isNotBlank() },
-                    messageCount = recent.size,
-                    lastMessageDateMillis = latest.sender.dateMillis,
-                    method = method,
-                )
+                toSender(account, address, recent, allByAddress[address].orEmpty(), cancelledKeys)
             }
+    }
+
+    private fun loadMessages(account: LegacyAccount, inboxFolderId: Long): List<LoadedMessage> = runCatching {
+        messageListRepository.getMessages(
+            accountId = account.id,
+            selection = "${MessageColumns.FOLDER_ID} = ?",
+            selectionArgs = arrayOf(inboxFolderId.toString()),
+            sortOrder = "${MessageColumns.DATE} DESC, ${MessageColumns.ID} DESC LIMIT $MAX_MESSAGES_PER_ACCOUNT",
+        ) { message ->
+            val from = message.fromAddresses.firstOrNull()
+            val reference = MessageReference(account.id, message.folderId, message.messageServerId)
+            LoadedMessage(
+                sender = SubscriptionMessage(
+                    key = reference.toIdentityString(),
+                    accountId = account.id.toString(),
+                    address = from?.address.orEmpty(),
+                    name = from?.personal,
+                    dateMillis = message.messageDate,
+                ),
+                reference = reference,
+            )
+        }
+    }.getOrDefault(emptyList())
+
+    private fun toSender(
+        account: LegacyAccount,
+        address: String,
+        recent: List<LoadedMessage>,
+        all: List<LoadedMessage>,
+        cancelledKeys: Set<String>,
+    ): SubscriptionSender? {
+        val key = SubscriptionKey.of(account.id.toString(), address)
+        if (key in cancelledKeys) return null
+
+        val latest = recent.maxBy { it.sender.dateMillis }
+        val method = runCatching {
+            SubscriptionHeaders.methodOf(messageRepository.getHeaders(latest.reference))
+        }.getOrNull() ?: return null
+
+        referencesBySender[key] = all.map { it.reference }
+        return SubscriptionSender(
+            accountId = account.id.toString(),
+            address = address,
+            name = latest.sender.name?.takeIf { it.isNotBlank() },
+            messageCount = recent.size,
+            lastMessageDateMillis = latest.sender.dateMillis,
+            method = method,
+        )
     }
 
     private data class LoadedMessage(

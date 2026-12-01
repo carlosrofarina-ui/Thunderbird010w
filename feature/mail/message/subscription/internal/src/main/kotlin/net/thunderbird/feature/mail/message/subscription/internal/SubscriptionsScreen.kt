@@ -83,47 +83,7 @@ internal fun SubscriptionsContent(
             .padding(BoltTheme.spacings.double),
     ) {
         TextBodyMedium(text = stringResource(R.string.subscription_internal_intro))
-
-        when {
-            state.error == SubscriptionsContract.Error.LoadFailed -> {
-                TextBodyMedium(text = stringResource(R.string.subscription_internal_load_failed))
-            }
-
-            state.isLoading -> TextBodyMedium(text = stringResource(R.string.subscription_internal_loading))
-
-            state.senders.isEmpty() -> {
-                TextBodyMedium(
-                    text = stringResource(R.string.subscription_internal_empty),
-                    modifier = Modifier.testTag(SubscriptionsTestTags.EMPTY),
-                )
-            }
-
-            else -> {
-                SelectionActions(state = state, onEvent = onEvent)
-                state.senders.forEach { sender ->
-                    SenderCard(
-                        sender = sender,
-                        selected = SubscriptionKey.of(sender.accountId, sender.address) in state.selectedKeys,
-                        onEvent = onEvent,
-                    )
-                }
-                SwitchInput(
-                    text = stringResource(R.string.subscription_internal_move_to_trash),
-                    checked = state.moveToTrash,
-                    onCheckedChange = { onEvent(SubscriptionsContract.Event.OnMoveToTrashChange(it)) },
-                    modifier = Modifier.testTag(SubscriptionsTestTags.MOVE_TO_TRASH),
-                )
-                ButtonFilled(
-                    text = stringResource(R.string.subscription_internal_cancel_selected),
-                    onClick = { onEvent(SubscriptionsContract.Event.OnCancelClick) },
-                    enabled = state.selectedKeys.isNotEmpty() && !state.isWorking,
-                    modifier = Modifier.testTag(SubscriptionsTestTags.CANCEL),
-                )
-                if (state.isWorking) {
-                    TextBodyMedium(text = stringResource(R.string.subscription_internal_working))
-                }
-            }
-        }
+        SenderSection(state = state, onEvent = onEvent)
 
         state.message?.let { message ->
             TextBodyMedium(text = messageText(message))
@@ -141,6 +101,61 @@ internal fun SubscriptionsContent(
                 onDismiss = { onEvent(SubscriptionsContract.Event.OnDismissConfirmation) },
             )
         }
+    }
+}
+
+@Composable
+private fun SenderSection(
+    state: SubscriptionsContract.State,
+    onEvent: (SubscriptionsContract.Event) -> Unit,
+) {
+    when {
+        state.error == SubscriptionsContract.Error.LoadFailed -> {
+            TextBodyMedium(text = stringResource(R.string.subscription_internal_load_failed))
+        }
+
+        state.isLoading -> TextBodyMedium(text = stringResource(R.string.subscription_internal_loading))
+
+        state.senders.isEmpty() -> {
+            TextBodyMedium(
+                text = stringResource(R.string.subscription_internal_empty),
+                modifier = Modifier.testTag(SubscriptionsTestTags.EMPTY),
+            )
+        }
+
+        else -> {
+            SelectionActions(state = state, onEvent = onEvent)
+            state.senders.forEach { sender ->
+                SenderCard(
+                    sender = sender,
+                    selected = SubscriptionKey.of(sender.accountId, sender.address) in state.selectedKeys,
+                    onEvent = onEvent,
+                )
+            }
+            MoveToTrashAndCancel(state = state, onEvent = onEvent)
+        }
+    }
+}
+
+@Composable
+private fun MoveToTrashAndCancel(
+    state: SubscriptionsContract.State,
+    onEvent: (SubscriptionsContract.Event) -> Unit,
+) {
+    SwitchInput(
+        text = stringResource(R.string.subscription_internal_move_to_trash),
+        checked = state.moveToTrash,
+        onCheckedChange = { onEvent(SubscriptionsContract.Event.OnMoveToTrashChange(it)) },
+        modifier = Modifier.testTag(SubscriptionsTestTags.MOVE_TO_TRASH),
+    )
+    ButtonFilled(
+        text = stringResource(R.string.subscription_internal_cancel_selected),
+        onClick = { onEvent(SubscriptionsContract.Event.OnCancelClick) },
+        enabled = state.selectedKeys.isNotEmpty() && !state.isWorking,
+        modifier = Modifier.testTag(SubscriptionsTestTags.CANCEL),
+    )
+    if (state.isWorking) {
+        TextBodyMedium(text = stringResource(R.string.subscription_internal_working))
     }
 }
 

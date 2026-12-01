@@ -24,16 +24,13 @@ object ListUnsubscribeParser {
 
         val https = uris.firstOrNull { it.scheme == HTTPS_SCHEME }
         val mailto = uris.firstOrNull { it.scheme == MAILTO_SCHEME }
+        val oneClick = https != null && hasOneClick(listUnsubscribePost)
 
-        if (https != null && hasOneClick(listUnsubscribePost)) {
-            return UnsubscribeMethod.OneClick(https.toString())
+        return when {
+            oneClick -> UnsubscribeMethod.OneClick(https.toString())
+            mailto != null -> UnsubscribeMethod.Mailto(mailto.toString())
+            else -> https?.let { UnsubscribeMethod.Link(it.toString()) }
         }
-
-        if (mailto != null) {
-            return UnsubscribeMethod.Mailto(mailto.toString())
-        }
-
-        return https?.let { UnsubscribeMethod.Link(it.toString()) }
     }
 
     private fun extractUris(headerValue: String): List<URI> {
