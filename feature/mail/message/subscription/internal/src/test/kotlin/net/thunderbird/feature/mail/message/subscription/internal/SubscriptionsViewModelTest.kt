@@ -59,7 +59,7 @@ class SubscriptionsViewModelTest {
         val key = SubscriptionKey.of("one", "news@example.com")
 
         testSubject.event(SubscriptionsContract.Event.OnToggleSender(key))
-        assertThat(testSubject.state.value.selectedKeys).containsExactly(key)
+        assertThat(testSubject.state.value.selectedKeys).isEqualTo(setOf(key))
 
         testSubject.event(SubscriptionsContract.Event.OnClearSelection)
         assertThat(testSubject.state.value.selectedKeys).isEmpty()
@@ -74,9 +74,11 @@ class SubscriptionsViewModelTest {
 
         testSubject.event(SubscriptionsContract.Event.OnSelectAll)
 
-        assertThat(testSubject.state.value.selectedKeys).containsExactly(
-            SubscriptionKey.of("one", "a@example.com"),
-            SubscriptionKey.of("two", "b@example.com"),
+        assertThat(testSubject.state.value.selectedKeys).isEqualTo(
+            setOf(
+                SubscriptionKey.of("one", "a@example.com"),
+                SubscriptionKey.of("two", "b@example.com"),
+            ),
         )
     }
 
