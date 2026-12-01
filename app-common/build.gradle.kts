@@ -65,6 +65,7 @@ dependencies {
     implementation(projects.feature.mail.message.followup.internal)
     implementation(projects.feature.migration.provider)
     implementation(projects.feature.notification.api)
+    implementation(projects.feature.widget.mandai)
     implementation(projects.feature.widget.messageList)
 
     implementation(projects.feature.mail.message.api)

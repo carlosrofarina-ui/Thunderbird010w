@@ -226,6 +226,7 @@ include(
 )
 
 include(
+    ":feature:widget:mandai",
     ":feature:widget:message-list",
     ":feature:widget:message-list-glance",
     ":feature:widget:shortcut",

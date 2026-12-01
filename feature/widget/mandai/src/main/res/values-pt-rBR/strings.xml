@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mandai_widget_label">MandAI</string>
+    <string name="mandai_widget_description">Seu dia de relance: e-mails importantes não lidos, compromissos e tarefas.</string>
+    <string name="mandai_widget_greeting_morning">Bom dia</string>
+    <string name="mandai_widget_greeting_afternoon">Boa tarde</string>
+    <string name="mandai_widget_greeting_evening">Boa noite</string>
+    <string name="mandai_widget_unread_label">não lidos importantes</string>
+    <string name="mandai_widget_unread_overflow">%1$d+</string>
+    <string name="mandai_widget_briefing_line">Briefing: %1$d compromissos · %2$d não lidos · %3$d tarefas</string>
+    <string name="mandai_widget_meetings_title">Hoje</string>
+    <string name="mandai_widget_tasks_title">Tarefas</string>
+    <string name="mandai_widget_empty">Nada para hoje</string>
+    <string name="mandai_widget_task_due">Prazo %1$s</string>
+    <string name="mandai_widget_disabled">O widget do MandAI está desligado.</string>
+</resources>
