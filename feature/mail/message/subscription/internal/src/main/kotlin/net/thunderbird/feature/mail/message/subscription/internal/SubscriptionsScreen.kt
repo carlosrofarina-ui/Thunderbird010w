@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import java.text.DateFormat
 import java.util.Date
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.atom.card.CardOutlined
@@ -90,7 +92,7 @@ internal fun SubscriptionsContent(
         }
 
         if (state.history.isNotEmpty()) {
-            HistoryCard(history = state.history, onEvent = onEvent)
+            HistoryCard(history = state.history.toImmutableList(), onEvent = onEvent)
         }
 
         if (state.showConfirmation) {
@@ -142,20 +144,22 @@ private fun MoveToTrashAndCancel(
     state: SubscriptionsContract.State,
     onEvent: (SubscriptionsContract.Event) -> Unit,
 ) {
-    SwitchInput(
-        text = stringResource(R.string.subscription_internal_move_to_trash),
-        checked = state.moveToTrash,
-        onCheckedChange = { onEvent(SubscriptionsContract.Event.OnMoveToTrashChange(it)) },
-        modifier = Modifier.testTag(SubscriptionsTestTags.MOVE_TO_TRASH),
-    )
-    ButtonFilled(
-        text = stringResource(R.string.subscription_internal_cancel_selected),
-        onClick = { onEvent(SubscriptionsContract.Event.OnCancelClick) },
-        enabled = state.selectedKeys.isNotEmpty() && !state.isWorking,
-        modifier = Modifier.testTag(SubscriptionsTestTags.CANCEL),
-    )
-    if (state.isWorking) {
-        TextBodyMedium(text = stringResource(R.string.subscription_internal_working))
+    Column(verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default)) {
+        SwitchInput(
+            text = stringResource(R.string.subscription_internal_move_to_trash),
+            checked = state.moveToTrash,
+            onCheckedChange = { onEvent(SubscriptionsContract.Event.OnMoveToTrashChange(it)) },
+            modifier = Modifier.testTag(SubscriptionsTestTags.MOVE_TO_TRASH),
+        )
+        ButtonFilled(
+            text = stringResource(R.string.subscription_internal_cancel_selected),
+            onClick = { onEvent(SubscriptionsContract.Event.OnCancelClick) },
+            enabled = state.selectedKeys.isNotEmpty() && !state.isWorking,
+            modifier = Modifier.testTag(SubscriptionsTestTags.CANCEL),
+        )
+        if (state.isWorking) {
+            TextBodyMedium(text = stringResource(R.string.subscription_internal_working))
+        }
     }
 }
 
@@ -215,7 +219,7 @@ private fun SenderCard(
 
 @Composable
 private fun HistoryCard(
-    history: List<CancelledSubscription>,
+    history: ImmutableList<CancelledSubscription>,
     onEvent: (SubscriptionsContract.Event) -> Unit,
 ) {
     CardOutlined(modifier = Modifier.fillMaxWidth()) {

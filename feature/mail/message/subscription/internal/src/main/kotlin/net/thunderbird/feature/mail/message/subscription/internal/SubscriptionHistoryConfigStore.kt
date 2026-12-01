@@ -95,16 +95,13 @@ internal object SubscriptionHistoryCodec {
         return array.mapNotNull { element -> (element as? JsonObject)?.toEntry() }
     }
 
+    @Suppress("ReturnCount")
     private fun JsonObject.toEntry(): CancelledSubscription? {
-        val key = this[KEY]?.jsonPrimitive?.contentOrNull
-        val accountId = this[ACCOUNT_ID]?.jsonPrimitive?.contentOrNull
-        val address = this[ADDRESS]?.jsonPrimitive?.contentOrNull
-        val cancelledAt = this[CANCELLED_AT]?.jsonPrimitive?.longOrNull
-        return if (key != null && accountId != null && address != null && cancelledAt != null) {
-            CancelledSubscription(key, accountId, address, cancelledAt)
-        } else {
-            null
-        }
+        val key = this[KEY]?.jsonPrimitive?.contentOrNull ?: return null
+        val accountId = this[ACCOUNT_ID]?.jsonPrimitive?.contentOrNull ?: return null
+        val address = this[ADDRESS]?.jsonPrimitive?.contentOrNull ?: return null
+        val cancelledAt = this[CANCELLED_AT]?.jsonPrimitive?.longOrNull ?: return null
+        return CancelledSubscription(key, accountId, address, cancelledAt)
     }
 }
 

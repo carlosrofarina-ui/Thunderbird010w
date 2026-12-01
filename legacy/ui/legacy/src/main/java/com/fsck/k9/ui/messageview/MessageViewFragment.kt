@@ -422,7 +422,7 @@ class MessageViewFragment :
         }
     }
 
-    @Suppress("LongMethod")
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
     private fun prepareMenu(menu: Menu) {
         menu.findItem(R.id.delete).apply {
             isVisible = generalSettingsManager.getConfig()

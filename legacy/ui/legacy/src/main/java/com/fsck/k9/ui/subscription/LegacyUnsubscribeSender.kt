@@ -58,6 +58,7 @@ class LegacyUnsubscribeSender(
         }.getOrDefault(UnsubscribeOutcome.Failed)
     }
 
+    @Suppress("ReturnCount")
     private fun sendMail(accountId: String, mailtoUri: String): UnsubscribeOutcome {
         return runCatching {
             val account = accountManager.findById(AccountIdFactory.of(accountId)) ?: return UnsubscribeOutcome.Failed

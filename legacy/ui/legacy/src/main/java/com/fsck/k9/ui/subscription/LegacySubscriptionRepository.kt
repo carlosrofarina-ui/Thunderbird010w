@@ -105,6 +105,7 @@ class LegacySubscriptionRepository(
         }
     }.getOrDefault(emptyList())
 
+    @Suppress("ReturnCount")
     private fun toSender(
         account: LegacyAccount,
         address: String,
