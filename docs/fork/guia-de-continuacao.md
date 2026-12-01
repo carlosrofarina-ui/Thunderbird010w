@@ -449,6 +449,22 @@ quando `web/` muda).
   restauração do backup. Build da imagem, Caddy com domínio e o cron de backup só foram verificados pelo CI (build e
   teste de fumaça); o resto nunca rodou numa VPS.
 
+### Testes de ponta a ponta (PR-79)
+
+Workflow `Fork - E2E tests` (`.github/workflows/fork-e2e.yml`). Roda em `pull_request` para `develop` e em
+`workflow_dispatch`, com `continue-on-error: true` até estabilizar.
+
+- Emulador API 34 x86_64 pelo `reactivecircus/android-emulator-runner` (tag v2.38.0 fixada por SHA), com cache de AVD
+  e KVM.
+- GreenMail 2.1.3 como serviço (IMAP 3143, SMTP 3025) e um servidor HTTP falso em `http://10.0.2.2:8099` para a IA.
+  Sem segredo real: usuários, senhas e chave são valores de teste.
+- `MandAiE2eTest` (`app-thunderbird/src/androidTest`) cria a conta pelo `AccountCreator` real (IMAP/SMTP contra o
+  GreenMail) e cobre caixa de entrada, leitura, resposta e envio, resumo com a IA falsa e Configurações > Diagnóstico.
+- Relatório e screenshots de falha ficam no artifact `mandai-e2e-<número>` (7 dias). Duração esperada: 25 a 50 min.
+- Localmente não roda: a VPS não tem Android SDK. Rodar só no CI.
+- Limitação: o assistente de conta não é percorrido tela a tela; a criação usa o mesmo caso de uso que ele, e as
+  telas de conta continuam cobertas pelos testes de tela do PR-43.
+
 ## 4. Armadilhas já encontradas
 
 Cada item abaixo custou pelo menos uma rodada de build ou de teste do usuário.
