@@ -621,4 +621,9 @@
         android:key="diagnostics"
         android:title="@string/diagnostics_settings_title"/>
 
+    <Preference
+        android:icon="@drawable/ic_ai_sparkle"
+        android:key="mandai_backup"
+        android:title="@string/ai_backup_settings_title"/>
+
 </PreferenceScreen>
