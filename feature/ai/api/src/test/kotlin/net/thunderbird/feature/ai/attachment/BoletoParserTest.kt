@@ -40,7 +40,7 @@ class BoletoParserTest {
             today,
         )
 
-        assertThat(boleto?.amountCents).isEqualTo(123456)
+        assertThat(boleto?.amountCents).isEqualTo(123456L)
         assertThat(boleto?.dueDate).isEqualTo(LocalDate.of(2026, 1, 10))
     }
 

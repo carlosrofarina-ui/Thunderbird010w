@@ -36,7 +36,7 @@ class BoletoLineValidatorTest {
         )
 
         assertThat(code?.barcode).isEqualTo("34196132200001234561234567890123456789012345")
-        assertThat(code?.amountCents).isEqualTo(123456)
+        assertThat(code?.amountCents).isEqualTo(123456L)
         assertThat(code?.dueDate).isEqualTo(LocalDate.of(2026, 1, 10))
     }
 
@@ -90,7 +90,7 @@ class BoletoLineValidatorTest {
         val code = BoletoLineValidator.validate("34196132200001234561234567890123456789012345", today)
 
         assertThat(code?.kind).isEqualTo(BoletoKind.BankSlip)
-        assertThat(code?.amountCents).isEqualTo(123456)
+        assertThat(code?.amountCents).isEqualTo(123456L)
         assertThat(code?.dueDate).isEqualTo(LocalDate.of(2026, 1, 10))
     }
 

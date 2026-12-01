@@ -13,7 +13,7 @@ class XlsxTextExtractorTest {
 
     @Test
     fun `should read shared strings, inline strings and numbers`() {
-        val text = XlsxTextExtractor.extract(workbook())
+        val text = requireNotNull(XlsxTextExtractor.extract(workbook()))
 
         assertThat(text).contains("Fornecedor")
         assertThat(text).contains("Nota Fiscal")
