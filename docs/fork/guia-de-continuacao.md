@@ -482,6 +482,7 @@ para confirmar antes de salvar.
   mensagem pelo `Message-ID` na pasta de destino; se o servidor tiver mudado o UID de outro jeito, informa falha.
 - Os testes novos rodam em `:feature:mail:message:rule:api`, `:feature:mail:message:rule:internal` e
   `:feature:ai:internal`.
+
 ### Anexos inteligentes (PR-84)
 
 Plano em [`docs/plans/84.md`](../plans/84.md). Flag `ai_attachments` (ligada só no debug). Na lista de anexos da
