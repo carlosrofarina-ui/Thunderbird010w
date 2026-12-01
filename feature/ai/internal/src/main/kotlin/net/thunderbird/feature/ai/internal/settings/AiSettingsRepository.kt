@@ -20,17 +20,29 @@ internal class DefaultAiSettingsRepository(
             baseUrl = config.baseUrl,
             model = config.model,
             apiKey = config.encryptedApiKey.takeIf { it.isNotEmpty() }?.let(secretCipher::decrypt).orEmpty(),
+            telegramEnabled = config.telegramEnabled,
+            telegramBotToken = config.encryptedTelegramBotToken.takeIf { it.isNotEmpty() }
+                ?.let(secretCipher::decrypt).orEmpty(),
+            telegramChatId = config.encryptedTelegramChatId.takeIf { it.isNotEmpty() }
+                ?.let(secretCipher::decrypt).orEmpty(),
         )
     }
 
     override suspend fun save(settings: AiSettings) {
         val encryptedApiKey = settings.apiKey.takeIf { it.isNotEmpty() }?.let(secretCipher::encrypt).orEmpty()
+        val encryptedTelegramBotToken = settings.telegramBotToken.takeIf { it.isNotEmpty() }
+            ?.let(secretCipher::encrypt).orEmpty()
+        val encryptedTelegramChatId = settings.telegramChatId.takeIf { it.isNotEmpty() }
+            ?.let(secretCipher::encrypt).orEmpty()
         configStore.update {
             AiSettingsConfig(
                 isEnabled = settings.isEnabled,
                 baseUrl = settings.baseUrl.trim().trimEnd('/'),
                 model = settings.model.trim(),
                 encryptedApiKey = encryptedApiKey,
+                telegramEnabled = settings.telegramEnabled,
+                encryptedTelegramBotToken = encryptedTelegramBotToken,
+                encryptedTelegramChatId = encryptedTelegramChatId,
             )
         }
     }

@@ -193,6 +193,11 @@
       "key": "ai_translate",
       "default": false,
       "description": "Lets the AI translate a received message into the language of the device, with a button to go back to the original."
+    },
+    {
+      "key": "ai_messaging",
+      "default": true,
+      "description": "Forwards chosen alerts to a Telegram bot configured by the user and adds a 'Share to WhatsApp' action to messages and AI summaries."
     }
   ],
   "overrides": {
@@ -224,7 +229,8 @@
         "reply_templates": true,
         "group_automated": true,
         "ai_calendar_auto": true,
-        "ai_translate": true
+        "ai_translate": true,
+        "ai_messaging": true
       },
       "daily": {
         "display_in_app_notifications": true,

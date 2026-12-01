@@ -145,4 +145,26 @@
     <string name="ai_internal_autocal_message_no_calendar">Choose a calendar in the settings first</string>
     <string name="ai_internal_autocal_message_permission">Calendar access is missing. Allow it in the settings</string>
     <string name="ai_internal_autocal_message_failed">Something went wrong. Try again</string>
+    <string name="ai_internal_telegram_section_title">Telegram</string>
+    <string name="ai_internal_telegram_section_text">Send the chosen alerts to a bot chat. The bot token and the chat ID are stored encrypted on this device and never written to the log.</string>
+    <string name="ai_internal_telegram_enabled">Forward alerts to Telegram</string>
+    <string name="ai_internal_telegram_token">Bot token</string>
+    <string name="ai_internal_telegram_chat_id">Chat ID</string>
+    <string name="ai_internal_telegram_test">Send test</string>
+    <string name="ai_internal_telegram_test_running">Sending…</string>
+    <string name="ai_internal_telegram_test_success">Test message sent</string>
+    <string name="ai_internal_telegram_error_not_configured">Fill in the bot token and the chat ID first</string>
+    <string name="ai_internal_telegram_error_unavailable">Telegram is turned off in this build</string>
+    <string name="ai_internal_telegram_error_network">Could not reach Telegram</string>
+    <string name="ai_internal_telegram_error_unauthorized">Telegram rejected the bot token</string>
+    <string name="ai_internal_telegram_error_rate_limited">Telegram refused the message because of usage limits</string>
+    <string name="ai_internal_telegram_error_server">Telegram answered with an error</string>
+    <string name="ai_internal_telegram_error_invalid_response">Telegram answered in an unexpected format</string>
+    <string name="ai_internal_telegram_test_message">✅ MandAI: Telegram test message. Your alerts will arrive here.</string>
+    <string name="ai_internal_telegram_alert_format">%1$s · %2$s\n%3$s</string>
+    <string name="ai_internal_telegram_label_important">📬 Important e-mail</string>
+    <string name="ai_internal_telegram_label_appointment">📅 Appointment detected</string>
+    <string name="ai_internal_telegram_label_follow_up">⏰ Overdue follow-up</string>
+    <string name="ai_internal_telegram_label_phishing">⚠️ Possible scam</string>
+    <string name="ai_internal_summary_share_whatsapp">Share on WhatsApp</string>
 </resources>
