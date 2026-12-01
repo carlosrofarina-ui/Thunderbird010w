@@ -24,3 +24,5 @@
 :feature:mail:message:followup:internal:testDebugUnitTest
 :feature:mail:message:quickaction:api:testDebugUnitTest
 :feature:search:impl-legacy:testAndroidHostTest
+:feature:mail:message:rule:api:testDebugUnitTest
+:feature:mail:message:rule:internal:testDebugUnitTest
