@@ -59,4 +59,9 @@ enum class AiFeature {
      * Record the cost of each AI call, show a usage report and enforce an optional monthly spending cap.
      */
     Usage,
+
+    /**
+     * Turn a natural-language question into structured filters for the local search.
+     */
+    Search,
 }

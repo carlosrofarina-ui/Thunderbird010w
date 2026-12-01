@@ -37,6 +37,9 @@ enum class AiPurpose(val isAutomatic: Boolean) {
     /** The AssistAI hub. */
     Copilot(isAutomatic = false),
 
+    /** Turning a natural-language question into structured search filters. */
+    Search(isAutomatic = false),
+
     /** Checking a message for phishing signs. */
     Phishing(isAutomatic = true),
 
