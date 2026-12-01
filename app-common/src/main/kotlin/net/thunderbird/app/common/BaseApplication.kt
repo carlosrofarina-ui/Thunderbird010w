@@ -34,6 +34,8 @@ import net.thunderbird.components.core.logging.file.FileLogSink
 import net.thunderbird.core.ui.theme.manager.ThemeManager
 import net.thunderbird.feature.diagnostics.DiagnosticsErrorKind
 import net.thunderbird.feature.diagnostics.DiagnosticsRecorder
+import net.thunderbird.feature.widget.mandai.MandaiWidgetScheduler
+import net.thunderbird.feature.widget.mandai.MandaiWidgetUpdateListener
 import net.thunderbird.legacy.logging.Log
 import org.koin.android.ext.android.inject
 import org.koin.core.module.Module
@@ -50,6 +52,8 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
     private val appLanguageManager: AppLanguageManager by inject()
     private val notificationChannelManager: NotificationChannelManager by inject()
     private val messageListWidgetManager: MessageListWidgetManager by inject()
+    private val mandaiWidgetScheduler: MandaiWidgetScheduler by inject()
+    private val mandaiWidgetUpdateListener: MandaiWidgetUpdateListener by inject()
     private val autoCalendarScheduler: AutoCalendarScheduler by inject()
     private val tasksScheduler: TasksScheduler by inject()
     private val dailyBriefingScheduler: DailyBriefingScheduler by inject()
@@ -84,6 +88,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         updateNotificationChannelsOnAppLanguageChanges()
         themeManager.init()
         messageListWidgetManager.init()
+        mandaiWidgetScheduler.start()
         autoCalendarScheduler.start(appCoroutineScope)
         mailRuleScheduler.start(appCoroutineScope)
         tasksScheduler.start(appCoroutineScope)
@@ -92,6 +97,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         messagingListenerProvider.listeners.forEach { listener ->
             messagingController.addListener(listener)
         }
+        messagingController.addListener(mandaiWidgetUpdateListener)
         val originalHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler(
             ExceptionHandler(originalHandler, logger, syncDebugFileLogSink, diagnosticsRecorder),

@@ -31,6 +31,7 @@ import com.fsck.k9.view.MessageWebView
 import kotlin.test.Test
 import net.openid.appauth.AppAuthConfiguration
 import net.thunderbird.app.common.feature.account.AccountRemoverWorker
+import net.thunderbird.app.common.widget.MandaiWidgetRefreshWorker
 import net.thunderbird.core.common.mail.html.HtmlSettings
 import net.thunderbird.core.configstore.ConfigId
 import net.thunderbird.feature.account.AccountId
@@ -86,6 +87,7 @@ class DependencyInjectionTest {
                 definition<MailRuleWorker>(WorkerParameters::class),
                 definition<TasksWorker>(WorkerParameters::class),
                 definition<DailyBriefingWorker>(WorkerParameters::class),
+                definition<MandaiWidgetRefreshWorker>(WorkerParameters::class),
                 definition<OpenPgpApiManager>(LifecycleOwner::class),
                 definition<SetupArchiveFolderDialogContract.ViewModel>(SetupArchiveFolderDialogContract.State::class),
                 definition<ThundermailContract.ViewModel>(ThundermailContract.State::class),

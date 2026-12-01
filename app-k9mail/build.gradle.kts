@@ -167,6 +167,7 @@ dependencies {
     implementation(projects.feature.thundermail.k9mail)
     implementation(projects.feature.thundermail.api)
     implementation(projects.feature.telemetry.noop)
+    implementation(projects.feature.widget.mandai)
     implementation(projects.feature.widget.messageList)
     implementation(projects.feature.widget.messageListGlance)
     implementation(projects.feature.widget.shortcut)

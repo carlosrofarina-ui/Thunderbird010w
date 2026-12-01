@@ -25,5 +25,21 @@
                 />
         </receiver>
 
+
+        <receiver
+            android:name="net.thunderbird.feature.widget.mandai.MandaiWidgetReceiver"
+            android:description="@string/mandai_widget_description"
+            android:exported="true"
+            android:label="@string/mandai_widget_label"
+            >
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/mandai_widget_info"
+                />
+        </receiver>
+
     </application>
 </manifest>

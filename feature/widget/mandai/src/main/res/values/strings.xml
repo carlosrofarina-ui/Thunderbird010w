@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mandai_widget_label">MandAI</string>
+    <string name="mandai_widget_description">Your day at a glance: important unread mail, appointments and tasks.</string>
+    <string name="mandai_widget_greeting_morning">Good morning</string>
+    <string name="mandai_widget_greeting_afternoon">Good afternoon</string>
+    <string name="mandai_widget_greeting_evening">Good evening</string>
+    <string name="mandai_widget_unread_label">important unread</string>
+    <string name="mandai_widget_unread_overflow">%1$d+</string>
+    <string name="mandai_widget_briefing_line">Briefing: %1$d appointments · %2$d unread · %3$d tasks</string>
+    <string name="mandai_widget_meetings_title">Today</string>
+    <string name="mandai_widget_tasks_title">Tasks</string>
+    <string name="mandai_widget_empty">Nothing for today</string>
+    <string name="mandai_widget_task_due">Due %1$s</string>
+    <string name="mandai_widget_disabled">The MandAI widget is turned off.</string>
+</resources>
