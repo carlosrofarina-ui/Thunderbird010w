@@ -10,6 +10,7 @@ internal interface AiSettingsContract {
 
     data class State(
         val isEnabled: Boolean = false,
+        val isThreadSummaryEnabled: Boolean = true,
         val baseUrl: String = AiSettings.DEFAULT_BASE_URL,
         val model: String = AiSettings.DEFAULT_MODEL,
         val apiKey: String = "",
@@ -27,6 +28,7 @@ internal interface AiSettingsContract {
 
     sealed interface Event {
         data class OnEnabledChange(val isEnabled: Boolean) : Event
+        data class OnThreadSummaryEnabledChange(val isEnabled: Boolean) : Event
         data class OnBaseUrlChange(val baseUrl: String) : Event
         data class OnModelChange(val model: String) : Event
         data class OnApiKeyChange(val apiKey: String) : Event

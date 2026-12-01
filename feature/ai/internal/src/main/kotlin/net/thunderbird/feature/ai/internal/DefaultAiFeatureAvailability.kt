@@ -21,6 +21,7 @@ internal class DefaultAiFeatureAvailability(
     private val AiFeature.flagKey: FeatureFlagKey
         get() = when (this) {
             AiFeature.Summarize -> GeneratedFeatureFlagKey.AI_SUMMARIZE
+            AiFeature.ThreadSummary -> GeneratedFeatureFlagKey.AI_THREAD_SUMMARY
             AiFeature.Compose -> GeneratedFeatureFlagKey.AI_COMPOSE
             AiFeature.CalendarEvent -> GeneratedFeatureFlagKey.AI_CALENDAR_EVENT
             AiFeature.AutoCalendar -> GeneratedFeatureFlagKey.AI_CALENDAR_AUTO

@@ -10,6 +10,11 @@ enum class AiFeature {
     Summarize,
 
     /**
+     * Summarize every message of a conversation, with decisions, pending items and who is doing what.
+     */
+    ThreadSummary,
+
+    /**
      * Draft and refine message text.
      */
     Compose,

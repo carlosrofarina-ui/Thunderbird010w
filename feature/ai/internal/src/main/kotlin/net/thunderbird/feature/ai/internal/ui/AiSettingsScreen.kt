@@ -65,6 +65,7 @@ internal fun AiSettingsScreen(
             onOpenAutoCalendar = onOpenAutoCalendar.takeIf {
                 availability.isAvailable(AiFeature.AutoCalendar)
             },
+            showThreadSummary = availability.isAvailable(AiFeature.ThreadSummary),
         )
     }
 }
@@ -75,6 +76,7 @@ internal fun AiSettingsContent(
     onEvent: (Event) -> Unit,
     modifier: Modifier = Modifier,
     onOpenAutoCalendar: (() -> Unit)? = null,
+    showThreadSummary: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -93,6 +95,14 @@ internal fun AiSettingsContent(
             onCheckedChange = { onEvent(Event.OnEnabledChange(it)) },
             modifier = Modifier.testTag(AiSettingsTestTags.ENABLED),
         )
+        if (showThreadSummary) {
+            SwitchInput(
+                text = stringResource(R.string.ai_internal_settings_thread_summary),
+                checked = state.isThreadSummaryEnabled,
+                onCheckedChange = { onEvent(Event.OnThreadSummaryEnabledChange(it)) },
+                modifier = Modifier.testTag(AiSettingsTestTags.THREAD_SUMMARY),
+            )
+        }
         TextInput(
             onTextChange = { onEvent(Event.OnBaseUrlChange(it)) },
             text = state.baseUrl,
