@@ -15,6 +15,11 @@ import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
 import com.fsck.k9.ui.autocalendar.LegacyAutoCalendarMailbox
 import com.fsck.k9.ui.autocalendar.LegacyBillMessageSource
 import com.fsck.k9.ui.copilot.LegacyCopilotMailbox
+import com.fsck.k9.ui.tasks.AiTaskExtractorAdapter
+import com.fsck.k9.ui.tasks.LegacyTaskMailbox
+import com.fsck.k9.ui.tasks.TasksNotifications
+import com.fsck.k9.ui.tasks.TasksScheduler
+import com.fsck.k9.ui.tasks.TasksWorker
 import com.fsck.k9.ui.notification.AiSummaryNotificationActionProvider
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
 import com.fsck.k9.ui.helper.SizeFormatter
@@ -46,6 +51,11 @@ import net.thunderbird.feature.mail.message.autocalendar.BillExtractor
 import net.thunderbird.feature.mail.message.autocalendar.BillMessageSource
 import net.thunderbird.feature.mail.message.autocalendar.MeetingExtractor
 import net.thunderbird.feature.ai.telegram.TelegramScheduler
+import net.thunderbird.feature.mail.message.autocalendar.TaskExtractor
+import net.thunderbird.feature.mail.message.autocalendar.TaskMailbox
+import net.thunderbird.feature.mail.message.autocalendar.TaskNotifier
+import net.thunderbird.feature.mail.message.autocalendar.TaskProcessor
+import net.thunderbird.feature.mail.message.autocalendar.TaskScanner
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -85,6 +95,35 @@ val uiModule = module {
             settingsRepository = get(),
             scanner = get(),
             processor = get(),
+        )
+    }
+    single<TaskMailbox> {
+        LegacyTaskMailbox(accountManager = get(), messageListRepository = get())
+    }
+    factory { TaskScanner(mailbox = get(), scanStore = get()) }
+    single<TaskNotifier> { TasksNotifications(context = get()) }
+    factory<TaskExtractor> { AiTaskExtractorAdapter(aiExtractor = get()) }
+    factory {
+        TaskProcessor(
+            scanStore = get(),
+            taskStore = get(),
+            source = get(),
+            extractor = get(),
+        )
+    }
+    single {
+        TasksScheduler(workManager = get(), settingsRepository = get(), availability = get())
+    }
+    factory { (parameters: WorkerParameters) ->
+        TasksWorker(
+            context = get(),
+            parameters = parameters,
+            availability = get(),
+            settingsRepository = get(),
+            scanner = get(),
+            processor = get(),
+            taskStore = get(),
+            notifier = get(),
         )
     }
     single<NotificationExtraActionProvider> {

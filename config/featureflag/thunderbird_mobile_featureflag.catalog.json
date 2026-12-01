@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.2",
+  "version": "2026-12-01.3",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -208,6 +208,11 @@
       "key": "ai_quick_reply",
       "default": true,
       "description": "Shows up to three short AI reply suggestions at the end of a message; one tap opens the reply with the text filled in."
+    },
+    {
+      "key": "ai_tasks",
+      "default": true,
+      "description": "Periodically finds tasks and to-dos in new messages with the AI and lists them in the AssistAI hub."
     }
   ],
   "overrides": {

@@ -23,6 +23,7 @@ import com.fsck.k9.ui.followup.FollowUpWorker
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
 import com.fsck.k9.ui.sendlater.SendLaterWorker
 import com.fsck.k9.ui.snooze.SnoozeWorker
+import com.fsck.k9.ui.tasks.TasksWorker
 import com.fsck.k9.view.K9WebViewClient
 import com.fsck.k9.view.MessageWebView
 import kotlin.test.Test
@@ -80,6 +81,7 @@ class DependencyInjectionTest {
                 definition<SendLaterWorker>(WorkerParameters::class),
                 definition<FollowUpWorker>(WorkerParameters::class),
                 definition<AutoCalendarWorker>(WorkerParameters::class),
+                definition<TasksWorker>(WorkerParameters::class),
                 definition<OpenPgpApiManager>(LifecycleOwner::class),
                 definition<SetupArchiveFolderDialogContract.ViewModel>(SetupArchiveFolderDialogContract.State::class),
                 definition<ThundermailContract.ViewModel>(ThundermailContract.State::class),

@@ -183,4 +183,13 @@
     <string name="ai_internal_quick_reply_empty">Nenhuma sugestão para esta mensagem.</string>
     <string name="ai_internal_quick_reply_consent_text">Para sugerir respostas, o texto desta mensagem é enviado ao provedor de IA que você configurou. Isso valerá para todas as mensagens desta conta em que você pedir ajuda ao assistente. Nada é enviado sem você pedir.</string>
     <string name="ai_internal_settings_quick_replies">Oferecer sugestões de resposta nas mensagens</string>
+    <string name="ai_internal_settings_tasks">Encontrar tarefas nos e-mails</string>
+    <string name="ai_internal_tasks_title">Tarefas</string>
+    <string name="ai_internal_tasks_description">Coisas a fazer, encontradas nos seus e-mails</string>
+    <string name="ai_internal_tasks_empty">Nenhuma tarefa encontrada ainda</string>
+    <string name="ai_internal_tasks_due">Vence %1$s</string>
+    <string name="ai_internal_tasks_done">Concluir</string>
+    <string name="ai_internal_tasks_reopen">Reabrir</string>
+    <string name="ai_internal_tasks_open_email">Abrir e-mail</string>
+    <string name="ai_internal_tasks_delete">Excluir</string>
 </resources>

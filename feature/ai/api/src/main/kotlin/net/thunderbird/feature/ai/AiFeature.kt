@@ -43,4 +43,9 @@ enum class AiFeature {
      * Suggest up to three short replies at the end of a message, with one tap to answer.
      */
     QuickReply,
+
+    /**
+     * Periodically find tasks and to-dos in new messages and list them for the user.
+     */
+    Tasks,
 }

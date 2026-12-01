@@ -11,6 +11,8 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.components.ui.testing.coroutines.MainDispatcherHelper
@@ -28,6 +30,8 @@ import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.TelegramTest
 import net.thunderbird.feature.ai.telegram.TelegramFailure
 import net.thunderbird.feature.ai.telegram.TelegramSendResult
+import net.thunderbird.feature.mail.message.autocalendar.TaskSettings
+import net.thunderbird.feature.mail.message.autocalendar.TaskSettingsRepository
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AiSettingsViewModelTest {
@@ -121,6 +125,20 @@ class AiSettingsViewModelTest {
 
         // Assert
         assertThat(state.quickRepliesEnabled).isFalse()
+    }
+
+    @Test
+    fun `should save the tasks switch`() = runTest {
+        // Arrange
+        val tasksRepository = FakeTaskSettingsRepository()
+        val testSubject = createTestSubject(tasksRepository = tasksRepository)
+
+        // Act
+        testSubject.event(Event.OnTasksEnabledChange(false))
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(tasksRepository.current.enabled).isFalse()
     }
 
     @Test
@@ -347,10 +365,25 @@ class AiSettingsViewModelTest {
         chatClient: FakeAiChatClient = FakeAiChatClient(),
         messaging: FakeTelegramMessaging = FakeTelegramMessaging(),
         scheduler: FakeTelegramScheduler = FakeTelegramScheduler(),
+        tasksRepository: FakeTaskSettingsRepository = FakeTaskSettingsRepository(),
     ) = AiSettingsViewModel(
         settingsRepository = repository,
         chatClient = chatClient,
         telegramMessaging = messaging,
         telegramScheduler = scheduler,
+        tasksSettingsRepository = tasksRepository,
     )
+}
+
+private class FakeTaskSettingsRepository : TaskSettingsRepository {
+    private val state = MutableStateFlow(TaskSettings())
+
+    val current: TaskSettings
+        get() = state.value
+
+    override val settings: Flow<TaskSettings> = state
+
+    override suspend fun update(transform: (TaskSettings) -> TaskSettings) {
+        state.value = transform(state.value)
+    }
 }

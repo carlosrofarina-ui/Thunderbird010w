@@ -183,4 +183,13 @@
     <string name="ai_internal_quick_reply_empty">No suggestions for this message.</string>
     <string name="ai_internal_quick_reply_consent_text">To suggest replies, the text of this message is sent to the AI provider you configured. This will apply to every message of this account where you ask the assistant for help. Nothing is sent unless you ask.</string>
     <string name="ai_internal_settings_quick_replies">Offer reply suggestions in messages</string>
+    <string name="ai_internal_settings_tasks">Find tasks in emails</string>
+    <string name="ai_internal_tasks_title">Tasks</string>
+    <string name="ai_internal_tasks_description">Things to do, found in your emails</string>
+    <string name="ai_internal_tasks_empty">No tasks found yet</string>
+    <string name="ai_internal_tasks_due">Due %1$s</string>
+    <string name="ai_internal_tasks_done">Done</string>
+    <string name="ai_internal_tasks_reopen">Reopen</string>
+    <string name="ai_internal_tasks_open_email">Open email</string>
+    <string name="ai_internal_tasks_delete">Delete</string>
 </resources>

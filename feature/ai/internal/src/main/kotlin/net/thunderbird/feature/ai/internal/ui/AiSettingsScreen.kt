@@ -70,6 +70,7 @@ internal fun AiSettingsScreen(
             showTelegram = availability.isAvailable(AiFeature.Messaging),
             showThreadSummary = availability.isAvailable(AiFeature.ThreadSummary),
             showQuickReplies = availability.isAvailable(AiFeature.QuickReply),
+            showTasks = availability.isAvailable(AiFeature.Tasks),
         )
     }
 }
@@ -83,6 +84,7 @@ internal fun AiSettingsContent(
     showTelegram: Boolean = false,
     showThreadSummary: Boolean = false,
     showQuickReplies: Boolean = false,
+    showTasks: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -100,6 +102,7 @@ internal fun AiSettingsContent(
             onEvent = onEvent,
             showThreadSummary = showThreadSummary,
             showQuickReplies = showQuickReplies,
+            showTasks = showTasks,
         )
         TextInput(
             onTextChange = { onEvent(Event.OnBaseUrlChange(it)) },
@@ -143,6 +146,7 @@ private fun AiSettingsSwitches(
     onEvent: (Event) -> Unit,
     showThreadSummary: Boolean,
     showQuickReplies: Boolean,
+    showTasks: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default)) {
         SwitchInput(
@@ -165,6 +169,14 @@ private fun AiSettingsSwitches(
                 checked = state.quickRepliesEnabled,
                 onCheckedChange = { onEvent(Event.OnQuickRepliesChange(it)) },
                 modifier = Modifier.testTag(AiSettingsTestTags.QUICK_REPLIES),
+            )
+        }
+        if (showTasks) {
+            SwitchInput(
+                text = stringResource(R.string.ai_internal_settings_tasks),
+                checked = state.isTasksEnabled,
+                onCheckedChange = { onEvent(Event.OnTasksEnabledChange(it)) },
+                modifier = Modifier.testTag(AiSettingsTestTags.TASKS),
             )
         }
     }
@@ -307,6 +319,7 @@ internal object AiSettingsTestTags {
     const val ENABLED = "AiSettingsEnabled"
     const val THREAD_SUMMARY = "AiSettingsThreadSummary"
     const val QUICK_REPLIES = "AiSettingsQuickReplies"
+    const val TASKS = "AiSettingsTasks"
     const val BASE_URL = "AiSettingsBaseUrl"
     const val MODEL = "AiSettingsModel"
     const val API_KEY = "AiSettingsApiKey"
@@ -330,6 +343,7 @@ private fun AiSettingsContentPreview() {
             onEvent = {},
             showTelegram = true,
             showQuickReplies = true,
+            showTasks = true,
         )
     }
 }
