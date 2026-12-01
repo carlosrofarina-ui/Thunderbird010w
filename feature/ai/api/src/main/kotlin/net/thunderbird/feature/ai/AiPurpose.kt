@@ -43,6 +43,9 @@ enum class AiPurpose(val isAutomatic: Boolean) {
     /** Interpreting a mail rule and classifying messages into its semantic category. */
     Rules(isAutomatic = true),
 
+    /** Summarizing the text extracted from an attachment. */
+    Attachment(isAutomatic = false),
+
     /** Checking a message for phishing signs. */
     Phishing(isAutomatic = true),
 
