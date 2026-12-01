@@ -49,7 +49,9 @@ class LegacySubscriptionRepository(
     }
 
     override suspend fun moveSenderMessagesToTrash(accountId: String, address: String) = withContext(Dispatchers.IO) {
-        val account = runCatching { accountManager.findById(AccountIdFactory.of(accountId)) }.getOrNull() ?: return@withContext
+        val account = runCatching {
+            accountManager.findById(AccountIdFactory.of(accountId))
+        }.getOrNull() ?: return@withContext
         val trashFolderId = account.trashFolderId ?: return@withContext
         val references = referencesBySender[SubscriptionKey.of(accountId, address)].orEmpty()
 
