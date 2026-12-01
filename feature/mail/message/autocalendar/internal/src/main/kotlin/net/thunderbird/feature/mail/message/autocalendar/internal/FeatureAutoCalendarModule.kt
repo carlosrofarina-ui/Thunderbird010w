@@ -6,6 +6,9 @@ import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarScanStore
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarSettingsRepository
 import net.thunderbird.feature.mail.message.autocalendar.CalendarPermission
 import net.thunderbird.feature.mail.message.autocalendar.CalendarWriter
+import net.thunderbird.feature.mail.message.autocalendar.EmailTaskStore
+import net.thunderbird.feature.mail.message.autocalendar.TaskScanStore
+import net.thunderbird.feature.mail.message.autocalendar.TaskSettingsRepository
 import org.koin.dsl.module
 
 val featureAutoCalendarModule = module {
@@ -20,4 +23,13 @@ val featureAutoCalendarModule = module {
 
     single<CalendarPermission> { AndroidCalendarPermission(context = get<Context>()) }
     single<CalendarWriter> { AndroidCalendarWriter(context = get<Context>(), permission = get()) }
+
+    single<TaskSettingsConfigStore> { DefaultTaskSettingsConfigStore(provider = get()) }
+    single<TaskSettingsRepository> { DefaultTaskSettingsRepository(configStore = get()) }
+
+    single<TaskScanConfigStore> { DefaultTaskScanConfigStore(provider = get()) }
+    single<TaskScanStore> { DefaultTaskScanStore(configStore = get()) }
+
+    single<EmailTaskConfigStore> { DefaultEmailTaskConfigStore(provider = get()) }
+    single<EmailTaskStore> { DefaultEmailTaskStore(configStore = get()) }
 }

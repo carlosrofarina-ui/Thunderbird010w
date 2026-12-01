@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.1",
+  "version": "2026-12-01.2",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -203,6 +203,11 @@
       "key": "ai_thread_summary",
       "default": true,
       "description": "Lets the user summarize all messages of a conversation, with decisions, pending items and who is doing what."
+    },
+    {
+      "key": "ai_tasks",
+      "default": true,
+      "description": "Periodically finds tasks and to-dos in new messages with the AI and lists them in the AssistAI hub."
     }
   ],
   "overrides": {

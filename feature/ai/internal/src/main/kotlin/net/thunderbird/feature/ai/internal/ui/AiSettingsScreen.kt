@@ -69,6 +69,7 @@ internal fun AiSettingsScreen(
             },
             showTelegram = availability.isAvailable(AiFeature.Messaging),
             showThreadSummary = availability.isAvailable(AiFeature.ThreadSummary),
+            showTasks = availability.isAvailable(AiFeature.Tasks),
         )
     }
 }
@@ -81,6 +82,7 @@ internal fun AiSettingsContent(
     onOpenAutoCalendar: (() -> Unit)? = null,
     showTelegram: Boolean = false,
     showThreadSummary: Boolean = false,
+    showTasks: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -93,20 +95,12 @@ internal fun AiSettingsContent(
             text = stringResource(R.string.ai_internal_settings_privacy_notice),
             modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
         )
-        SwitchInput(
-            text = stringResource(R.string.ai_internal_settings_enabled),
-            checked = state.isEnabled,
-            onCheckedChange = { onEvent(Event.OnEnabledChange(it)) },
-            modifier = Modifier.testTag(AiSettingsTestTags.ENABLED),
+        AiSettingsSwitches(
+            state = state,
+            onEvent = onEvent,
+            showThreadSummary = showThreadSummary,
+            showTasks = showTasks,
         )
-        if (showThreadSummary) {
-            SwitchInput(
-                text = stringResource(R.string.ai_internal_settings_thread_summary),
-                checked = state.isThreadSummaryEnabled,
-                onCheckedChange = { onEvent(Event.OnThreadSummaryEnabledChange(it)) },
-                modifier = Modifier.testTag(AiSettingsTestTags.THREAD_SUMMARY),
-            )
-        }
         TextInput(
             onTextChange = { onEvent(Event.OnBaseUrlChange(it)) },
             text = state.baseUrl,
@@ -139,6 +133,39 @@ internal fun AiSettingsContent(
         // Only shown when the flag ai_calendar_auto is on.
         if (onOpenAutoCalendar != null) {
             AutoCalendarEntry(onClick = onOpenAutoCalendar)
+        }
+    }
+}
+
+@Composable
+private fun AiSettingsSwitches(
+    state: State,
+    onEvent: (Event) -> Unit,
+    showThreadSummary: Boolean,
+    showTasks: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default)) {
+        SwitchInput(
+            text = stringResource(R.string.ai_internal_settings_enabled),
+            checked = state.isEnabled,
+            onCheckedChange = { onEvent(Event.OnEnabledChange(it)) },
+            modifier = Modifier.testTag(AiSettingsTestTags.ENABLED),
+        )
+        if (showThreadSummary) {
+            SwitchInput(
+                text = stringResource(R.string.ai_internal_settings_thread_summary),
+                checked = state.isThreadSummaryEnabled,
+                onCheckedChange = { onEvent(Event.OnThreadSummaryEnabledChange(it)) },
+                modifier = Modifier.testTag(AiSettingsTestTags.THREAD_SUMMARY),
+            )
+        }
+        if (showTasks) {
+            SwitchInput(
+                text = stringResource(R.string.ai_internal_settings_tasks),
+                checked = state.isTasksEnabled,
+                onCheckedChange = { onEvent(Event.OnTasksEnabledChange(it)) },
+                modifier = Modifier.testTag(AiSettingsTestTags.TASKS),
+            )
         }
     }
 }
@@ -279,6 +306,7 @@ private fun connectionTestMessage(connectionTest: ConnectionTest): String? = whe
 internal object AiSettingsTestTags {
     const val ENABLED = "AiSettingsEnabled"
     const val THREAD_SUMMARY = "AiSettingsThreadSummary"
+    const val TASKS = "AiSettingsTasks"
     const val BASE_URL = "AiSettingsBaseUrl"
     const val MODEL = "AiSettingsModel"
     const val API_KEY = "AiSettingsApiKey"

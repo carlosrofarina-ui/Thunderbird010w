@@ -19,12 +19,14 @@ import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.TelegramTest
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
 import net.thunderbird.feature.ai.telegram.TelegramScheduler
 import net.thunderbird.feature.ai.telegram.TelegramSendResult
+import net.thunderbird.feature.mail.message.autocalendar.TaskSettingsRepository
 
 internal class AiSettingsViewModel(
     private val settingsRepository: AiSettingsRepository,
     private val chatClient: AiChatClient,
     private val telegramMessaging: TelegramMessaging,
     private val telegramScheduler: TelegramScheduler,
+    private val tasksSettingsRepository: TaskSettingsRepository? = null,
 ) : AiSettingsContract.ViewModel(initialState = State()) {
 
     private var connectionTestJob: Job? = null
@@ -33,10 +35,12 @@ internal class AiSettingsViewModel(
     init {
         viewModelScope.launch {
             val settings = settingsRepository.settings.first()
+            val tasksEnabled = tasksSettingsRepository?.settings?.first()?.enabled
             updateState {
                 it.copy(
                     isEnabled = settings.isEnabled,
                     isThreadSummaryEnabled = settings.isThreadSummaryEnabled,
+                    isTasksEnabled = tasksEnabled ?: it.isTasksEnabled,
                     baseUrl = settings.baseUrl,
                     model = settings.model,
                     apiKey = settings.apiKey,
@@ -52,6 +56,7 @@ internal class AiSettingsViewModel(
         when (event) {
             is Event.OnEnabledChange -> edit { it.copy(isEnabled = event.isEnabled) }
             is Event.OnThreadSummaryEnabledChange -> edit { it.copy(isThreadSummaryEnabled = event.isEnabled) }
+            is Event.OnTasksEnabledChange -> edit { it.copy(isTasksEnabled = event.isEnabled) }
             is Event.OnBaseUrlChange -> edit { it.copy(baseUrl = event.baseUrl, isBaseUrlInvalid = false) }
             is Event.OnModelChange -> edit { it.copy(model = event.model) }
             is Event.OnApiKeyChange -> edit { it.copy(apiKey = event.apiKey) }
@@ -88,6 +93,7 @@ internal class AiSettingsViewModel(
             val settings = current.toSettings()
             settingsRepository.save(settings)
             telegramScheduler.apply(telegramMessaging.isAvailable() && settings.isTelegramActive)
+            tasksSettingsRepository?.update { it.copy(enabled = current.isTasksEnabled) }
             updateState { it.copy(isSaved = true) }
         }
     }

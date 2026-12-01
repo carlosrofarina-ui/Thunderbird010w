@@ -56,11 +56,16 @@ import net.thunderbird.components.ui.bolt.template.Scaffold
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observe
 import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
+import net.thunderbird.feature.ai.AiFeature
+import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestContract.ItemPhase
+import net.thunderbird.feature.ai.internal.task.TaskListContract
+import net.thunderbird.feature.ai.internal.task.TaskListViewModel
+import net.thunderbird.feature.ai.internal.task.TasksContent
 import net.thunderbird.feature.ai.internal.ui.AiCardError
 import net.thunderbird.feature.ai.internal.ui.AiOnCard
 import net.thunderbird.feature.ai.internal.ui.AiOnCardVariant
@@ -79,6 +84,7 @@ internal fun CopilotScreen(
     viewModel: CopilotContract.ViewModel = koinViewModel<CopilotViewModel>(),
     askViewModel: CopilotAskContract.ViewModel = koinViewModel<CopilotAskViewModel>(),
     mailbox: CopilotMailbox = koinInject(),
+    availability: AiFeatureAvailability = koinInject(),
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -121,25 +127,16 @@ internal fun CopilotScreen(
         },
         modifier = modifier,
     ) { innerPadding ->
-        when (openShortcut) {
-            null -> CopilotContent(
-                askState = askState.value,
-                onShortcutClick = { dispatch(CopilotContract.Event.OnShortcutClick(it)) },
-                onOpenMessage = { mailbox.openMessage(context, it) },
-                modifier = Modifier.padding(innerPadding),
-            )
-
-            CopilotShortcut.ImportantMail -> CopilotDigest(
-                onOpenMessage = { mailbox.openMessage(context, it) },
-                modifier = Modifier.padding(innerPadding),
-            )
-
-            else -> CopilotMessageList(
-                state = state.value,
-                onEvent = { dispatch(it) },
-                modifier = Modifier.padding(innerPadding),
-            )
-        }
+        CopilotBody(
+            openShortcut = openShortcut,
+            state = state.value,
+            askState = askState.value,
+            showTasks = availability.isAvailable(AiFeature.Tasks),
+            onOpenMessage = { mailbox.openMessage(context, it) },
+            onShortcutClick = { dispatch(CopilotContract.Event.OnShortcutClick(it)) },
+            onEvent = { dispatch(it) },
+            modifier = Modifier.padding(innerPadding),
+        )
     }
 
     if (askState.value.isConsentDialogVisible) {
@@ -167,6 +164,7 @@ internal fun CopilotContent(
     onShortcutClick: (CopilotShortcut) -> Unit,
     onOpenMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
+    showTasks: Boolean = true,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -185,9 +183,11 @@ internal fun CopilotContent(
             }
         }
 
-        CopilotShortcut.entries.forEach { shortcut ->
-            CopilotShortcutChip(shortcut = shortcut, onClick = { onShortcutClick(shortcut) })
-        }
+        CopilotShortcut.entries
+            .filter { showTasks || it != CopilotShortcut.Tasks }
+            .forEach { shortcut ->
+                CopilotShortcutChip(shortcut = shortcut, onClick = { onShortcutClick(shortcut) })
+            }
 
         if (askState.question.isNotBlank() && (askState.isAnswering || askState.answer.isNotEmpty())) {
             UserBubble(text = askState.question)
@@ -211,6 +211,52 @@ internal fun CopilotContent(
             )
         }
     }
+}
+
+@Composable
+private fun CopilotBody(
+    openShortcut: CopilotShortcut?,
+    state: CopilotContract.State,
+    askState: CopilotAskContract.State,
+    showTasks: Boolean,
+    onOpenMessage: (String) -> Unit,
+    onShortcutClick: (CopilotShortcut) -> Unit,
+    onEvent: (CopilotContract.Event) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    when (openShortcut) {
+        null -> CopilotContent(
+            askState = askState,
+            onShortcutClick = onShortcutClick,
+            onOpenMessage = onOpenMessage,
+            showTasks = showTasks,
+            modifier = modifier,
+        )
+
+        CopilotShortcut.ImportantMail -> CopilotDigest(onOpenMessage = onOpenMessage, modifier = modifier)
+
+        CopilotShortcut.Tasks -> TasksPanel(onOpenMessage = onOpenMessage, modifier = modifier)
+
+        else -> CopilotMessageList(state = state, onEvent = onEvent, modifier = modifier)
+    }
+}
+
+@Composable
+private fun TasksPanel(
+    onOpenMessage: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: TaskListContract.ViewModel = koinViewModel<TaskListViewModel>(),
+) {
+    val (state, dispatch) = viewModel.observe { effect ->
+        when (effect) {
+            is TaskListContract.Effect.OpenEmail -> onOpenMessage(effect.messageId)
+        }
+    }
+    TasksContent(
+        state = state.value,
+        onEvent = { dispatch(it) },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -580,6 +626,7 @@ internal val CopilotShortcut.titleRes: Int
         CopilotShortcut.PendingReplies -> R.string.ai_internal_copilot_pending
         CopilotShortcut.Unsubscribe -> R.string.ai_internal_copilot_unsubscribe
         CopilotShortcut.ReadReceipts -> R.string.ai_internal_copilot_read_receipts
+        CopilotShortcut.Tasks -> R.string.ai_internal_tasks_title
     }
 
 private val CopilotShortcut.descriptionRes: Int
@@ -588,6 +635,7 @@ private val CopilotShortcut.descriptionRes: Int
         CopilotShortcut.PendingReplies -> R.string.ai_internal_copilot_pending_description
         CopilotShortcut.Unsubscribe -> R.string.ai_internal_copilot_unsubscribe_description
         CopilotShortcut.ReadReceipts -> R.string.ai_internal_copilot_read_receipts_description
+        CopilotShortcut.Tasks -> R.string.ai_internal_tasks_description
     }
 
 private val CopilotShortcut.icon: ImageVector
@@ -596,6 +644,7 @@ private val CopilotShortcut.icon: ImageVector
         CopilotShortcut.PendingReplies -> Icons.Outlined.Reply
         CopilotShortcut.Unsubscribe -> Icons.Outlined.Close
         CopilotShortcut.ReadReceipts -> Icons.Outlined.MarkEmailRead
+        CopilotShortcut.Tasks -> Icons.Outlined.Check
     }
 
 internal object CopilotTestTags {

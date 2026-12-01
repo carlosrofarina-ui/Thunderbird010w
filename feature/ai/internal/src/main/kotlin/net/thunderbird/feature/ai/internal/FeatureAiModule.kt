@@ -10,6 +10,7 @@ import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMeetingExtractor
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
+import net.thunderbird.feature.ai.AiTaskExtractor
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryViewModel
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarSettingsViewModel
@@ -40,6 +41,8 @@ import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentConfigStore
 import net.thunderbird.feature.ai.internal.summary.DefaultAiConsentRepository
 import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageSummary
 import net.thunderbird.feature.ai.internal.summary.DefaultAiMessageTextSummarizer
+import net.thunderbird.feature.ai.internal.task.DefaultAiTaskExtractor
+import net.thunderbird.feature.ai.internal.task.TaskListViewModel
 import net.thunderbird.feature.ai.internal.telegram.DefaultTelegramMessaging
 import net.thunderbird.feature.ai.internal.telegram.DefaultTelegramStateConfigStore
 import net.thunderbird.feature.ai.internal.telegram.DefaultTelegramStateStore
@@ -127,6 +130,7 @@ val featureAiModule = module {
             chatClient = get(),
             telegramMessaging = get(),
             telegramScheduler = get(),
+            tasksSettingsRepository = get(),
         )
     }
 
@@ -178,6 +182,15 @@ val featureAiModule = module {
             textGenerator = get(),
         )
     }
+    single<AiTaskExtractor> {
+        DefaultAiTaskExtractor(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+        )
+    }
+    viewModel { TaskListViewModel(store = get()) }
     viewModel {
         AiSummaryViewModel(
             availability = get(),

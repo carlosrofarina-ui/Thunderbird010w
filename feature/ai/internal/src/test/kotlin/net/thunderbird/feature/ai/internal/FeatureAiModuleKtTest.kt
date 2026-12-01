@@ -12,6 +12,8 @@ import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarSettingsRepository
 import net.thunderbird.feature.mail.message.autocalendar.CalendarPermission
 import net.thunderbird.feature.mail.message.autocalendar.CalendarWriter
+import net.thunderbird.feature.mail.message.autocalendar.EmailTaskStore
+import net.thunderbird.feature.mail.message.autocalendar.TaskSettingsRepository
 import okhttp3.OkHttpClient
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -38,6 +40,8 @@ class FeatureAiModuleKtTest : KoinTest {
                 AutoCalendarNotifier::class,
                 Context::class,
                 TelegramScheduler::class,
+                TaskSettingsRepository::class,
+                EmailTaskStore::class,
             ),
         )
     }

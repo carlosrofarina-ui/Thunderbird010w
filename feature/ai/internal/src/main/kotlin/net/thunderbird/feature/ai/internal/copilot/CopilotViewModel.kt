@@ -64,6 +64,9 @@ internal class CopilotViewModel(
                     val senders = mailbox.findNewsletterSenders(LIMIT)
                     updateState { it.copy(isLoading = false, senders = senders) }
                 }
+
+                // The task list loads itself; the hub only has to open it.
+                CopilotShortcut.Tasks -> updateState { it.copy(isLoading = false) }
             }
         }
     }

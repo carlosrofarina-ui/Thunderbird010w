@@ -19,4 +19,9 @@
     <string name="auto_calendar_action_add">Adicionar</string>
     <string name="auto_calendar_action_ignore">Ignorar</string>
     <string name="auto_calendar_action_undo">Desfazer</string>
+    <string name="tasks_channel_name">Tarefas</string>
+    <string name="tasks_channel_description">Tarefas encontradas nos seus e-mails e perto do vencimento</string>
+    <string name="tasks_notification_title">Tarefa perto do prazo</string>
+    <string name="tasks_notification_text">%1$s · vence %2$s</string>
+    <string name="tasks_action_done">Concluir</string>
 </resources>
