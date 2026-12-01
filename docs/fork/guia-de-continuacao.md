@@ -363,6 +363,20 @@ Telas de configurações e de histórico. Ver o PR-4 em [`plano-agenda-automatic
   para abrir as telas direto.
 - Os testes novos rodam em `:feature:ai:internal:testDebugUnitTest`, que já está em `.github/fork-test-tasks.txt`.
 
+#### Resumo de conversa (PR-72)
+
+Plano em [`docs/plans/72.md`](../plans/72.md). Flag `ai_thread_summary` (ligada por padrão) + interruptor
+`isThreadSummaryEnabled` nas configurações de IA (chave `ai_thread_summary_enabled`, padrão ligado).
+
+- `feature/ai/api`: `AiThreadMessage` e os parâmetros `threadKey`/`threadMessagesProvider` em `AiMessageSummary.Content`.
+- `feature/ai/internal/thread`: `ThreadSummaryPrompt` (orçamento de 24 mil caracteres, mantém as mais recentes),
+  `ThreadSummaryParser` (seções `[SUMMARY]`, `[DECISIONS]`, `[PENDING]`, `[OWNERS]`, aceita nomes em português),
+  `InMemoryAiThreadSummaryCache` (por conversa, invalida pela impressão digital), `AiThreadSummaryViewModel` e o
+  composable `AiThreadSummaryAction`, renderizado por `DefaultAiMessageSummary`.
+- Legado: `MessageViewFragment.loadAiThreadMessages` lê até 30 mensagens da thread (`MessageListRepository.getThread`
+  + `MessagingController.loadMessage` + `MessageFulltextCreator`), ignorando cifradas/assinadas. A ação some quando a
+  mensagem não tem thread.
+
 #### Agenda automática: reuniões e compromissos (PR-70)
 
 Categoria `AutoCalendarCategory.Meetings`. Ver o PR-70 em [`plano-agenda-automatica.md`](plano-agenda-automatica.md).

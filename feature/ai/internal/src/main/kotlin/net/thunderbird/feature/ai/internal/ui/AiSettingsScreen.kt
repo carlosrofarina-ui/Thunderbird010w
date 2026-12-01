@@ -200,6 +200,7 @@ private fun connectionTestMessage(connectionTest: ConnectionTest): String? = whe
 
 internal object AiSettingsTestTags {
     const val ENABLED = "AiSettingsEnabled"
+    const val THREAD_SUMMARY = "AiSettingsThreadSummary"
     const val BASE_URL = "AiSettingsBaseUrl"
     const val MODEL = "AiSettingsModel"
     const val API_KEY = "AiSettingsApiKey"
