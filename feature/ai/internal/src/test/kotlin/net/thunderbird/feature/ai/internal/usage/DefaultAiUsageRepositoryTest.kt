@@ -2,6 +2,7 @@ package net.thunderbird.feature.ai.internal.usage
 
 import assertk.assertThat
 import assertk.assertions.containsExactly
+import assertk.assertions.isCloseTo
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import java.time.ZoneId
@@ -26,7 +27,7 @@ class DefaultAiUsageRepositoryTest {
 
         val totals = testSubject.totals(nowMillis = millis("2026-12-15T00:00:00Z"), zoneId = zone)
 
-        assertThat(totals.totalUsd).isEqualTo(0.30)
+        assertThat(totals.totalUsd).isCloseTo(0.30, 0.000001)
         assertThat(totals.byPurpose).containsExactly(
             AiUsagePurposeTotal(AiPurpose.Tasks, 0.20, 1),
             AiUsagePurposeTotal(AiPurpose.Summary, 0.10, 1),
@@ -41,10 +42,9 @@ class DefaultAiUsageRepositoryTest {
 
         val totals = testSubject.totals(nowMillis = millis("2026-12-15T00:00:00Z"), zoneId = zone)
 
-        assertThat(totals.byDay).containsExactly(
-            AiUsageDayTotal(epochDay = 20_789, costUsd = 0.40),
-            AiUsageDayTotal(epochDay = 20_788, costUsd = 0.30),
-        )
+        assertThat(totals.byDay.map { it.epochDay }).containsExactly(20_789L, 20_788L)
+        assertThat(totals.byDay[0].costUsd).isCloseTo(0.40, 0.000001)
+        assertThat(totals.byDay[1].costUsd).isCloseTo(0.30, 0.000001)
     }
 
     @Test

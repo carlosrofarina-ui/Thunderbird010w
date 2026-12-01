@@ -2,6 +2,7 @@ package net.thunderbird.feature.ai.internal.usage
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.k9mail.core.ui.compose.testing.ComposeTest
 import app.k9mail.core.ui.compose.testing.onNodeWithTag
 import app.k9mail.core.ui.compose.testing.setContentWithTheme
@@ -32,8 +33,8 @@ internal class AiUsageContentTest : ComposeTest() {
         }
 
         onNodeWithTag(AiUsageTestTags.TOTAL).assertIsDisplayed()
-        onNodeWithTag(AiUsageTestTags.CLEAR).assertIsDisplayed()
-        onNodeWithTag(AiUsageTestTags.LIMIT_INPUT).assertIsDisplayed()
+        onNodeWithTag(AiUsageTestTags.CLEAR).performScrollTo().assertIsDisplayed()
+        onNodeWithTag(AiUsageTestTags.LIMIT_INPUT).performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -46,8 +47,8 @@ internal class AiUsageContentTest : ComposeTest() {
             )
         }
 
-        onNodeWithTag(AiUsageTestTags.CLEAR).performClick()
-        onNodeWithTag(AiUsageTestTags.SAVE_LIMIT).performClick()
+        onNodeWithTag(AiUsageTestTags.CLEAR).performScrollTo().performClick()
+        onNodeWithTag(AiUsageTestTags.SAVE_LIMIT).performScrollTo().performClick()
 
         assertThat(events).containsExactly(Event.OnClearClick, Event.OnSaveLimitClick)
     }

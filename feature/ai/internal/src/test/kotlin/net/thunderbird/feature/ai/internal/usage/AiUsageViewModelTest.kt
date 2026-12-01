@@ -24,9 +24,7 @@ class AiUsageViewModelTest {
 
     private val mainDispatcher = MainDispatcherHelper(UnconfinedTestDispatcher())
     private val repository = FakeAiUsageRepository()
-    private val settingsRepository = FakeAiSettingsRepository(
-        AiSettings(isEnabled = true, baseUrl = "https://example.com/v1", model = "m", apiKey = "k"),
-    )
+    private var settingsRepository = FakeAiSettingsRepository(settings(limit = 0.0))
 
     @BeforeTest
     fun setUp() {
@@ -123,20 +121,20 @@ class AiUsageViewModelTest {
         assertThat(testSubject.state.value.isLoading).isFalse()
     }
 
-    private suspend fun createTestSubject(limit: Double = 0.0): AiUsageViewModel {
-        settingsRepository.save(
-            AiSettings(
-                isEnabled = true,
-                baseUrl = "https://example.com/v1",
-                model = "m",
-                apiKey = "k",
-                monthlyLimitUsd = limit,
-            ),
-        )
+    private fun createTestSubject(limit: Double = 0.0): AiUsageViewModel {
+        settingsRepository = FakeAiSettingsRepository(settings(limit))
         return AiUsageViewModel(
             usageRepository = repository,
             settingsRepository = settingsRepository,
             clock = { 1_796_000_000_000L },
         )
     }
+
+    private fun settings(limit: Double) = AiSettings(
+        isEnabled = true,
+        baseUrl = "https://example.com/v1",
+        model = "m",
+        apiKey = "k",
+        monthlyLimitUsd = limit,
+    )
 }
