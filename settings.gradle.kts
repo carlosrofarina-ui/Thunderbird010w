@@ -140,6 +140,11 @@ include(
 )
 
 include(
+    ":feature:diagnostics:api",
+    ":feature:diagnostics:internal",
+)
+
+include(
     ":feature:mail:account:api",
     ":feature:mail:account:fake",
     ":feature:mail:folder:api",
