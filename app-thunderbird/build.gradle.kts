@@ -276,6 +276,21 @@ dependencies {
 
     testImplementation(libs.appauth)
 
+    // Testes de ponta a ponta (PR-79): abrem o app de verdade num emulador no CI.
+    androidTestImplementation(libs.androidx.test.core)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.test.ext.junit.ktx)
+    androidTestImplementation(libs.androidx.test.espresso.core)
+    androidTestImplementation(libs.androidx.test.uiautomator)
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    androidTestImplementation(libs.kotlinx.coroutines.core)
+    androidTestImplementation(projects.core.android.account)
+    androidTestImplementation(projects.feature.account.api)
+    androidTestImplementation(projects.feature.account.common)
+    androidTestImplementation(projects.feature.account.setup)
+    androidTestImplementation(projects.mail.common)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+
     baselineProfile(projects.appThunderbird.benchmarks)
 }
 
