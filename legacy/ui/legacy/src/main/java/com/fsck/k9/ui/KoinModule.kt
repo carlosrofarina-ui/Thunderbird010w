@@ -40,6 +40,8 @@ import com.fsck.k9.ui.telegram.TelegramAlertsScheduler
 import com.fsck.k9.ui.telegram.TelegramAlertsWorker
 import com.fsck.k9.ui.snooze.SnoozeController
 import com.fsck.k9.ui.snooze.SnoozeWorker
+import com.fsck.k9.ui.subscription.LegacySubscriptionRepository
+import com.fsck.k9.ui.subscription.LegacyUnsubscribeSender
 import net.thunderbird.core.common.inject.getList
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
@@ -58,6 +60,8 @@ import net.thunderbird.feature.mail.message.autocalendar.TaskMailbox
 import net.thunderbird.feature.mail.message.autocalendar.TaskNotifier
 import net.thunderbird.feature.mail.message.autocalendar.TaskProcessor
 import net.thunderbird.feature.mail.message.autocalendar.TaskScanner
+import net.thunderbird.feature.mail.message.subscription.SubscriptionRepository
+import net.thunderbird.feature.mail.message.subscription.UnsubscribeSender
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -65,6 +69,21 @@ import org.koin.dsl.module
 val uiModule = module {
     single<CopilotMailbox> {
         LegacyCopilotMailbox(accountManager = get(), messageListRepository = get(), messagingController = get())
+    }
+    single<SubscriptionRepository> {
+        LegacySubscriptionRepository(
+            accountManager = get(),
+            messageListRepository = get(),
+            messageRepository = get(),
+            messagingController = get(),
+            historyStore = get(),
+        )
+    }
+    single<UnsubscribeSender> {
+        LegacyUnsubscribeSender(
+            accountManager = get(),
+            messagingController = get(),
+        )
     }
     single<AutoCalendarMailbox> {
         LegacyAutoCalendarMailbox(accountManager = get(), messageListRepository = get())
