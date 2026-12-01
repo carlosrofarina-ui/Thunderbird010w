@@ -17,6 +17,7 @@ import net.thunderbird.feature.ai.navigation.MandaiBackupRoute
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.diagnostics.navigation.DiagnosticsRoute
 import net.thunderbird.feature.funding.api.FundingRoute
+import net.thunderbird.feature.mail.message.subscription.navigation.SubscriptionsRoute
 import net.thunderbird.feature.navigation.changelog.api.ChangeLogMode
 import net.thunderbird.feature.navigation.changelog.api.ChangelogRoute
 
@@ -108,4 +109,6 @@ sealed class FeatureLauncherTarget(
     data object Diagnostics : FeatureLauncherTarget(deepLinkUri = DiagnosticsRoute.route().toUri())
 
     data object MandaiBackup : FeatureLauncherTarget(deepLinkUri = MandaiBackupRoute.route().toUri())
+
+    data object Subscriptions : FeatureLauncherTarget(deepLinkUri = SubscriptionsRoute.basePath.toUri())
 }

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_settings_title">Assinaturas</string>
+    <string name="subscription_action">Cancelar assinatura</string>
+    <string name="subscription_confirm_one_click">Esta lista aceita cancelamento com um toque. Enviar o pedido de confirmação agora?</string>
+    <string name="subscription_confirm_mail">Esta lista cancela por e-mail. Enviar a mensagem de cancelamento agora?</string>
+    <string name="subscription_confirm_link">Esta lista só oferece um site. Abrir no navegador?</string>
+    <string name="subscription_done">Assinatura cancelada.</string>
+    <string name="subscription_failed">Não foi possível cancelar a assinatura. Tente de novo mais tarde.</string>
+</resources>
