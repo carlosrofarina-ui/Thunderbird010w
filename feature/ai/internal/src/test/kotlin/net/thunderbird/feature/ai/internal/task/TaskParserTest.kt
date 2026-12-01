@@ -1,7 +1,6 @@
 package net.thunderbird.feature.ai.internal.task
 
 import assertk.assertThat
-import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isNull
 import java.time.LocalDate
@@ -36,7 +35,7 @@ class TaskParserTest {
             today,
         )
 
-        assertThat(tasks).hasSize(1)
+        assertThat(tasks?.size).isEqualTo(1)
     }
 
     @Test
@@ -71,7 +70,7 @@ class TaskParserTest {
             today,
         )
 
-        assertThat(tasks).hasSize(2)
+        assertThat(tasks?.size).isEqualTo(2)
         assertThat(tasks?.map { it.dueDate }).isEqualTo(listOf(null, null))
     }
 
@@ -83,7 +82,7 @@ class TaskParserTest {
 
         val tasks = TaskParser.parse("""{"found": true, "tasks": [$items]}""", today)
 
-        assertThat(tasks).hasSize(TaskParser.MAX_TASKS)
+        assertThat(tasks?.size).isEqualTo(TaskParser.MAX_TASKS)
     }
 
     @Test
