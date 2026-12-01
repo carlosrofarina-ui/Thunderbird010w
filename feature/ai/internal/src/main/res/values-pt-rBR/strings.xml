@@ -169,5 +169,4 @@
     <string name="ai_internal_telegram_label_phishing">⚠️ Possível golpe</string>
     <string name="ai_internal_summary_share_whatsapp">Compartilhar no WhatsApp</string>
     <string name="ai_internal_whatsapp_not_installed">O WhatsApp não está instalado</string>
-    <string name="ai_internal_summary_share_whatsapp">Compartilhar no WhatsApp</string>
 </resources>

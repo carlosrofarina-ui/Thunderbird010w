@@ -169,5 +169,4 @@
     <string name="ai_internal_telegram_label_phishing">⚠️ Possible scam</string>
     <string name="ai_internal_summary_share_whatsapp">Share to WhatsApp</string>
     <string name="ai_internal_whatsapp_not_installed">WhatsApp is not installed</string>
-    <string name="ai_internal_summary_share_whatsapp">Share on WhatsApp</string>
 </resources>
