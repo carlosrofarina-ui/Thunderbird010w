@@ -398,7 +398,6 @@
     <string name="ai_internal_voice_permission_denied">The microphone permission is needed for dictation. You can allow it later in the Android settings.</string>
     <string name="ai_internal_voice_unavailable">Speech recognition is not available on this device.</string>
     <string name="ai_internal_voice_empty_result">I didn't catch that. Try again.</string>
-    <string name="ai_internal_voice_failed">The voice command could not be completed.</string>
     <string name="ai_internal_voice_confirm_title">Run voice command?</string>
     <string name="ai_internal_voice_confirm_reply">Open the composer with: “%1$s”. Nothing is sent until you tap Send.</string>
     <string name="ai_internal_voice_confirm_read">Read the important unread messages aloud?</string>

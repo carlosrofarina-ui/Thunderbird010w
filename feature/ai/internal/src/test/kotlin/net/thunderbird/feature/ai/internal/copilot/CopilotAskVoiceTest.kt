@@ -306,8 +306,6 @@ internal class CopilotAskVoiceTest {
         override fun taskCreated(description: String): String = "task:$description"
 
         override fun replyReady(): String = "reply-ready"
-
-        override fun failed(): String = "failed"
     }
 
     private object FixedClock : BriefingClock {

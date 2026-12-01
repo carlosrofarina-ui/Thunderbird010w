@@ -398,7 +398,6 @@
     <string name="ai_internal_voice_permission_denied">A permissão do microfone é necessária para ditar. Você pode permitir depois nas configurações do Android.</string>
     <string name="ai_internal_voice_unavailable">O reconhecimento de voz não está disponível neste aparelho.</string>
     <string name="ai_internal_voice_empty_result">Não entendi. Tente de novo.</string>
-    <string name="ai_internal_voice_failed">Não foi possível concluir o comando de voz.</string>
     <string name="ai_internal_voice_confirm_title">Executar comando de voz?</string>
     <string name="ai_internal_voice_confirm_reply">Abrir a redação com: “%1$s”. Nada é enviado até você tocar em Enviar.</string>
     <string name="ai_internal_voice_confirm_read">Ler em voz alta os e-mails importantes não lidos?</string>

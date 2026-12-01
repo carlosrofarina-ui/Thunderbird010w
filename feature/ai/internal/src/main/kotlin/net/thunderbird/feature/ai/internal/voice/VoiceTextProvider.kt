@@ -16,8 +16,6 @@ internal interface VoiceTextProvider {
     fun taskCreated(description: String): String
 
     fun replyReady(): String
-
-    fun failed(): String
 }
 
 internal class ResourceVoiceTextProvider(
@@ -93,8 +91,6 @@ internal class ResourceVoiceTextProvider(
         context.getString(R.string.ai_internal_voice_task_created, description)
 
     override fun replyReady(): String = context.getString(R.string.ai_internal_voice_reply_ready)
-
-    override fun failed(): String = context.getString(R.string.ai_internal_voice_failed)
 
     private companion object {
         const val MAX_MESSAGES = 5
