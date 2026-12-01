@@ -52,6 +52,10 @@ import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
 import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
 import net.thunderbird.feature.ai.internal.quickreply.QuickReplyCache
+import net.thunderbird.feature.ai.internal.rule.AiRuleInterpreter
+import net.thunderbird.feature.ai.internal.rule.AiRulesViewModel
+import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleInterpreter
+import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleSemanticClassifier
 import net.thunderbird.feature.ai.internal.search.AiSearchViewModel
 import net.thunderbird.feature.ai.internal.search.DefaultAiSearchAssistant
 import net.thunderbird.feature.ai.internal.settings.AiSettingsConfigStore
@@ -101,6 +105,10 @@ import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
 import net.thunderbird.feature.ai.navigation.MandaiBackupNavigation
 import net.thunderbird.feature.ai.search.AiSearchAssistant
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
+import net.thunderbird.feature.mail.message.rule.MailRuleStore
+import net.thunderbird.feature.mail.message.rule.RuleEngine
+import net.thunderbird.feature.mail.message.rule.RuleHistoryStore
+import net.thunderbird.feature.mail.message.rule.RuleSemanticClassifier
 import okhttp3.OkHttpClient
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -352,6 +360,24 @@ val featureAiModule = module {
             textGenerator = get(),
             deviceLanguageProvider = get(),
             backgroundDispatcher = Dispatchers.Default,
+        )
+    }
+
+    single<AiRuleInterpreter> { DefaultAiRuleInterpreter(textGenerator = get()) }
+    single<RuleSemanticClassifier> {
+        DefaultAiRuleSemanticClassifier(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+        )
+    }
+    viewModel {
+        AiRulesViewModel(
+            interpreter = get(),
+            ruleStore = get<MailRuleStore>(),
+            historyStore = get<RuleHistoryStore>(),
+            engine = get<RuleEngine>(),
         )
     }
 

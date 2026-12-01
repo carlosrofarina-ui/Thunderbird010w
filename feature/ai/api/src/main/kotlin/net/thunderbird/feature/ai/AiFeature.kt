@@ -64,4 +64,9 @@ enum class AiFeature {
      * Turn a natural-language question into structured filters for the local search.
      */
     Search,
+
+    /**
+     * Turn a rule written in natural language into structured conditions and an action, and apply it to new messages.
+     */
+    Rules,
 }
