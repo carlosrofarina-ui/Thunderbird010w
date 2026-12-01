@@ -32,6 +32,11 @@ enum class MessageSearchField(
         fieldType = SearchFieldType.CUSTOM,
         customQueryTemplate = "messages.id IN (SELECT docid FROM messages_fulltext WHERE fulltext MATCH ?)",
     ),
+    ATTACHMENT_NAME(
+        fieldName = "attachment_name",
+        fieldType = SearchFieldType.CUSTOM,
+        customQueryTemplate = "messages.message_part_id IN (SELECT root FROM message_parts WHERE display_name LIKE ?)",
+    ),
     ATTACHMENT_COUNT("attachment_count", SearchFieldType.NUMBER),
     DELETED("deleted", SearchFieldType.NUMBER),
     THREAD_ID("threads.root", SearchFieldType.NUMBER),
