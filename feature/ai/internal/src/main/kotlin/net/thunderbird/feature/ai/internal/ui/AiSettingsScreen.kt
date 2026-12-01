@@ -69,6 +69,7 @@ internal fun AiSettingsScreen(
             },
             showTelegram = availability.isAvailable(AiFeature.Messaging),
             showThreadSummary = availability.isAvailable(AiFeature.ThreadSummary),
+            showQuickReplies = availability.isAvailable(AiFeature.QuickReply),
         )
     }
 }
@@ -81,6 +82,7 @@ internal fun AiSettingsContent(
     onOpenAutoCalendar: (() -> Unit)? = null,
     showTelegram: Boolean = false,
     showThreadSummary: Boolean = false,
+    showQuickReplies: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -105,6 +107,14 @@ internal fun AiSettingsContent(
                 checked = state.isThreadSummaryEnabled,
                 onCheckedChange = { onEvent(Event.OnThreadSummaryEnabledChange(it)) },
                 modifier = Modifier.testTag(AiSettingsTestTags.THREAD_SUMMARY),
+            )
+        }
+        if (showQuickReplies) {
+            SwitchInput(
+                text = stringResource(R.string.ai_internal_settings_quick_replies),
+                checked = state.quickRepliesEnabled,
+                onCheckedChange = { onEvent(Event.OnQuickRepliesChange(it)) },
+                modifier = Modifier.testTag(AiSettingsTestTags.QUICK_REPLIES),
             )
         }
         TextInput(
@@ -279,6 +289,7 @@ private fun connectionTestMessage(connectionTest: ConnectionTest): String? = whe
 internal object AiSettingsTestTags {
     const val ENABLED = "AiSettingsEnabled"
     const val THREAD_SUMMARY = "AiSettingsThreadSummary"
+    const val QUICK_REPLIES = "AiSettingsQuickReplies"
     const val BASE_URL = "AiSettingsBaseUrl"
     const val MODEL = "AiSettingsModel"
     const val API_KEY = "AiSettingsApiKey"
@@ -301,6 +312,7 @@ private fun AiSettingsContentPreview() {
             state = State(isEnabled = true, connectionTest = ConnectionTest.Success),
             onEvent = {},
             showTelegram = true,
+            showQuickReplies = true,
         )
     }
 }

@@ -4,6 +4,8 @@ import assertk.assertThat
 import assertk.assertions.doesNotContain
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
+import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.feature.ai.internal.FakeAiSettingsConfigStore
@@ -43,6 +45,26 @@ class DefaultAiSettingsRepositoryTest {
 
         // Assert
         assertThat(result).isEqualTo(settings)
+    }
+
+    @Test
+    fun `quick replies should be on by default`() = runTest {
+        // Act
+        val result = testSubject.settings.first()
+
+        // Assert
+        assertThat(result.quickRepliesEnabled).isTrue()
+    }
+
+    @Test
+    fun `save should persist the quick replies switch`() = runTest {
+        // Act
+        testSubject.save(AiSettings(quickRepliesEnabled = false))
+        val result = testSubject.settings.first()
+
+        // Assert
+        assertThat(configStore.current.quickRepliesEnabled).isFalse()
+        assertThat(result.quickRepliesEnabled).isFalse()
     }
 
     @Test

@@ -18,6 +18,7 @@ internal class DefaultAiSettingsRepository(
         AiSettings(
             isEnabled = config.isEnabled,
             isThreadSummaryEnabled = config.isThreadSummaryEnabled,
+            quickRepliesEnabled = config.quickRepliesEnabled,
             baseUrl = config.baseUrl,
             model = config.model,
             apiKey = config.encryptedApiKey.takeIf { it.isNotEmpty() }?.let(secretCipher::decrypt).orEmpty(),
@@ -39,6 +40,7 @@ internal class DefaultAiSettingsRepository(
             AiSettingsConfig(
                 isEnabled = settings.isEnabled,
                 isThreadSummaryEnabled = settings.isThreadSummaryEnabled,
+                quickRepliesEnabled = settings.quickRepliesEnabled,
                 baseUrl = settings.baseUrl.trim().trimEnd('/'),
                 model = settings.model.trim(),
                 encryptedApiKey = encryptedApiKey,
