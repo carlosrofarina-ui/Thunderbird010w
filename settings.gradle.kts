@@ -155,6 +155,7 @@ include(
     ":feature:mail:message:pin:internal",
     ":feature:mail:message:replytemplate:api",
     ":feature:mail:message:replytemplate:internal",
+    ":feature:mail:message:subscription:api",
     ":feature:mail:message:autocalendar:api",
     ":feature:mail:message:autocalendar:internal",
     ":feature:mail:message:invite:api",
