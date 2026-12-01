@@ -39,7 +39,8 @@ import net.thunderbird.feature.ai.internal.usage.AiUsageTotals
 @OptIn(ExperimentalCoroutinesApi::class)
 class AiAttachmentViewModelTest {
 
-    private val mainDispatcher = MainDispatcherHelper(UnconfinedTestDispatcher())
+    private val dispatcher = UnconfinedTestDispatcher()
+    private val mainDispatcher = MainDispatcherHelper(dispatcher)
     private val textGenerator = FakeAiTextGenerator()
     private val usageRepository = FakeAiUsageRepository()
     private val extractor = FakeAttachmentTextExtractor()
@@ -197,6 +198,7 @@ class AiAttachmentViewModelTest {
             textGenerator = textGenerator,
             textExtractor = extractor,
             boletoParser = { _, _ -> boleto },
+            backgroundDispatcher = dispatcher,
             clock = { NOW },
             zoneId = { ZoneId.of("UTC") },
         )
