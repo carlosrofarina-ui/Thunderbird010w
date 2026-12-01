@@ -482,6 +482,24 @@ para confirmar antes de salvar.
   mensagem pelo `Message-ID` na pasta de destino; se o servidor tiver mudado o UID de outro jeito, informa falha.
 - Os testes novos rodam em `:feature:mail:message:rule:api`, `:feature:mail:message:rule:internal` e
   `:feature:ai:internal`.
+### Anexos inteligentes (PR-84)
+
+Plano em [`docs/plans/84.md`](../plans/84.md). Flag `ai_attachments` (ligada só no debug). Na lista de anexos da
+leitura ("Ver todos os anexos"), cada PDF, TXT, CSV ou XLSX ganha "✨ Resumir anexo". O toque baixa o anexo (se
+preciso) e o texto é extraído no aparelho: PDF com PDFBox-Android (Apache 2.0; `PdfRenderer` não extrai texto),
+XLSX descompactado como ZIP + XML e TXT/CSV decodificados em UTF-8 com queda para Windows-1252. Limites: 24 MB de
+arquivo, 30 páginas de PDF e 12 mil caracteres.
+
+- Só o texto extraído (truncado) vai ao provedor, com o consentimento por conta do resumo e a função
+  `AiPurpose.Attachment` no relatório de custo do PR-80. No teto mensal, a IA não é chamada e um aviso aparece.
+- Boletos e notas fiscais são lidos localmente, mesmo sem IA: linha digitável de 47 dígitos (módulo 10 por campo e
+  módulo 11 no dígito geral), arrecadação de 48 (módulo 10/11 por bloco) e chave de acesso de NF-e (módulo 11),
+  sempre com validação dos dígitos verificadores. O cartão mostra valor, vencimento, beneficiário e o código, com
+  "Copiar código" e "Adicionar vencimento à agenda" (app de agenda pré-preenchido, como no PR-42/PR-61).
+- Mensagens cifradas/assinadas e anexos bloqueados ficam de fora; o arquivo binário nunca é enviado.
+- Limitações: PDF protegido ou com texto em imagem não é lido; XLSX lê só a primeira planilha; a linha digitável
+  precisa estar no texto (digitalizada como imagem não é reconhecida). Os testes novos rodam em
+  `:feature:ai:api` e `:feature:ai:internal`.
 
 ### MandAI Web (W1 a W8)
 

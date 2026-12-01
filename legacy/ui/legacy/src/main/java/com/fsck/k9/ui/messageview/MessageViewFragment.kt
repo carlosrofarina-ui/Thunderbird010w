@@ -118,6 +118,8 @@ import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiQuickReplySuggestions
+import net.thunderbird.feature.ai.attachment.AiAttachmentSummary
+import net.thunderbird.feature.ai.attachment.isSummarizableAttachment
 import net.thunderbird.feature.ai.share.WhatsAppShare
 import net.thunderbird.feature.ai.telegram.TelegramAlert
 import net.thunderbird.feature.ai.telegram.TelegramAlertType
@@ -141,6 +143,7 @@ import org.openintents.openpgp.util.OpenPgpIntentStarter
 import net.thunderbird.feature.mail.message.reader.api.R as MessageReaderR
 
 private const val TAG = "MessageViewFragment"
+private const val MAX_ATTACHMENT_SUMMARY_BYTES = 24L * 1024 * 1024
 
 @Suppress("LargeClass", "TooManyFunctions")
 class MessageViewFragment :
@@ -282,6 +285,7 @@ class MessageViewFragment :
         return view
     }
 
+    @Suppress("LongMethod")
     private fun initializeMessageTopView(messageTopView: MessageTopView) {
         messageTopView.setShowAccountIndicator(showAccountIndicator)
 
@@ -306,6 +310,10 @@ class MessageViewFragment :
                             AttachmentListModalBottomSheet(
                                 attachments = attachments,
                                 sizeFormatter = sizeFormatter,
+                                aiSummarizeEnabled = mMessageViewInfo?.cryptoResultAnnotation == null &&
+                                    featureFlagProvider
+                                        .provide(GeneratedFeatureFlagKey.AI_ATTACHMENTS)
+                                        .isEnabled(),
                                 onDismissRequest = {
                                     attachmentListBottomSheetState.update { persistentListOf() }
                                 },
@@ -317,6 +325,10 @@ class MessageViewFragment :
                                     onSaveAttachment(attachment)
                                 },
                                 onSaveAllClick = { onSaveAllAttachments() },
+                                onSummarizeClick = { attachment ->
+                                    attachmentListBottomSheetState.update { persistentListOf() }
+                                    showAttachmentSummary(attachment)
+                                },
                             )
                         }
 
@@ -603,6 +615,44 @@ class MessageViewFragment :
     private fun onToggleTheme() {
         themeManager.toggleMessageViewTheme()
         ActivityCompat.recreate(requireActivity())
+    }
+
+    /**
+     * Offers the smart attachments card for one attachment. The file is read on the device and only the extracted
+     * text is sent to the AI provider. Encrypted and signed messages are left out.
+     */
+    @Suppress("ReturnCount")
+    private fun showAttachmentSummary(attachment: AttachmentViewInfo) {
+        val composeView = messageTopView.findViewById<ComposeView>(R.id.ai_attachment_compose_view) ?: return
+        val viewInfo = mMessageViewInfo ?: return
+        if (viewInfo.cryptoResultAnnotation != null ||
+            !featureFlagProvider.provide(GeneratedFeatureFlagKey.AI_ATTACHMENTS).isEnabled() ||
+            !isSummarizableAttachment(attachment.displayName, attachment.mimeType)
+        ) {
+            composeView.isVisible = false
+            return
+        }
+
+        val messageKey = messageReference.toIdentityString()
+        val attachmentKey = "$messageKey/${attachment.displayName ?: attachment.internalUri}"
+        composeView.isVisible = true
+        composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+        composeView.setContent {
+            themeProvider.WithTheme {
+                koinInject<AiAttachmentSummary>().Content(
+                    accountId = messageReference.accountId.toString(),
+                    messageKey = messageKey,
+                    attachmentKey = attachmentKey,
+                    fileName = attachment.displayName.orEmpty(),
+                    mimeType = attachment.mimeType,
+                    contentProvider = {
+                        createAttachmentController(attachment).readContent(MAX_ATTACHMENT_SUMMARY_BYTES)
+                    },
+                    onClose = { composeView.isVisible = false },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 
     /**
@@ -1562,6 +1612,7 @@ class MessageViewFragment :
 
         override fun onMessageViewInfoLoadFinished(messageViewInfo: MessageViewInfo) {
             mMessageViewInfo = messageViewInfo
+            messageTopView.findViewById<ComposeView>(R.id.ai_attachment_compose_view)?.isVisible = false
             showMessage(messageViewInfo)
             loadPinnedState()
             showPhishingAlert(messageViewInfo)

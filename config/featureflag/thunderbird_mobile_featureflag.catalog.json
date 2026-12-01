@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.10",
+  "version": "2026-12-01.11",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -248,6 +248,11 @@
       "key": "ai_rules",
       "default": false,
       "description": "Turns a rule written in natural language into structured conditions and an action, and applies it to new Inbox messages."
+    },
+    {
+      "key": "ai_attachments",
+      "default": false,
+      "description": "Summarizes PDF, text, CSV and XLSX attachments locally and detects bills and invoices."
     }
   ],
   "overrides": {
@@ -285,7 +290,8 @@
         "ai_usage": true,
         "subscription_manager": true,
         "ai_search": true,
-        "ai_rules": true
+        "ai_rules": true,
+        "ai_attachments": true
       },
       "daily": {
         "display_in_app_notifications": true,
