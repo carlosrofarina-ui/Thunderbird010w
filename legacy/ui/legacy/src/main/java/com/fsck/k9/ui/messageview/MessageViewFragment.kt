@@ -1451,7 +1451,7 @@ class MessageViewFragment :
 
     private fun executeUnsubscribe(method: UnsubscribeMethod) {
         viewLifecycleOwner.lifecycleScope.launch {
-            when (unsubscribeSender.send(messageReference.accountId.toString(), method)) {
+            when (val outcome = unsubscribeSender.send(messageReference.accountId.toString(), method)) {
                 UnsubscribeOutcome.Done -> {
                     Toast.makeText(requireContext(), SubscriptionR.string.subscription_done, Toast.LENGTH_SHORT).show()
                 }
