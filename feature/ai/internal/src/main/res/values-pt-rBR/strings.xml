@@ -192,4 +192,22 @@
     <string name="ai_internal_tasks_reopen">Reabrir</string>
     <string name="ai_internal_tasks_open_email">Abrir e-mail</string>
     <string name="ai_internal_tasks_delete">Excluir</string>
+    <string name="ai_internal_briefing_title">Briefing do dia</string>
+    <string name="ai_internal_briefing_empty">Nada para hoje. Aproveite o tempo livre!</string>
+    <string name="ai_internal_briefing_summary_title">Resumo curto</string>
+    <string name="ai_internal_briefing_summary_loading">Resumindo…</string>
+    <string name="ai_internal_briefing_summary_failed">Não foi possível resumir agora.</string>
+    <string name="ai_internal_briefing_summary_retry">Tentar de novo</string>
+    <string name="ai_internal_briefing_meetings_title">Compromissos de hoje</string>
+    <string name="ai_internal_briefing_important_title">E-mails importantes não lidos</string>
+    <string name="ai_internal_briefing_followups_title">Follow-ups vencidos</string>
+    <string name="ai_internal_briefing_tasks_title">Tarefas vencidas ou vencendo</string>
+    <string name="ai_internal_briefing_starts">Começa às %1$s</string>
+    <string name="ai_internal_briefing_followup_due">Aguardando desde %1$s</string>
+    <string name="ai_internal_briefing_task_due">Vence %1$s</string>
+    <string name="ai_internal_briefing_settings_title">Briefing do dia</string>
+    <string name="ai_internal_briefing_settings_text">Uma notificação por dia com os compromissos e as tarefas do dia, os e-mails importantes não lidos, os follow-ups vencidos e um resumo curto por IA. Só títulos, datas, assuntos e contagens são enviados ao provedor de IA.</string>
+    <string name="ai_internal_briefing_settings_enabled">Enviar o briefing do dia</string>
+    <string name="ai_internal_briefing_settings_hour">Hora</string>
+    <string name="ai_internal_briefing_settings_minute">Minuto</string>
 </resources>

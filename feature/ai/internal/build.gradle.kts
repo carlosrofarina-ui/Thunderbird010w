@@ -16,6 +16,7 @@ android {
 dependencies {
     implementation(projects.feature.ai.api)
     implementation(projects.feature.mail.message.autocalendar.api)
+    implementation(projects.feature.mail.message.followup.api)
 
     implementation(projects.core.configstore.api)
     implementation(projects.core.featureflag)

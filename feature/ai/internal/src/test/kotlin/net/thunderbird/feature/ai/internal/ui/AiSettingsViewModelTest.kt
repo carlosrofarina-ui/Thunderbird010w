@@ -18,6 +18,8 @@ import kotlinx.coroutines.test.runTest
 import net.thunderbird.components.ui.testing.coroutines.MainDispatcherHelper
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiTextResult
+import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
+import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
 import net.thunderbird.feature.ai.internal.FakeAiChatClient
 import net.thunderbird.feature.ai.internal.FakeAiSettingsRepository
 import net.thunderbird.feature.ai.internal.client.AiConnection
@@ -139,6 +141,30 @@ class AiSettingsViewModelTest {
 
         // Assert
         assertThat(tasksRepository.current.enabled).isFalse()
+    }
+
+    @Test
+    fun `should show and save the daily briefing settings`() = runTest {
+        // Arrange
+        val briefingRepository = FakeDailyBriefingSettingsRepository(
+            DailyBriefingSettings(enabled = false, hour = 18, minute = 5),
+        )
+        val testSubject = createTestSubject(briefingRepository = briefingRepository)
+
+        // Act
+        val state = testSubject.state.value
+        testSubject.event(Event.OnBriefingEnabledChange(true))
+        testSubject.event(Event.OnBriefingHourChange(7))
+        testSubject.event(Event.OnBriefingMinuteChange(45))
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(state.briefingEnabled).isFalse()
+        assertThat(state.briefingHour).isEqualTo(18)
+        assertThat(state.briefingMinute).isEqualTo(5)
+        assertThat(briefingRepository.saved).isEqualTo(
+            listOf(DailyBriefingSettings(enabled = true, hour = 7, minute = 45)),
+        )
     }
 
     @Test
@@ -366,13 +392,29 @@ class AiSettingsViewModelTest {
         messaging: FakeTelegramMessaging = FakeTelegramMessaging(),
         scheduler: FakeTelegramScheduler = FakeTelegramScheduler(),
         tasksRepository: FakeTaskSettingsRepository = FakeTaskSettingsRepository(),
+        briefingRepository: FakeDailyBriefingSettingsRepository = FakeDailyBriefingSettingsRepository(),
     ) = AiSettingsViewModel(
         settingsRepository = repository,
         chatClient = chatClient,
         telegramMessaging = messaging,
         telegramScheduler = scheduler,
         tasksSettingsRepository = tasksRepository,
+        briefingSettingsRepository = briefingRepository,
     )
+}
+
+private class FakeDailyBriefingSettingsRepository(
+    initial: DailyBriefingSettings = DailyBriefingSettings(),
+) : DailyBriefingSettingsRepository {
+    private val state = MutableStateFlow(initial)
+    val saved = mutableListOf<DailyBriefingSettings>()
+
+    override val settings: Flow<DailyBriefingSettings> = state
+
+    override suspend fun save(settings: DailyBriefingSettings) {
+        saved.add(settings)
+        state.value = settings
+    }
 }
 
 private class FakeTaskSettingsRepository : TaskSettingsRepository {

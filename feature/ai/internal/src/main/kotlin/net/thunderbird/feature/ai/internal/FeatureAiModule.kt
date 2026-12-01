@@ -13,9 +13,16 @@ import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiQuickReplySuggestions
 import net.thunderbird.feature.ai.AiTaskExtractor
 import net.thunderbird.feature.ai.AiTextGenerator
+import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryViewModel
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarSettingsViewModel
 import net.thunderbird.feature.ai.internal.bill.DefaultAiBillExtractor
+import net.thunderbird.feature.ai.internal.briefing.BriefingClock
+import net.thunderbird.feature.ai.internal.briefing.BriefingViewModel
+import net.thunderbird.feature.ai.internal.briefing.DailyBriefingConfigStore
+import net.thunderbird.feature.ai.internal.briefing.DefaultBriefingClock
+import net.thunderbird.feature.ai.internal.briefing.DefaultDailyBriefingConfigStore
+import net.thunderbird.feature.ai.internal.briefing.DefaultDailyBriefingSettingsRepository
 import net.thunderbird.feature.ai.internal.calendar.AiCalendarViewModel
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
@@ -29,6 +36,7 @@ import net.thunderbird.feature.ai.internal.meeting.DefaultAiMeetingExtractor
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
+import net.thunderbird.feature.ai.internal.navigation.DefaultDailyBriefingNavigation
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
 import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
@@ -66,6 +74,7 @@ import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
+import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
 import okhttp3.OkHttpClient
 import org.koin.core.module.dsl.viewModel
@@ -84,6 +93,10 @@ val featureAiModule = module {
     single<AiSettingsRepository> {
         DefaultAiSettingsRepository(configStore = get(), secretCipher = get())
     }
+    single<DailyBriefingConfigStore> { DefaultDailyBriefingConfigStore(provider = get()) }
+    single<DailyBriefingSettingsRepository> {
+        DefaultDailyBriefingSettingsRepository(configStore = get())
+    }
 
     single<AiChatClient> {
         OpenAiCompatibleChatClient(
@@ -99,6 +112,19 @@ val featureAiModule = module {
 
     single<AiSettingsNavigation> { DefaultAiSettingsNavigation() }
     single<AutoCalendarNavigation> { DefaultAutoCalendarNavigation() }
+    single<DailyBriefingNavigation> { DefaultDailyBriefingNavigation() }
+    single<BriefingClock> { DefaultBriefingClock() }
+    viewModel {
+        BriefingViewModel(
+            entryStore = get(),
+            mailbox = get(),
+            followUpStore = get(),
+            taskStore = get(),
+            textGenerator = get(),
+            availability = get(),
+            clock = get(),
+        )
+    }
     viewModel {
         AutoCalendarSettingsViewModel(
             settingsRepository = get(),
@@ -136,6 +162,7 @@ val featureAiModule = module {
             telegramMessaging = get(),
             telegramScheduler = get(),
             tasksSettingsRepository = get(),
+            briefingSettingsRepository = get(),
         )
     }
 

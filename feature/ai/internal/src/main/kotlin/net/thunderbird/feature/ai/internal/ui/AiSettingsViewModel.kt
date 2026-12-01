@@ -7,6 +7,8 @@ import kotlinx.coroutines.launch
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
+import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
+import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
 import net.thunderbird.feature.ai.internal.client.AiChatClient
 import net.thunderbird.feature.ai.internal.client.AiConnection
 import net.thunderbird.feature.ai.internal.settings.AiSettings
@@ -27,6 +29,7 @@ internal class AiSettingsViewModel(
     private val telegramMessaging: TelegramMessaging,
     private val telegramScheduler: TelegramScheduler,
     private val tasksSettingsRepository: TaskSettingsRepository? = null,
+    private val briefingSettingsRepository: DailyBriefingSettingsRepository? = null,
 ) : AiSettingsContract.ViewModel(initialState = State()) {
 
     private var connectionTestJob: Job? = null
@@ -36,12 +39,16 @@ internal class AiSettingsViewModel(
         viewModelScope.launch {
             val settings = settingsRepository.settings.first()
             val tasksEnabled = tasksSettingsRepository?.settings?.first()?.enabled
+            val briefing = briefingSettingsRepository?.settings?.first()
             updateState {
                 it.copy(
                     isEnabled = settings.isEnabled,
                     isThreadSummaryEnabled = settings.isThreadSummaryEnabled,
                     quickRepliesEnabled = settings.quickRepliesEnabled,
                     isTasksEnabled = tasksEnabled ?: it.isTasksEnabled,
+                    briefingEnabled = briefing?.enabled ?: it.briefingEnabled,
+                    briefingHour = briefing?.hour ?: it.briefingHour,
+                    briefingMinute = briefing?.minute ?: it.briefingMinute,
                     baseUrl = settings.baseUrl,
                     model = settings.model,
                     apiKey = settings.apiKey,
@@ -55,20 +62,39 @@ internal class AiSettingsViewModel(
 
     override fun event(event: Event) {
         when (event) {
+            Event.OnTelegramTestClick -> testTelegram()
+            Event.OnSaveClick -> save()
+            Event.OnTestConnectionClick -> testConnection()
+            Event.OnBackClick -> emitEffect(Effect.NavigateBack)
+            else -> handleEditEvent(event)
+        }
+    }
+
+    private fun handleEditEvent(event: Event) {
+        when (event) {
             is Event.OnEnabledChange -> edit { it.copy(isEnabled = event.isEnabled) }
             is Event.OnThreadSummaryEnabledChange -> edit { it.copy(isThreadSummaryEnabled = event.isEnabled) }
             is Event.OnQuickRepliesChange -> edit { it.copy(quickRepliesEnabled = event.isEnabled) }
             is Event.OnTasksEnabledChange -> edit { it.copy(isTasksEnabled = event.isEnabled) }
+            is Event.OnBriefingEnabledChange -> edit { it.copy(briefingEnabled = event.isEnabled) }
+            is Event.OnBriefingHourChange -> edit { it.copy(briefingHour = event.hour) }
+            is Event.OnBriefingMinuteChange -> edit { it.copy(briefingMinute = event.minute) }
             is Event.OnBaseUrlChange -> edit { it.copy(baseUrl = event.baseUrl, isBaseUrlInvalid = false) }
             is Event.OnModelChange -> edit { it.copy(model = event.model) }
             is Event.OnApiKeyChange -> edit { it.copy(apiKey = event.apiKey) }
             is Event.OnTelegramEnabledChange -> edit { it.copy(telegramEnabled = event.isEnabled) }
             is Event.OnTelegramBotTokenChange -> edit { it.copy(telegramBotToken = event.botToken) }
             is Event.OnTelegramChatIdChange -> edit { it.copy(telegramChatId = event.chatId) }
-            Event.OnTelegramTestClick -> testTelegram()
-            Event.OnSaveClick -> save()
-            Event.OnTestConnectionClick -> testConnection()
-            Event.OnBackClick -> emitEffect(Effect.NavigateBack)
+            else -> Unit
+        }
+    }
+
+    private fun handleBriefingEvent(event: Event) {
+        when (event) {
+            is Event.OnBriefingEnabledChange -> edit { it.copy(briefingEnabled = event.isEnabled) }
+            is Event.OnBriefingHourChange -> edit { it.copy(briefingHour = event.hour) }
+            is Event.OnBriefingMinuteChange -> edit { it.copy(briefingMinute = event.minute) }
+            else -> Unit
         }
     }
 
@@ -96,6 +122,13 @@ internal class AiSettingsViewModel(
             settingsRepository.save(settings)
             telegramScheduler.apply(telegramMessaging.isAvailable() && settings.isTelegramActive)
             tasksSettingsRepository?.update { it.copy(enabled = current.isTasksEnabled) }
+            briefingSettingsRepository?.save(
+                DailyBriefingSettings(
+                    enabled = current.briefingEnabled,
+                    hour = current.briefingHour,
+                    minute = current.briefingMinute,
+                ),
+            )
             updateState { it.copy(isSaved = true) }
         }
     }

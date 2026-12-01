@@ -24,4 +24,8 @@
     <string name="tasks_notification_title">Tarefa perto do prazo</string>
     <string name="tasks_notification_text">%1$s · vence %2$s</string>
     <string name="tasks_action_done">Concluir</string>
+    <string name="daily_briefing_channel_name">Briefing do dia</string>
+    <string name="daily_briefing_channel_description">Seus compromissos, tarefas e e-mails importantes do dia</string>
+    <string name="daily_briefing_notification_title">Briefing do dia</string>
+    <string name="daily_briefing_notification_text">Seus compromissos, tarefas, follow-ups e e-mails importantes não lidos de hoje.</string>
 </resources>

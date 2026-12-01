@@ -2,6 +2,7 @@ package net.thunderbird.feature.ai.internal.ui
 
 import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.ai.AiError
+import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
 import net.thunderbird.feature.ai.internal.settings.AiSettings
 import net.thunderbird.feature.ai.telegram.TelegramFailure
 
@@ -14,6 +15,9 @@ internal interface AiSettingsContract {
         val isThreadSummaryEnabled: Boolean = true,
         val quickRepliesEnabled: Boolean = true,
         val isTasksEnabled: Boolean = true,
+        val briefingEnabled: Boolean = true,
+        val briefingHour: Int = DailyBriefingSettings.DEFAULT_HOUR,
+        val briefingMinute: Int = DailyBriefingSettings.DEFAULT_MINUTE,
         val baseUrl: String = AiSettings.DEFAULT_BASE_URL,
         val model: String = AiSettings.DEFAULT_MODEL,
         val apiKey: String = "",
@@ -46,6 +50,9 @@ internal interface AiSettingsContract {
         data class OnThreadSummaryEnabledChange(val isEnabled: Boolean) : Event
         data class OnQuickRepliesChange(val isEnabled: Boolean) : Event
         data class OnTasksEnabledChange(val isEnabled: Boolean) : Event
+        data class OnBriefingEnabledChange(val isEnabled: Boolean) : Event
+        data class OnBriefingHourChange(val hour: Int) : Event
+        data class OnBriefingMinuteChange(val minute: Int) : Event
         data class OnBaseUrlChange(val baseUrl: String) : Event
         data class OnModelChange(val model: String) : Event
         data class OnApiKeyChange(val apiKey: String) : Event

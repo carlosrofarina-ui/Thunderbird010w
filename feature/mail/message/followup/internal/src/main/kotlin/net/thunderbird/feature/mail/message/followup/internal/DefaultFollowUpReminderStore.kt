@@ -27,6 +27,10 @@ internal class DefaultFollowUpReminderStore(
         configStore.config.first().reminders[key]
     }
 
+    override fun getAll(): List<FollowUpReminder> = runBlocking {
+        configStore.config.first().reminders.values.toList()
+    }
+
     override fun remove(key: String) = runBlocking {
         configStore.update { current -> FollowUpConfig(current?.reminders.orEmpty() - key) }
     }

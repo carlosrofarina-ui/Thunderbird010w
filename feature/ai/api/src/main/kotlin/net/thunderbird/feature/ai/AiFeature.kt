@@ -48,4 +48,10 @@ enum class AiFeature {
      * Periodically find tasks and to-dos in new messages and list them for the user.
      */
     Tasks,
+
+    /**
+     * Send a daily notification with the meetings of the day, important unread messages, overdue follow-ups, tasks and
+     * a short summary made by the AI.
+     */
+    Briefing,
 }

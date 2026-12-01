@@ -12,12 +12,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.components.ui.bolt.PreviewWithThemes
 import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
 import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlinedPassword
+import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlinedSelect
 import net.thunderbird.components.ui.bolt.molecule.input.SwitchInput
 import net.thunderbird.components.ui.bolt.molecule.input.TextInput
 import net.thunderbird.components.ui.bolt.organism.TopAppBarWithBackButton
@@ -26,6 +29,7 @@ import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observe
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
@@ -71,6 +75,7 @@ internal fun AiSettingsScreen(
             showThreadSummary = availability.isAvailable(AiFeature.ThreadSummary),
             showQuickReplies = availability.isAvailable(AiFeature.QuickReply),
             showTasks = availability.isAvailable(AiFeature.Tasks),
+            showBriefing = availability.isAvailable(AiFeature.Briefing),
         )
     }
 }
@@ -85,6 +90,7 @@ internal fun AiSettingsContent(
     showThreadSummary: Boolean = false,
     showQuickReplies: Boolean = false,
     showTasks: Boolean = false,
+    showBriefing: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -132,6 +138,7 @@ internal fun AiSettingsContent(
         )
         // Only shown when the flag ai_messaging is on. Saved together with the other settings.
         if (showTelegram) TelegramSection(state = state, onEvent = onEvent)
+        if (showBriefing) BriefingSection(state = state, onEvent = onEvent)
         AiSettingsActions(state = state, onEvent = onEvent)
         // Only shown when the flag ai_calendar_auto is on.
         if (onOpenAutoCalendar != null) {
@@ -181,6 +188,48 @@ private fun AiSettingsSwitches(
         }
     }
 }
+
+@Composable
+private fun BriefingSection(state: State, onEvent: (Event) -> Unit) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
+        modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
+    ) {
+        TextTitleMedium(text = stringResource(R.string.ai_internal_briefing_settings_title))
+        TextBodyMedium(text = stringResource(R.string.ai_internal_briefing_settings_text))
+        SwitchInput(
+            text = stringResource(R.string.ai_internal_briefing_settings_enabled),
+            checked = state.briefingEnabled,
+            onCheckedChange = { onEvent(Event.OnBriefingEnabledChange(it)) },
+            modifier = Modifier.testTag(AiSettingsTestTags.BRIEFING_ENABLED),
+        )
+        TextFieldOutlinedSelect(
+            options = HOUR_OPTIONS,
+            selectedOption = state.briefingHour,
+            onValueChange = { onEvent(Event.OnBriefingHourChange(it)) },
+            optionToStringTransformation = { "%02d".format(it) },
+            label = stringResource(R.string.ai_internal_briefing_settings_hour),
+            isEnabled = state.briefingEnabled,
+            modifier = Modifier.testTag(AiSettingsTestTags.BRIEFING_HOUR),
+        )
+        TextFieldOutlinedSelect(
+            options = MINUTE_OPTIONS,
+            selectedOption = state.briefingMinute,
+            onValueChange = { onEvent(Event.OnBriefingMinuteChange(it)) },
+            optionToStringTransformation = { "%02d".format(it) },
+            label = stringResource(R.string.ai_internal_briefing_settings_minute),
+            isEnabled = state.briefingEnabled,
+            modifier = Modifier.testTag(AiSettingsTestTags.BRIEFING_MINUTE),
+        )
+    }
+}
+
+private val HOUR_OPTIONS: ImmutableList<Int> = (DailyBriefingSettings.FIRST_HOUR..DailyBriefingSettings.LAST_HOUR)
+    .toList()
+    .toImmutableList()
+private val MINUTE_OPTIONS: ImmutableList<Int> = (DailyBriefingSettings.FIRST_MINUTE..DailyBriefingSettings.LAST_MINUTE)
+    .toList()
+    .toImmutableList()
 
 @Composable
 private fun TelegramSection(state: State, onEvent: (Event) -> Unit) {
@@ -320,6 +369,9 @@ internal object AiSettingsTestTags {
     const val THREAD_SUMMARY = "AiSettingsThreadSummary"
     const val QUICK_REPLIES = "AiSettingsQuickReplies"
     const val TASKS = "AiSettingsTasks"
+    const val BRIEFING_ENABLED = "AiSettingsBriefingEnabled"
+    const val BRIEFING_HOUR = "AiSettingsBriefingHour"
+    const val BRIEFING_MINUTE = "AiSettingsBriefingMinute"
     const val BASE_URL = "AiSettingsBaseUrl"
     const val MODEL = "AiSettingsModel"
     const val API_KEY = "AiSettingsApiKey"
@@ -344,6 +396,7 @@ private fun AiSettingsContentPreview() {
             showTelegram = true,
             showQuickReplies = true,
             showTasks = true,
+            showBriefing = true,
         )
     }
 }

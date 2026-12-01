@@ -88,6 +88,18 @@ class DefaultAiFeatureAvailabilityTest {
     }
 
     @Test
+    fun `daily briefing should be available only with its own flag and the assistant flag`() {
+        val withBoth = createTestSubject(
+            GeneratedFeatureFlagKey.AI_ASSISTANT,
+            GeneratedFeatureFlagKey.AI_DAILY_BRIEFING,
+        )
+        val onlyAssistant = createTestSubject(GeneratedFeatureFlagKey.AI_ASSISTANT)
+
+        assertThat(withBoth.isAvailable(AiFeature.Briefing)).isTrue()
+        assertThat(onlyAssistant.isAvailable(AiFeature.Briefing)).isFalse()
+    }
+
+    @Test
     fun `quick reply should be available only with its own flag and the assistant flag`() {
         val withBoth = createTestSubject(
             GeneratedFeatureFlagKey.AI_ASSISTANT,
