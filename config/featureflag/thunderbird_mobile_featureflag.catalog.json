@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.13",
+  "version": "2026-12-01.14",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -255,6 +255,11 @@
       "description": "Summarizes PDF, text, CSV and XLSX attachments locally and detects bills and invoices."
     },
     {
+      "key": "ai_voice",
+      "default": false,
+      "description": "Enables the microphone in the AssistAI and in the composer, the spoken action commands and reading important mail aloud."
+    },
+    {
       "key": "home_widget",
       "default": false,
       "description": "Shows a home screen widget with the day's important unread mail, appointments, tasks and briefing."
@@ -302,6 +307,7 @@
         "ai_search": true,
         "ai_rules": true,
         "ai_attachments": true,
+        "ai_voice": true,
         "home_widget": true,
         "signature_manager": true
       },

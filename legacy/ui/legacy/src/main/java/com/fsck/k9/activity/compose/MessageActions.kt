@@ -18,7 +18,8 @@ object MessageActions {
      * activity.
      */
     @JvmStatic
-    fun actionCompose(context: Context, accountId: AccountId? = null) {
+    @JvmOverloads
+    fun actionCompose(context: Context, accountId: AccountId? = null, initialText: String? = null) {
         val getDefaultAccountId = DI.get<GetDefaultAccountId>()
         val targetAccountId = accountId ?: getDefaultAccountId()
         if (targetAccountId == null) {
@@ -26,6 +27,7 @@ object MessageActions {
         } else {
             val intent = Intent(context, MessageCompose::class.java).apply {
                 putExtra(MessageCompose.EXTRA_ACCOUNT, targetAccountId.toString())
+                if (initialText != null) putExtra(MessageCompose.EXTRA_INITIAL_TEXT, initialText)
                 action = MessageCompose.ACTION_COMPOSE
             }
             context.startActivity(intent)

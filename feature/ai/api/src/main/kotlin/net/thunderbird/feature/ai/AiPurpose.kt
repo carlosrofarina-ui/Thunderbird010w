@@ -55,6 +55,9 @@ enum class AiPurpose(val isAutomatic: Boolean) {
     /** The connection test in the AI settings. */
     ConnectionTest(isAutomatic = false),
 
+    /** Dictating and running the spoken commands of the AssistAI. */
+    Voice(isAutomatic = false),
+
     /** Any call that did not identify its purpose. */
     General(isAutomatic = false),
 }

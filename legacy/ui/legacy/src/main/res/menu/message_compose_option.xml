@@ -10,6 +10,12 @@
         app:showAsAction="always"
         />
     <item
+        android:id="@+id/voice_dictation"
+        android:title="@string/voice_dictation_action"
+        android:icon="@drawable/ic_mic"
+        app:showAsAction="ifRoom"
+        />
+    <item
         android:id="@+id/add_attachment"
         android:title="@string/add_attachment_action"
         android:icon="@drawable/ic_attachment"

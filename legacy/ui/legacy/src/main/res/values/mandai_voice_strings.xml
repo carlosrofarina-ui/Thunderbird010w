@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voice_dictation_action">Dictate</string>
+    <string name="voice_dictation_permission_title">Use the microphone</string>
+    <string name="voice_dictation_permission_text">MandAI transcribes what you say on the device. The audio never leaves the device and is not sent to the AI provider; only the transcribed text is used.</string>
+    <string name="voice_dictation_permission_allow">Allow</string>
+    <string name="voice_dictation_permission_later">Not now</string>
+    <string name="voice_dictation_permission_denied">The microphone permission is needed for dictation. You can allow it later in the Android settings.</string>
+    <string name="voice_dictation_unavailable">Speech recognition is not available on this device.</string>
+    <string name="voice_dictation_empty">I didn\'t catch that. Try again.</string>
+</resources>

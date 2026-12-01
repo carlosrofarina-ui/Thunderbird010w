@@ -281,6 +281,7 @@
     <string name="ai_internal_usage_purpose_copilot">AssistAI</string>
     <string name="ai_internal_usage_purpose_attachment">Anexos</string>
     <string name="ai_internal_usage_purpose_search">Busca</string>
+    <string name="ai_internal_usage_purpose_voice">Comandos de voz</string>
     <string name="ai_internal_usage_purpose_phishing">Verificação de phishing</string>
     <string name="ai_internal_usage_purpose_signature">Assinaturas</string>
     <string name="ai_internal_usage_purpose_connection_test">Teste de conexão</string>
@@ -389,4 +390,42 @@
     <string name="ai_internal_attachment_warning_no_text">Não foi possível ler texto deste anexo.</string>
     <string name="ai_internal_attachment_warning_failed">Não foi possível processar este anexo.</string>
     <string name="ai_internal_attachment_retry">Tentar de novo</string>
+    <string name="ai_internal_voice_mic">Falar</string>
+    <string name="ai_internal_voice_permission_title">Usar o microfone</string>
+    <string name="ai_internal_voice_permission_text">O MandAI transcreve o que você fala no próprio aparelho. O áudio não sai do aparelho e não é enviado ao provedor de IA; só o texto transcrito é usado.</string>
+    <string name="ai_internal_voice_permission_allow">Permitir</string>
+    <string name="ai_internal_voice_permission_later">Agora não</string>
+    <string name="ai_internal_voice_permission_denied">A permissão do microfone é necessária para ditar. Você pode permitir depois nas configurações do Android.</string>
+    <string name="ai_internal_voice_unavailable">O reconhecimento de voz não está disponível neste aparelho.</string>
+    <string name="ai_internal_voice_empty_result">Não entendi. Tente de novo.</string>
+    <string name="ai_internal_voice_failed">Não foi possível concluir o comando de voz.</string>
+    <string name="ai_internal_voice_confirm_title">Executar comando de voz?</string>
+    <string name="ai_internal_voice_confirm_reply">Abrir a redação com: “%1$s”. Nada é enviado até você tocar em Enviar.</string>
+    <string name="ai_internal_voice_confirm_read">Ler em voz alta os e-mails importantes não lidos?</string>
+    <string name="ai_internal_voice_confirm_today">Dizer o que você tem na agenda de hoje?</string>
+    <string name="ai_internal_voice_confirm_task">Criar a tarefa “%1$s”?</string>
+    <string name="ai_internal_voice_confirm_run">Executar</string>
+    <string name="ai_internal_voice_confirm_cancel">Cancelar</string>
+    <string name="ai_internal_voice_important_empty">Você não tem e-mails importantes não lidos.</string>
+    <string name="ai_internal_voice_important_summary">%1$s: %2$s.</string>
+    <string name="ai_internal_voice_today_empty">Nada marcado para hoje.</string>
+    <string name="ai_internal_voice_today_summary">Hoje: %1$s.</string>
+    <string name="ai_internal_voice_task_created">Tarefa criada: %1$s.</string>
+    <string name="ai_internal_voice_reply_ready">A resposta está pronta na redação. Nada foi enviado.</string>
+    <plurals name="ai_internal_voice_important_count">
+        <item quantity="one">%1$d e-mail importante não lido</item>
+        <item quantity="other">%1$d e-mails importantes não lidos</item>
+    </plurals>
+    <plurals name="ai_internal_voice_today_meetings">
+        <item quantity="one">%1$d compromisso: %2$s</item>
+        <item quantity="other">%1$d compromissos: %2$s</item>
+    </plurals>
+    <plurals name="ai_internal_voice_today_followups">
+        <item quantity="one">%1$d acompanhamento atrasado</item>
+        <item quantity="other">%1$d acompanhamentos atrasados</item>
+    </plurals>
+    <plurals name="ai_internal_voice_today_tasks">
+        <item quantity="one">%1$d tarefa vencendo</item>
+        <item quantity="other">%1$d tarefas vencendo</item>
+    </plurals>
 </resources>

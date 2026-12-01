@@ -283,6 +283,7 @@
     <string name="ai_internal_usage_purpose_search">Search</string>
     <string name="ai_internal_usage_purpose_phishing">Phishing check</string>
     <string name="ai_internal_usage_purpose_signature">Signatures</string>
+    <string name="ai_internal_usage_purpose_voice">Voice commands</string>
     <string name="ai_internal_usage_purpose_connection_test">Connection test</string>
     <string name="ai_internal_usage_purpose_general">Other</string>
 
@@ -389,4 +390,42 @@
     <string name="ai_internal_attachment_warning_no_text">No text could be read from this attachment.</string>
     <string name="ai_internal_attachment_warning_failed">This attachment could not be processed.</string>
     <string name="ai_internal_attachment_retry">Try again</string>
+    <string name="ai_internal_voice_mic">Speak</string>
+    <string name="ai_internal_voice_permission_title">Use the microphone</string>
+    <string name="ai_internal_voice_permission_text">MandAI transcribes what you say on the device. The audio never leaves the device and is not sent to the AI provider; only the transcribed text is used.</string>
+    <string name="ai_internal_voice_permission_allow">Allow</string>
+    <string name="ai_internal_voice_permission_later">Not now</string>
+    <string name="ai_internal_voice_permission_denied">The microphone permission is needed for dictation. You can allow it later in the Android settings.</string>
+    <string name="ai_internal_voice_unavailable">Speech recognition is not available on this device.</string>
+    <string name="ai_internal_voice_empty_result">I didn't catch that. Try again.</string>
+    <string name="ai_internal_voice_failed">The voice command could not be completed.</string>
+    <string name="ai_internal_voice_confirm_title">Run voice command?</string>
+    <string name="ai_internal_voice_confirm_reply">Open the composer with: “%1$s”. Nothing is sent until you tap Send.</string>
+    <string name="ai_internal_voice_confirm_read">Read the important unread messages aloud?</string>
+    <string name="ai_internal_voice_confirm_today">Tell me what is on the agenda today?</string>
+    <string name="ai_internal_voice_confirm_task">Create the task “%1$s”?</string>
+    <string name="ai_internal_voice_confirm_run">Run</string>
+    <string name="ai_internal_voice_confirm_cancel">Cancel</string>
+    <string name="ai_internal_voice_important_empty">You have no important unread messages.</string>
+    <string name="ai_internal_voice_important_summary">%1$s: %2$s.</string>
+    <string name="ai_internal_voice_today_empty">Nothing scheduled for today.</string>
+    <string name="ai_internal_voice_today_summary">Today: %1$s.</string>
+    <string name="ai_internal_voice_task_created">Task created: %1$s.</string>
+    <string name="ai_internal_voice_reply_ready">The reply is ready in the composer. Nothing was sent.</string>
+    <plurals name="ai_internal_voice_important_count">
+        <item quantity="one">%1$d important unread message</item>
+        <item quantity="other">%1$d important unread messages</item>
+    </plurals>
+    <plurals name="ai_internal_voice_today_meetings">
+        <item quantity="one">%1$d appointment: %2$s</item>
+        <item quantity="other">%1$d appointments: %2$s</item>
+    </plurals>
+    <plurals name="ai_internal_voice_today_followups">
+        <item quantity="one">%1$d follow-up overdue</item>
+        <item quantity="other">%1$d follow-ups overdue</item>
+    </plurals>
+    <plurals name="ai_internal_voice_today_tasks">
+        <item quantity="one">%1$d task due</item>
+        <item quantity="other">%1$d tasks due</item>
+    </plurals>
 </resources>
