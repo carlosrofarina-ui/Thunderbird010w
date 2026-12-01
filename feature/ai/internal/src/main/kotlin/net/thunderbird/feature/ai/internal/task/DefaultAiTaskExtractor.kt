@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.first
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTaskExtractor
 import net.thunderbird.feature.ai.AiTaskResult
 import net.thunderbird.feature.ai.AiTextGenerator
@@ -42,6 +43,7 @@ internal class DefaultAiTaskExtractor(
         val request = AiTextRequest(
             instruction = TaskPrompt.instruction(today),
             content = TaskPrompt.content(subject, text),
+            purpose = AiPurpose.Tasks,
         )
         textGenerator.generate(request).collect { result ->
             when (result) {

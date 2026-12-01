@@ -5,6 +5,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import net.thunderbird.feature.ai.AiError
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
@@ -18,6 +19,7 @@ import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.State
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.TelegramTest
+import net.thunderbird.feature.ai.internal.usage.AiUsageRepository
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
 import net.thunderbird.feature.ai.telegram.TelegramScheduler
 import net.thunderbird.feature.ai.telegram.TelegramSendResult
@@ -30,6 +32,7 @@ internal class AiSettingsViewModel(
     private val telegramScheduler: TelegramScheduler,
     private val tasksSettingsRepository: TaskSettingsRepository? = null,
     private val briefingSettingsRepository: DailyBriefingSettingsRepository? = null,
+    private val usageRepository: AiUsageRepository? = null,
 ) : AiSettingsContract.ViewModel(initialState = State()) {
 
     private var connectionTestJob: Job? = null
@@ -40,8 +43,12 @@ internal class AiSettingsViewModel(
             val settings = settingsRepository.settings.first()
             val tasksEnabled = tasksSettingsRepository?.settings?.first()?.enabled
             val briefing = briefingSettingsRepository?.settings?.first()
+            val usageTotal = usageRepository?.totals(System.currentTimeMillis(), java.time.ZoneId.systemDefault())
+                ?.totalUsd
             updateState {
                 it.copy(
+                    usageWarning = settings.hasMonthlyLimit &&
+                        (usageTotal ?: 0.0) >= settings.monthlyLimitUsd * USAGE_WARNING_FRACTION,
                     isEnabled = settings.isEnabled,
                     isThreadSummaryEnabled = settings.isThreadSummaryEnabled,
                     quickRepliesEnabled = settings.quickRepliesEnabled,
@@ -118,7 +125,8 @@ internal class AiSettingsViewModel(
         }
 
         viewModelScope.launch {
-            val settings = current.toSettings()
+            val existing = settingsRepository.settings.first()
+            val settings = current.toSettings().copy(monthlyLimitUsd = existing.monthlyLimitUsd)
             settingsRepository.save(settings)
             telegramScheduler.apply(telegramMessaging.isAvailable() && settings.isTelegramActive)
             tasksSettingsRepository?.update { it.copy(enabled = current.isTasksEnabled) }
@@ -153,7 +161,11 @@ internal class AiSettingsViewModel(
                     model = settings.model.trim(),
                     apiKey = settings.apiKey,
                 ),
-                request = AiTextRequest(instruction = TEST_INSTRUCTION, content = TEST_CONTENT),
+                request = AiTextRequest(
+                    instruction = TEST_INSTRUCTION,
+                    content = TEST_CONTENT,
+                    purpose = AiPurpose.ConnectionTest,
+                ),
             ).first { it !is AiTextResult.Delta }
 
             updateState {
@@ -200,5 +212,6 @@ internal class AiSettingsViewModel(
     private companion object {
         const val TEST_INSTRUCTION = "Reply with the single word OK."
         const val TEST_CONTENT = "Connection test"
+        const val USAGE_WARNING_FRACTION = 0.8
     }
 }

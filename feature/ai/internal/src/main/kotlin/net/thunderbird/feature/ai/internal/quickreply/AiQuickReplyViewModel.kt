@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -150,6 +151,7 @@ internal class AiQuickReplyViewModel(
                 AiTextRequest(
                     instruction = INSTRUCTION,
                     content = buildContent(request.subject, text),
+                    purpose = AiPurpose.QuickReply,
                 ),
             ).collect { result ->
                 when (result) {

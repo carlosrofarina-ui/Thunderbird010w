@@ -7,6 +7,7 @@ import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMeetingExtractor
 import net.thunderbird.feature.ai.AiMeetingResult
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -42,6 +43,7 @@ internal class DefaultAiMeetingExtractor(
         val request = AiTextRequest(
             instruction = MeetingPrompt.instruction(today),
             content = MeetingPrompt.content(subject, text),
+            purpose = AiPurpose.AutoCalendar,
         )
         textGenerator.generate(request).collect { result ->
             when (result) {

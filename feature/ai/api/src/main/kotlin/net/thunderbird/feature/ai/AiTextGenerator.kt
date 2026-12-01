@@ -19,10 +19,13 @@ interface AiTextGenerator {
 /**
  * @param instruction What the assistant should do, e.g. "Summarize this conversation".
  * @param content The text the instruction applies to, if any.
+ * @param purpose What the app is doing, used to group the cost report and to decide which calls to block when the
+ * monthly spending cap is reached.
  */
 data class AiTextRequest(
     val instruction: String,
     val content: String? = null,
+    val purpose: AiPurpose = AiPurpose.General,
 )
 
 sealed interface AiTextResult {
@@ -40,6 +43,9 @@ enum class AiError {
 
     /** The provider refused the request because of rate or spending limits. */
     RateLimited,
+
+    /** The user's own monthly spending cap was reached, so automatic calls are blocked. */
+    MonthlyLimitReached,
 
     /** The provider could not be reached. */
     Network,

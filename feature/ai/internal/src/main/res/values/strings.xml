@@ -249,4 +249,37 @@
     <string name="ai_internal_backup_error_wrong_password">Wrong password. Nothing was changed</string>
     <string name="ai_internal_backup_error_io">Could not read or write the file</string>
     <string name="ai_internal_backup_error_restore">Could not restore the settings. Try again</string>
+
+    <string name="ai_internal_settings_error_monthly_limit">The monthly AI spending limit was reached, so automatic AI actions are paused. You can change the limit in Settings → AI → AI usage.</string>
+    <string name="ai_internal_usage_notification_channel">AI usage</string>
+    <string name="ai_internal_usage_notification_title">AI spending reached 80%</string>
+    <string name="ai_internal_usage_notification_text">You have used %1$s of the %2$s monthly limit. Automatic AI actions stop at the limit.</string>
+    <string name="ai_internal_usage_title">AI usage</string>
+    <string name="ai_internal_usage_intro">How much the AI assistant spent on this device this month. Only the function, model, token count and cost are stored; message text is never saved here.</string>
+    <string name="ai_internal_usage_month_total">This month: %1$s</string>
+    <string name="ai_internal_usage_warning">You have used 80% of the monthly AI limit. Automatic AI actions stop at the limit.</string>
+    <string name="ai_internal_usage_limit_reached">The monthly AI limit was reached. Automatic AI actions are paused; manual actions still work.</string>
+    <string name="ai_internal_usage_by_function">By function</string>
+    <string name="ai_internal_usage_by_day">By day</string>
+    <string name="ai_internal_usage_empty">Nothing recorded yet</string>
+    <string name="ai_internal_usage_calls">%1$d calls</string>
+    <string name="ai_internal_usage_limit_title">Monthly limit</string>
+    <string name="ai_internal_usage_limit_text">Optional limit in US dollars. At 80% you get a warning; at 100% automatic AI actions are blocked. Leave it empty for no limit.</string>
+    <string name="ai_internal_usage_limit_label">Limit in US$</string>
+    <string name="ai_internal_usage_limit_error">Enter a number, for example 5,00</string>
+    <string name="ai_internal_usage_save_limit">Save limit</string>
+    <string name="ai_internal_usage_clear">Clear history</string>
+    <string name="ai_internal_usage_purpose_summary">Message summary</string>
+    <string name="ai_internal_usage_purpose_thread_summary">Conversation summary</string>
+    <string name="ai_internal_usage_purpose_compose">Write with AI</string>
+    <string name="ai_internal_usage_purpose_calendar">Add to calendar</string>
+    <string name="ai_internal_usage_purpose_auto_calendar">Automatic calendar</string>
+    <string name="ai_internal_usage_purpose_translate">Translation</string>
+    <string name="ai_internal_usage_purpose_quick_reply">One-tap reply</string>
+    <string name="ai_internal_usage_purpose_tasks">Tasks</string>
+    <string name="ai_internal_usage_purpose_briefing">Daily briefing</string>
+    <string name="ai_internal_usage_purpose_copilot">AssistAI</string>
+    <string name="ai_internal_usage_purpose_phishing">Phishing check</string>
+    <string name="ai_internal_usage_purpose_connection_test">Connection test</string>
+    <string name="ai_internal_usage_purpose_general">Other</string>
 </resources>

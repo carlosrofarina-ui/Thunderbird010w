@@ -9,6 +9,7 @@ import net.thunderbird.core.ui.contract.mvi.BaseViewModel
 import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -178,7 +179,9 @@ internal class CopilotDigestViewModel(
             append(text.take(MAX_TEXT_LENGTH))
         }
 
-        textGenerator.generate(AiTextRequest(instruction = INSTRUCTION, content = content)).collect { result ->
+        textGenerator.generate(
+            AiTextRequest(instruction = INSTRUCTION, content = content, purpose = AiPurpose.Summary),
+        ).collect { result ->
             when (result) {
                 is AiTextResult.Delta -> updateItem(message.key) { it.copy(summary = it.summary + result.text) }
 

@@ -45,4 +45,19 @@ class AiSettingsTest {
 
         assertThat(testSubject.isComplete).isFalse()
     }
+
+    @Test
+    fun `there is no monthly limit by default`() {
+        assertThat(AiSettings().hasMonthlyLimit).isFalse()
+    }
+
+    @Test
+    fun `a negative limit means no limit`() {
+        assertThat(AiSettings(monthlyLimitUsd = -1.0).hasMonthlyLimit).isFalse()
+    }
+
+    @Test
+    fun `a positive limit is enabled`() {
+        assertThat(AiSettings(monthlyLimitUsd = 5.0).hasMonthlyLimit).isTrue()
+    }
 }

@@ -4,6 +4,8 @@ import java.time.LocalDateTime
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.ai.AiBillExtractor
 import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
@@ -80,6 +82,16 @@ import net.thunderbird.feature.ai.internal.thread.InMemoryAiThreadSummaryCache
 import net.thunderbird.feature.ai.internal.translate.AiTranslateViewModel
 import net.thunderbird.feature.ai.internal.translate.DeviceLanguageProvider
 import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
+import net.thunderbird.feature.ai.internal.usage.AiPriceTable
+import net.thunderbird.feature.ai.internal.usage.AiUsageConfigStore
+import net.thunderbird.feature.ai.internal.usage.AiUsageNotifier
+import net.thunderbird.feature.ai.internal.usage.AiUsageRecorder
+import net.thunderbird.feature.ai.internal.usage.AiUsageRepository
+import net.thunderbird.feature.ai.internal.usage.AiUsageViewModel
+import net.thunderbird.feature.ai.internal.usage.AndroidAiUsageNotifier
+import net.thunderbird.feature.ai.internal.usage.DefaultAiUsageConfigStore
+import net.thunderbird.feature.ai.internal.usage.DefaultAiUsageRecorder
+import net.thunderbird.feature.ai.internal.usage.DefaultAiUsageRepository
 import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
@@ -127,16 +139,36 @@ val featureAiModule = module {
     }
     viewModel { BackupViewModel(repository = get(), fileGateway = get()) }
 
+    single<AiPriceTable> { AiPriceTable() }
+    single<AiUsageConfigStore> { DefaultAiUsageConfigStore(provider = get()) }
+    single<AiUsageRepository> { DefaultAiUsageRepository(configStore = get()) }
+    single<AiUsageNotifier> { AndroidAiUsageNotifier(context = get()) }
+    single<AiUsageRecorder> {
+        val featureFlagProvider: FeatureFlagProvider = get()
+        DefaultAiUsageRecorder(
+            repository = get(),
+            priceTable = get(),
+            isEnabled = { featureFlagProvider.provide(GeneratedFeatureFlagKey.AI_USAGE).isEnabled() },
+        )
+    }
+
     single<AiChatClient> {
         OpenAiCompatibleChatClient(
             okHttpClient = OkHttpClient.Builder()
                 .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
                 .build(),
             ioDispatcher = Dispatchers.IO,
+            usageRecorder = get(),
         )
     }
     factory<AiTextGenerator> {
-        DefaultAiTextGenerator(availability = get(), settingsRepository = get(), chatClient = get())
+        DefaultAiTextGenerator(
+            availability = get(),
+            settingsRepository = get(),
+            chatClient = get(),
+            usageRepository = get(),
+            usageNotifier = get(),
+        )
     }
 
     single<AiSettingsNavigation> { DefaultAiSettingsNavigation() }
@@ -193,6 +225,13 @@ val featureAiModule = module {
             telegramScheduler = get(),
             tasksSettingsRepository = get(),
             briefingSettingsRepository = get(),
+            usageRepository = get(),
+        )
+    }
+    viewModel {
+        AiUsageViewModel(
+            usageRepository = get(),
+            settingsRepository = get(),
         )
     }
 

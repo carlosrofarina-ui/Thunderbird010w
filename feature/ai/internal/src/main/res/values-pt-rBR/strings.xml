@@ -249,4 +249,37 @@
     <string name="ai_internal_backup_error_wrong_password">Senha errada. Nada foi alterado</string>
     <string name="ai_internal_backup_error_io">Não foi possível ler ou gravar o arquivo</string>
     <string name="ai_internal_backup_error_restore">Não foi possível restaurar as configurações. Tente de novo</string>
+
+    <string name="ai_internal_settings_error_monthly_limit">O teto mensal de gasto com IA foi atingido, então as ações automáticas de IA estão pausadas. Você pode mudar o teto em Configurações → IA → Uso da IA.</string>
+    <string name="ai_internal_usage_notification_channel">Uso da IA</string>
+    <string name="ai_internal_usage_notification_title">Gasto com IA chegou a 80%</string>
+    <string name="ai_internal_usage_notification_text">Você usou %1$s do teto de %2$s no mês. As ações automáticas de IA param ao atingir o teto.</string>
+    <string name="ai_internal_usage_title">Uso da IA</string>
+    <string name="ai_internal_usage_intro">Quanto o assistente de IA gastou neste aparelho neste mês. Só a função, o modelo, a contagem de tokens e o custo são guardados; o texto das mensagens nunca é salvo aqui.</string>
+    <string name="ai_internal_usage_month_total">Este mês: %1$s</string>
+    <string name="ai_internal_usage_warning">Você usou 80% do teto mensal de IA. As ações automáticas de IA param ao atingir o teto.</string>
+    <string name="ai_internal_usage_limit_reached">O teto mensal de IA foi atingido. As ações automáticas estão pausadas; as ações manuais continuam funcionando.</string>
+    <string name="ai_internal_usage_by_function">Por função</string>
+    <string name="ai_internal_usage_by_day">Por dia</string>
+    <string name="ai_internal_usage_empty">Nada registrado ainda</string>
+    <string name="ai_internal_usage_calls">%1$d chamadas</string>
+    <string name="ai_internal_usage_limit_title">Teto mensal</string>
+    <string name="ai_internal_usage_limit_text">Teto opcional em dólares. Em 80% você recebe um aviso; em 100% as ações automáticas de IA são bloqueadas. Deixe vazio para não ter teto.</string>
+    <string name="ai_internal_usage_limit_label">Teto em US$</string>
+    <string name="ai_internal_usage_limit_error">Informe um número, por exemplo 5,00</string>
+    <string name="ai_internal_usage_save_limit">Salvar teto</string>
+    <string name="ai_internal_usage_clear">Limpar histórico</string>
+    <string name="ai_internal_usage_purpose_summary">Resumo de mensagem</string>
+    <string name="ai_internal_usage_purpose_thread_summary">Resumo de conversa</string>
+    <string name="ai_internal_usage_purpose_compose">Escrever com IA</string>
+    <string name="ai_internal_usage_purpose_calendar">Adicionar à agenda</string>
+    <string name="ai_internal_usage_purpose_auto_calendar">Agenda automática</string>
+    <string name="ai_internal_usage_purpose_translate">Tradução</string>
+    <string name="ai_internal_usage_purpose_quick_reply">Resposta com 1 toque</string>
+    <string name="ai_internal_usage_purpose_tasks">Tarefas</string>
+    <string name="ai_internal_usage_purpose_briefing">Briefing diário</string>
+    <string name="ai_internal_usage_purpose_copilot">AssistAI</string>
+    <string name="ai_internal_usage_purpose_phishing">Verificação de phishing</string>
+    <string name="ai_internal_usage_purpose_connection_test">Teste de conexão</string>
+    <string name="ai_internal_usage_purpose_general">Outras</string>
 </resources>

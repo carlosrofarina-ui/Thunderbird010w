@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.feature.ai.AiBillResult
 import net.thunderbird.feature.ai.AiError
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
@@ -33,6 +34,7 @@ class DefaultAiBillExtractorTest {
 
         assertThat(result).isInstanceOf(AiBillResult.Found::class)
         assertThat(generator.requests).hasSize(1)
+        assertThat(generator.requests.single().purpose).isEqualTo(AiPurpose.AutoCalendar)
     }
 
     @Test

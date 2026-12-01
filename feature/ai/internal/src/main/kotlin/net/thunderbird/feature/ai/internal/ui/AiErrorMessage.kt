@@ -11,6 +11,7 @@ internal fun aiErrorMessage(error: AiError): String = stringResource(
         AiError.NotConfigured -> R.string.ai_internal_settings_error_not_configured
         AiError.Unauthorized -> R.string.ai_internal_settings_error_unauthorized
         AiError.RateLimited -> R.string.ai_internal_settings_error_rate_limited
+        AiError.MonthlyLimitReached -> R.string.ai_internal_settings_error_monthly_limit
         AiError.Network -> R.string.ai_internal_settings_error_network
         AiError.Server -> R.string.ai_internal_settings_error_server
         AiError.InvalidResponse -> R.string.ai_internal_settings_error_invalid_response

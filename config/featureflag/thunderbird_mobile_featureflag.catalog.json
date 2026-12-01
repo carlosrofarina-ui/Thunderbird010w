@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.5",
+  "version": "2026-12-01.7",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -228,6 +228,11 @@
       "key": "mandai_backup",
       "default": false,
       "description": "Shows the MandAI backup and restore screen in Settings."
+    },
+    {
+      "key": "ai_usage",
+      "default": false,
+      "description": "Records the local cost of AI calls, shows a usage report and enforces an optional monthly spending cap."
     }
   ],
   "overrides": {
@@ -261,7 +266,8 @@
         "ai_calendar_auto": true,
         "ai_translate": true,
         "diagnostics": true,
-        "mandai_backup": true
+        "mandai_backup": true,
+        "ai_usage": true
       },
       "daily": {
         "display_in_app_notifications": true,

@@ -3,13 +3,18 @@ package net.thunderbird.feature.ai.internal.client
 import assertk.assertThat
 import assertk.assertions.contains
 import assertk.assertions.containsExactly
+import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.feature.ai.AiError
+import net.thunderbird.feature.ai.AiPurpose
 import net.thunderbird.feature.ai.AiTextRequest
 import net.thunderbird.feature.ai.AiTextResult
+import net.thunderbird.feature.ai.internal.usage.AiProviderUsage
+import net.thunderbird.feature.ai.internal.usage.AiUsageRecorder
+import net.thunderbird.feature.ai.internal.usage.FakeAiUsageRecorder
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -149,6 +154,72 @@ class OpenAiCompatibleChatClientTest {
 
         assertThat(result).containsExactly(AiTextResult.Failed(AiError.NotConfigured))
     }
+
+    @Test
+    fun `should ask the provider to include the usage in the stream`() = runTest {
+        server.enqueue(MockResponse().setBody("data: {\"choices\":[{\"delta\":{\"content\":\"x\"}}]}\n\n"))
+
+        testSubject.streamChat(connection(), request).toList()
+        val body = server.takeRequest().body.readUtf8()
+
+        assertThat(body).contains("\"usage\":{\"include\":true}")
+        assertThat(body).contains("\"stream_options\":{\"include_usage\":true}")
+    }
+
+    @Test
+    fun `should record the usage the provider sent`() = runTest {
+        val recorder = FakeAiUsageRecorder()
+        val testSubject = clientWith(recorder)
+        server.enqueue(
+            MockResponse().setBody(
+                """
+                data: {"choices":[{"delta":{"content":"Hi"}}]}
+
+                data: {"choices":[],"usage":{"prompt_tokens":11,"completion_tokens":7,"cost":0.00042}}
+
+                data: [DONE]
+
+                """.trimIndent(),
+            ),
+        )
+        val request = request.copy(purpose = AiPurpose.Summary)
+
+        testSubject.streamChat(connection(), request).toList()
+
+        val call = recorder.calls.single()
+        assertThat(call.purpose).isEqualTo(AiPurpose.Summary)
+        assertThat(call.model).isEqualTo("test/model")
+        assertThat(call.completionText).isEqualTo("Hi")
+        assertThat(call.usage).isEqualTo(AiProviderUsage(promptTokens = 11, completionTokens = 7, costUsd = 0.00042))
+    }
+
+    @Test
+    fun `should record an empty provider usage when the stream has none`() = runTest {
+        val recorder = FakeAiUsageRecorder()
+        val testSubject = clientWith(recorder)
+        server.enqueue(MockResponse().setBody("data: {\"choices\":[{\"delta\":{\"content\":\"Hi\"}}]}\n\n"))
+
+        testSubject.streamChat(connection(), request).toList()
+
+        assertThat(recorder.calls.single().usage).isEqualTo(AiProviderUsage())
+    }
+
+    @Test
+    fun `should record nothing when the call fails`() = runTest {
+        val recorder = FakeAiUsageRecorder()
+        val testSubject = clientWith(recorder)
+        server.enqueue(MockResponse().setResponseCode(401))
+
+        testSubject.streamChat(connection(), request).toList()
+
+        assertThat(recorder.calls).isEmpty()
+    }
+
+    private fun clientWith(recorder: AiUsageRecorder) = OpenAiCompatibleChatClient(
+        okHttpClient = OkHttpClient(),
+        ioDispatcher = Dispatchers.Unconfined,
+        usageRecorder = recorder,
+    )
 
     private fun connection() = AiConnection(
         baseUrl = server.url("/v1/").toString(),
