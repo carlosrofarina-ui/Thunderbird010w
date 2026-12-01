@@ -47,6 +47,7 @@ import com.fsck.k9.ui.snooze.SnoozeController
 import com.fsck.k9.ui.snooze.SnoozeWorker
 import com.fsck.k9.ui.subscription.LegacySubscriptionRepository
 import com.fsck.k9.ui.subscription.LegacyUnsubscribeSender
+import com.fsck.k9.ui.signature.LegacySignatureAccountSource
 import net.thunderbird.core.common.inject.getList
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
@@ -71,6 +72,7 @@ import net.thunderbird.feature.mail.message.rule.RuleEngine
 import net.thunderbird.feature.mail.message.rule.RuleMailbox
 import net.thunderbird.feature.mail.message.subscription.SubscriptionRepository
 import net.thunderbird.feature.mail.message.subscription.UnsubscribeSender
+import net.thunderbird.feature.mail.message.signature.SignatureAccountSource
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -93,6 +95,9 @@ val uiModule = module {
             accountManager = get(),
             messagingController = get(),
         )
+    }
+    single<SignatureAccountSource> {
+        LegacySignatureAccountSource(accountManager = get())
     }
     single<AutoCalendarMailbox> {
         LegacyAutoCalendarMailbox(accountManager = get(), messageListRepository = get())

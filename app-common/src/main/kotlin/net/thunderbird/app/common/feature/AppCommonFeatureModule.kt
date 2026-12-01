@@ -15,6 +15,7 @@ import net.thunderbird.feature.mail.message.replytemplate.internal.featureReplyT
 import net.thunderbird.feature.mail.message.rule.internal.featureMailRuleModule
 import net.thunderbird.feature.mail.message.senderlogo.internal.featureSenderLogoModule
 import net.thunderbird.feature.mail.message.sendlater.internal.featureMessageSendLaterModule
+import net.thunderbird.feature.mail.message.signature.internal.featureSignatureModule
 import net.thunderbird.feature.mail.message.snooze.internal.featureMessageSnoozeModule
 import net.thunderbird.feature.mail.message.subscription.internal.featureSubscriptionModule
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract
@@ -34,6 +35,7 @@ internal val appCommonFeatureModule = module {
     includes(featureMessageComposerModule)
     includes(featureMessagePinModule)
     includes(featureReplyTemplateModule)
+    includes(featureSignatureModule)
     includes(featureSenderLogoModule)
     includes(featureSubscriptionModule)
     includes(featureMessageSnoozeModule)

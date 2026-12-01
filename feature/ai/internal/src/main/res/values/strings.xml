@@ -282,6 +282,7 @@
     <string name="ai_internal_usage_purpose_attachment">Attachments</string>
     <string name="ai_internal_usage_purpose_search">Search</string>
     <string name="ai_internal_usage_purpose_phishing">Phishing check</string>
+    <string name="ai_internal_usage_purpose_signature">Signatures</string>
     <string name="ai_internal_usage_purpose_connection_test">Connection test</string>
     <string name="ai_internal_usage_purpose_general">Other</string>
 

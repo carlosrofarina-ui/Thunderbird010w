@@ -502,6 +502,30 @@ arquivo, 30 páginas de PDF e 12 mil caracteres.
   precisa estar no texto (digitalizada como imagem não é reconhecida). Os testes novos rodam em
   `:feature:ai:api` e `:feature:ai:internal`.
 
+### Assinaturas por conta e por contexto (PR-86)
+
+Plano em [`docs/plans/86.md`](../plans/86.md). Flag `signature_manager` (desligada por padrão, ligada no debug), item
+"Assinaturas" em Configurações.
+
+- Módulo `feature/mail/message/signature/{api,internal}`: catálogo por conta em `ConfigStore` com backend exclusivo
+  `message_signatures`, várias assinaturas nomeadas (texto ou HTML), padrões para mensagem nova e para
+  resposta/encaminhamento (a "Curta"), regras por domínio do destinatário e tela Compose em MVI.
+- Migração sem perda: a assinatura atual de cada identidade vira uma entrada "Padrão" (ou "Padrão (email)" quando há
+  mais de uma), preservando corpo e HTML; rodar de novo não duplica. Identidade com a assinatura desligada não vira
+  padrão, para não ativar sozinha algo que o usuário havia desligado. A "Padrão" da identidade é usada quando não há
+  padrão de conta escolhido.
+- Ordem do resolvedor: regra de domínio > padrão de resposta > padrão de mensagem nova > Padrão da identidade. A regra
+  casa o domínio exato ou subdomínios (`rh.empresa.com.br`), nunca `empresa.com.br.evil.com`.
+- IA opcional por conta (`AiPurpose.Signature`, automática e sujeita ao teto do PR-80): só domínios dos destinatários,
+  assunto truncado em 200 caracteres e nomes das assinaturas vão ao provedor; consentimento por conta pedido na tela.
+  Falha ou resposta desconhecida mantêm a assinatura padrão.
+- Redação: chip Compose acima do corpo mostra a assinatura atual, permite trocar na hora e pedir sugestão. A assinatura
+  resolvida continua indo no `signatureView` que já alimenta o `MessageBuilder`; o cabeçalho `K9-Identity` recebe a
+  assinatura escolhida. Rascunho com assinatura própria no cabeçalho não é sobrescrito.
+- Limitações: a tela não edita a assinatura da identidade (o `Identity` continua sendo a origem da migração); a regra é
+  só por domínio, não por contato; a sugestão por IA não guarda histórico. Testes em
+  `:feature:mail:message:signature:api`, `:feature:mail:message:signature:internal` e `:feature:ai:internal`.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

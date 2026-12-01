@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.12",
+  "version": "2026-12-01.13",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -258,6 +258,11 @@
       "key": "home_widget",
       "default": false,
       "description": "Shows a home screen widget with the day's important unread mail, appointments, tasks and briefing."
+    },
+    {
+      "key": "signature_manager",
+      "default": false,
+      "description": "Lets each account keep named signatures, pick one per context, match recipient domains and get an optional AI suggestion in the composer."
     }
   ],
   "overrides": {
@@ -297,7 +302,8 @@
         "ai_search": true,
         "ai_rules": true,
         "ai_attachments": true,
-        "home_widget": true
+        "home_widget": true,
+        "signature_manager": true
       },
       "daily": {
         "display_in_app_notifications": true,

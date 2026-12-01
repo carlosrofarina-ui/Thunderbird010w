@@ -626,6 +626,10 @@
         android:title="@string/subscription_settings_title"/>
 
     <Preference
+        android:key="signatures"
+        android:title="@string/signature_settings_title"/>
+
+    <Preference
         android:icon="@drawable/ic_ai_sparkle"
         android:key="mandai_backup"
         android:title="@string/ai_backup_settings_title"/>

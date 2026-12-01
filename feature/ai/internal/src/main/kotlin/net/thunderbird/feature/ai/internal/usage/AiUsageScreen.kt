@@ -264,6 +264,7 @@ private val AiPurpose.labelResource: Int
         AiPurpose.Rules -> R.string.ai_internal_usage_purpose_rules
         AiPurpose.Attachment -> R.string.ai_internal_usage_purpose_attachment
         AiPurpose.Phishing -> R.string.ai_internal_usage_purpose_phishing
+        AiPurpose.Signature -> R.string.ai_internal_usage_purpose_signature
         AiPurpose.ConnectionTest -> R.string.ai_internal_usage_purpose_connection_test
         AiPurpose.General -> R.string.ai_internal_usage_purpose_general
     }

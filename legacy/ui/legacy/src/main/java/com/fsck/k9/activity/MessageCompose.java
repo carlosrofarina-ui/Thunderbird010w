@@ -7,6 +7,16 @@ import com.fsck.k9.ui.replytemplate.ReplyTemplateDialogs;
 import com.fsck.k9.ui.sendlater.SendLaterScheduler;
 import com.fsck.k9.ui.snooze.ScheduleTimeDialog;
 import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplateStore;
+import net.thunderbird.feature.mail.message.signature.Signature;
+import net.thunderbird.feature.mail.message.signature.SignatureChipState;
+import net.thunderbird.feature.mail.message.signature.SignatureChipStateFactory;
+import net.thunderbird.feature.mail.message.signature.SignatureComposer;
+import net.thunderbird.feature.mail.message.signature.SignatureIdentity;
+import net.thunderbird.feature.mail.message.signature.SignatureResolution;
+import net.thunderbird.feature.mail.message.signature.SignatureSendIdentity;
+import net.thunderbird.feature.mail.message.signature.SignatureSendState;
+import net.thunderbird.feature.mail.message.signature.SignatureSource;
+import com.fsck.k9.ui.signature.SignatureChipView;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Date;
@@ -270,6 +280,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private final AiFeatureAvailability aiFeatureAvailability = DI.get(AiFeatureAvailability.class);
     private final SendLaterScheduler sendLaterScheduler = DI.get(SendLaterScheduler.class);
     private final ReplyTemplateStore replyTemplateStore = DI.get(ReplyTemplateStore.class);
+    private final SignatureComposer signatureComposer = DI.get(SignatureComposer.class);
     private final NotificationSender notificationSender = DI.get(NotificationSender.class);
     private final NotificationSenderCompat notificationSenderCompat = new NotificationSenderCompat(notificationSender);
     private final NotificationDismisser notificationDismisser = DI.get(NotificationDismisser.class);
@@ -308,6 +319,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private MessageViewInfo currentMessageViewInfo;
 
     private RecipientPresenter recipientPresenter;
+    private RecipientMvpView recipientMvpView;
     private MessageBuilder currentMessageBuilder;
     private ReplyToPresenter replyToPresenter;
     private boolean finishAfterDraftSaved;
@@ -319,6 +331,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private long followUpAtMillis = 0;
 
     private static final long UNDO_SEND_DELAY_MILLIS = 10_000;
+    private static final long SIGNATURE_UPDATE_DELAY_MILLIS = 500;
     private final Handler undoSendHandler = new Handler(Looper.getMainLooper());
     private final Runnable sendPendingRunnable = this::sendPendingMessageNow;
     private SendMessageTask pendingSendTask;
@@ -335,6 +348,14 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     private EditText subjectView;
     private EditText signatureView;
     private MessageWebView signatureHtmlPreview;
+    private SignatureChipView signatureChipView;
+    private SignatureResolution currentSignature = SignatureResolution.None.INSTANCE;
+    private String manualSignatureId;
+    private boolean updatingSignatureFromCatalogue;
+    private boolean suggestingSignature;
+    private String lastSignatureSuggestionKey;
+    private final Handler signatureUpdateHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingSignatureUpdate;
     private EditText messageContentView;
     private LinearLayout attachmentsView;
 
@@ -409,7 +430,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         ReplyToView replyToView = new ReplyToView(this);
         replyToPresenter = new ReplyToPresenter(replyToView);
 
-        RecipientMvpView recipientMvpView = new RecipientMvpView(this);
+        recipientMvpView = new RecipientMvpView(this);
         messageLoaderCallbacks = new MessageComposeMessageLoaderCallback(recipientMvpView);
         ComposePgpInlineDecider composePgpInlineDecider = new ComposePgpInlineDecider();
         ComposePgpEnableByDefaultDecider composePgpEnableByDefaultDecider = new ComposePgpEnableByDefaultDecider();
@@ -456,16 +477,27 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 changesMadeSinceLastSave = true;
-                signatureChanged = true;
+                if (!updatingSignatureFromCatalogue) {
+                    signatureChanged = true;
+                }
+            }
+        };
+
+        TextWatcher signatureContextWatcher = new SimpleTextWatcher() {
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                scheduleSignatureUpdate();
             }
         };
 
         replyToView.addTextChangedListener(draftNeedsChangingTextWatcher);
         recipientMvpView.addTextChangedListener(draftNeedsChangingTextWatcher);
+        recipientMvpView.addTextChangedListener(signatureContextWatcher);
         quotedMessageMvpView.addTextChangedListener(draftNeedsChangingTextWatcher);
         quotedMessageMvpView.addTextChangedListener(new WrapUriTextWatcher());
 
         subjectView.addTextChangedListener(draftNeedsChangingTextWatcher);
+        subjectView.addTextChangedListener(signatureContextWatcher);
         subjectView.addTextChangedListener(
             new RecipientExpanderListener(
                 recipientPresenter::isRecipientExpanderExpanded,
@@ -585,10 +617,14 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         }
         SignaturePreviewWebView.configureForSignaturePreview(
                 signatureHtmlPreview, webViewConfigProvider.createForMessageCompose());
+        initializeSignatureChip();
+        if (isSignatureManagerEnabled()) {
+            signatureComposer.prepare(account.getId().toString(), signatureIdentities());
+        }
         updateSignature();
         signatureView.addTextChangedListener(signTextWatcher);
 
-        if (!identity.getSignatureUse()) {
+        if (!identity.getSignatureUse() && !isSignatureManagerEnabled()) {
             signatureView.setVisibility(View.GONE);
             signatureHtmlPreview.setVisibility(View.GONE);
         }
@@ -799,6 +835,15 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
     @Override
+    protected void onDestroy() {
+        if (pendingSignatureUpdate != null) {
+            signatureUpdateHandler.removeCallbacks(pendingSignatureUpdate);
+            pendingSignatureUpdate = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
     public void onPause() {
         super.onPause();
         messagingController.removeListener(messagingListener);
@@ -925,13 +970,25 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             recipientPresenter.builderSetProperties(builder);
         }
 
+        Identity builderIdentity = identity;
+        boolean useResolvedSignature = false;
+        if (isSignatureManagerEnabled()) {
+            SignatureSendState sendState = SignatureSendIdentity.INSTANCE.apply(currentSignature);
+            boolean hasSignatureText = signatureView.getText() != null && signatureView.getText().length() > 0;
+            builderIdentity = identity
+                    .withSignature(CrLfConverter.toLf(signatureView.getText().toString()))
+                    .withSignatureUse(sendState.getUseSignature() && hasSignatureText)
+                    .withSignatureIsHtml(sendState.isHtml());
+            useResolvedSignature = true;
+        }
+
         builder.setSubject(Utility.stripNewLines(subjectView.getText().toString()))
                 .setSentDate(new Date())
                 .setHideTimeZone(generalSettingsManager.getConfig().getPrivacy().isHideTimeZone())
                 .setInReplyTo(repliedToMessageId)
                 .setReferences(referencedMessageIds)
                 .setRequestReadReceipt(requestReadReceipt)
-                .setIdentity(identity)
+                .setIdentity(builderIdentity)
                 .setReplyTo(replyToPresenter.getAddresses())
                 .setMessageFormat(currentMessageFormat)
                 .setText(CrLfConverter.toCrLf(messageContentView.getText()))
@@ -940,7 +997,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                 .setSignature(CrLfConverter.toCrLf(signatureView.getText()))
                 .setSignatureBeforeQuotedText(account.isSignatureBeforeQuotedText())
                 .setIdentityChanged(identityChanged)
-                .setSignatureChanged(signatureChanged)
+                .setSignatureChanged(signatureChanged || useResolvedSignature)
                 .setCursorPosition(messageContentView.getSelectionStart())
                 .setMessageReference(relatedMessageReference)
                 .setDraft(isDraft)
@@ -1371,6 +1428,9 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
         this.identity = identity;
         identityChanged = true;
         changesMadeSinceLastSave = true;
+        manualSignatureId = null;
+        signatureChanged = false;
+        lastSignatureSuggestionKey = null;
         updateFrom();
         updateSignature();
         updateMessageFormat();
@@ -1397,6 +1457,40 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
     }
 
     private void updateSignature() {
+        if (!isSignatureManagerEnabled() || signatureView == null) {
+            updateSignatureFromIdentity();
+            return;
+        }
+
+        if (signatureChanged) {
+            // A restored draft or an edited signature must not be replaced by the catalogue.
+            if (signatureView.getText() == null || signatureView.getText().length() == 0) {
+                updateSignatureFromIdentity();
+            }
+            currentSignature = matchSignatureByBody(
+                    signatureView.getText() == null ? null : CrLfConverter.toLf(signatureView.getText()));
+            refreshSignatureChip();
+            return;
+        }
+
+        SignatureResolution resolution;
+        if (manualSignatureId != null) {
+            resolution = resolveSignatureById(manualSignatureId);
+        } else {
+            resolution = signatureComposer.resolve(
+                    account.getId().toString(),
+                    identity.getEmail(),
+                    isReplyContext(),
+                    recipientAddresses(),
+                    subjectView.getText().toString());
+        }
+        currentSignature = resolution;
+        applySignatureResolution(resolution);
+        refreshSignatureChip();
+        requestSignatureSuggestionIfNeeded(false);
+    }
+
+    private void updateSignatureFromIdentity() {
         if (identity.getSignatureUse()) {
             String signature = CrLfConverter.toLf(identity.getSignature());
             signatureView.setText(signature);
@@ -1405,10 +1499,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             // raw HTML so signatureView.getText() continues to feed the outgoing message.
             if (identity.getSignatureIsHtml() && signature != null) {
                 signatureView.setVisibility(View.GONE);
-                final String sanitizedSignature = htmlSignatureSanitizer.sanitize(signature);
-                final String document = displayHtml.wrapMessageContent(sanitizedSignature);
-                signatureHtmlPreview.displayHtmlContentWithInlineAttachments(document, null, null);
-                signatureHtmlPreview.setVisibility(View.VISIBLE);
+                showSignatureHtmlPreview(signature);
             } else {
                 signatureHtmlPreview.setVisibility(View.GONE);
                 signatureView.setVisibility(View.VISIBLE);
@@ -1417,6 +1508,228 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
             signatureView.setVisibility(View.GONE);
             signatureHtmlPreview.setVisibility(View.GONE);
         }
+    }
+
+    private void applySignatureResolution(SignatureResolution resolution) {
+        if (!(resolution instanceof SignatureResolution.Resolved)) {
+            updatingSignatureFromCatalogue = true;
+            try {
+                signatureView.setText("");
+            } finally {
+                updatingSignatureFromCatalogue = false;
+            }
+            signatureView.setVisibility(View.GONE);
+            signatureHtmlPreview.setVisibility(View.GONE);
+            return;
+        }
+
+        Signature signature = ((SignatureResolution.Resolved) resolution).getSignature();
+        String body = CrLfConverter.toLf(signature.getBody());
+        updatingSignatureFromCatalogue = true;
+        try {
+            signatureView.setText(body);
+            if (body == null || body.isEmpty()) {
+                signatureView.setVisibility(View.GONE);
+                signatureHtmlPreview.setVisibility(View.GONE);
+            } else if (signature.isHtml()) {
+                signatureView.setVisibility(View.GONE);
+                showSignatureHtmlPreview(body);
+            } else {
+                signatureHtmlPreview.setVisibility(View.GONE);
+                signatureView.setVisibility(View.VISIBLE);
+            }
+        } finally {
+            updatingSignatureFromCatalogue = false;
+        }
+    }
+
+    private void showSignatureHtmlPreview(String signature) {
+        final String sanitizedSignature = htmlSignatureSanitizer.sanitize(signature);
+        final String document = displayHtml.wrapMessageContent(sanitizedSignature);
+        signatureHtmlPreview.displayHtmlContentWithInlineAttachments(document, null, null);
+        signatureHtmlPreview.setVisibility(View.VISIBLE);
+    }
+
+    private void initializeSignatureChip() {
+        signatureChipView = findViewById(R.id.signature_chip);
+        if (signatureChipView == null) {
+            return;
+        }
+        if (!isSignatureManagerEnabled()) {
+            signatureChipView.setVisibility(View.GONE);
+            return;
+        }
+
+        signatureChipView.setVisibility(View.VISIBLE);
+        signatureChipView.setListener(new SignatureChipView.Listener() {
+            @Override
+            public void onSelect(String signatureId) {
+                onSignatureSelected(signatureId);
+            }
+
+            @Override
+            public void onRequestSuggestion() {
+                requestSignatureSuggestionIfNeeded(true);
+            }
+        });
+    }
+
+    private void onSignatureSelected(String signatureId) {
+        if (!isSignatureManagerEnabled()) {
+            return;
+        }
+        manualSignatureId = signatureId;
+        signatureChanged = false;
+        lastSignatureSuggestionKey = null;
+        if (pendingSignatureUpdate != null) {
+            signatureUpdateHandler.removeCallbacks(pendingSignatureUpdate);
+            pendingSignatureUpdate = null;
+        }
+        updateSignature();
+    }
+
+    private void scheduleSignatureUpdate() {
+        if (!isSignatureManagerEnabled()) {
+            return;
+        }
+        if (pendingSignatureUpdate != null) {
+            signatureUpdateHandler.removeCallbacks(pendingSignatureUpdate);
+        }
+        pendingSignatureUpdate = () -> {
+            pendingSignatureUpdate = null;
+            if (manualSignatureId == null && !signatureChanged) {
+                updateSignature();
+            }
+        };
+        signatureUpdateHandler.postDelayed(pendingSignatureUpdate, SIGNATURE_UPDATE_DELAY_MILLIS);
+    }
+
+    private void requestSignatureSuggestionIfNeeded(boolean force) {
+        if (!isSignatureManagerEnabled() || manualSignatureId != null || signatureChanged) {
+            return;
+        }
+        if (currentSignature instanceof SignatureResolution.Resolved) {
+            SignatureSource source = ((SignatureResolution.Resolved) currentSignature).getSource();
+            if (source == SignatureSource.DomainRule) {
+                return;
+            }
+        }
+        if (suggestingSignature && !force) {
+            return;
+        }
+
+        final List<String> addresses = recipientAddresses();
+        if (addresses.isEmpty() || !signatureComposer.canSuggest(account.getId().toString())) {
+            return;
+        }
+
+        final String key = signatureSuggestionKey(addresses, subjectView.getText().toString());
+        if (!force && key.equals(lastSignatureSuggestionKey)) {
+            return;
+        }
+
+        lastSignatureSuggestionKey = key;
+        suggestingSignature = true;
+        refreshSignatureChip();
+        signatureComposer.requestSuggestion(
+                account.getId().toString(),
+                identity.getEmail(),
+                isReplyContext(),
+                addresses,
+                subjectView.getText().toString(),
+                result -> {
+                    runOnUiThread(() -> {
+                        suggestingSignature = false;
+                        if (result instanceof SignatureResolution.Resolved
+                                && manualSignatureId == null && !signatureChanged) {
+                            currentSignature = result;
+                            applySignatureResolution(result);
+                        }
+                        refreshSignatureChip();
+                    });
+                    return kotlin.Unit.INSTANCE;
+                }));
+    }
+
+    private void refreshSignatureChip() {
+        if (signatureChipView == null || !isSignatureManagerEnabled()) {
+            return;
+        }
+        String accountId = account.getId().toString();
+        SignatureChipState state = SignatureChipStateFactory.INSTANCE.from(
+                currentSignature,
+                signatureComposer.catalog(accountId),
+                signatureComposer.canSuggest(accountId),
+                suggestingSignature);
+        signatureChipView.render(state);
+    }
+
+    private SignatureResolution matchSignatureByBody(String body) {
+        if (body == null) {
+            return SignatureResolution.None.INSTANCE;
+        }
+        for (Signature signature : signatureComposer.catalog(account.getId().toString()).getSignatures()) {
+            if (body.equals(CrLfConverter.toLf(signature.getBody()))) {
+                return new SignatureResolution.Resolved(signature, SignatureSource.IdentityDefault);
+            }
+        }
+        return SignatureResolution.None.INSTANCE;
+    }
+
+    private SignatureResolution resolveSignatureById(String signatureId) {
+        for (Signature signature : signatureComposer.catalog(account.getId().toString()).getSignatures()) {
+            if (signature.getId().equals(signatureId)) {
+                return new SignatureResolution.Resolved(signature, SignatureSource.Manual);
+            }
+        }
+        return SignatureResolution.None.INSTANCE;
+    }
+
+    private List<String> recipientAddresses() {
+        List<String> addresses = new ArrayList<>();
+        for (Address address : recipientMvpView.getToAddresses()) {
+            addresses.add(address.getAddress());
+        }
+        for (Address address : recipientMvpView.getCcAddresses()) {
+            addresses.add(address.getAddress());
+        }
+        for (Address address : recipientMvpView.getBccAddresses()) {
+            addresses.add(address.getAddress());
+        }
+        return addresses;
+    }
+
+    private String signatureSuggestionKey(List<String> addresses, String subject) {
+        List<String> domains = new ArrayList<>();
+        for (String address : addresses) {
+            String domain = net.thunderbird.feature.mail.message.signature.SignatureResolver.INSTANCE.domainOf(address);
+            if (domain != null && !domains.contains(domain)) {
+                domains.add(domain);
+            }
+        }
+        java.util.Collections.sort(domains);
+        return domains + "|" + subject;
+    }
+
+    private boolean isReplyContext() {
+        return action == Action.REPLY || action == Action.REPLY_ALL || action == Action.FORWARD
+                || action == Action.FORWARD_AS_ATTACHMENT || action == Action.EDIT_DRAFT;
+    }
+
+    private List<SignatureIdentity> signatureIdentities() {
+        List<SignatureIdentity> identities = new ArrayList<>();
+        for (Identity accountIdentity : account.getIdentities()) {
+            identities.add(new SignatureIdentity(
+                    accountIdentity.getEmail() == null ? "" : accountIdentity.getEmail(),
+                    accountIdentity.getSignature(),
+                    accountIdentity.getSignatureIsHtml(),
+                    accountIdentity.getSignatureUse()));
+        }
+        return identities;
+    }
+
+    private boolean isSignatureManagerEnabled() {
+        return featureFlagProvider.provide(GeneratedFeatureFlagKey.SIGNATURE_MANAGER).isEnabled();
     }
 
     @Override
