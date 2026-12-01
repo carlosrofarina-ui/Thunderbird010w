@@ -12,6 +12,7 @@ import net.thunderbird.feature.mail.message.composer.internal.featureMessageComp
 import net.thunderbird.feature.mail.message.followup.internal.featureMessageFollowUpModule
 import net.thunderbird.feature.mail.message.pin.internal.featureMessagePinModule
 import net.thunderbird.feature.mail.message.replytemplate.internal.featureReplyTemplateModule
+import net.thunderbird.feature.mail.message.rule.internal.featureMailRuleModule
 import net.thunderbird.feature.mail.message.senderlogo.internal.featureSenderLogoModule
 import net.thunderbird.feature.mail.message.sendlater.internal.featureMessageSendLaterModule
 import net.thunderbird.feature.mail.message.snooze.internal.featureMessageSnoozeModule
@@ -28,6 +29,7 @@ internal val appCommonFeatureModule = module {
     includes(featureAiModule)
     includes(featureDiagnosticsModule)
     includes(featureAutoCalendarModule)
+    includes(featureMailRuleModule)
     includes(featureLauncherModule)
     includes(featureMessageComposerModule)
     includes(featureMessagePinModule)

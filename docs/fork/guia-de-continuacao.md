@@ -462,6 +462,27 @@ abre em modo de busca comum com aviso.
   arquivo, não pelo conteúdo. Os testes novos rodam em `:feature:ai:api`, `:feature:ai:internal` e
   `:feature:search:impl-legacy`.
 
+### Regras automáticas por IA (PR-83)
+
+Plano em [`docs/plans/83.md`](../plans/83.md). Flag `ai_rules` (desligada por padrão, ligada no debug). O usuário
+escreve uma regra em texto livre, a IA devolve condições (remetente/domínio, palavras do assunto, anexo e categoria
+semântica opcional) e uma ação (mover para pasta, marcar lido, estrela, arquivar), e a tela mostra a interpretação
+para confirmar antes de salvar.
+
+- `feature/mail/message/rule/{api,internal}`: modelo e motor puros (`RuleConditions`, `RuleEngine`), leitor e
+  executor por interface, stores em `ConfigStore` com backends exclusivos `mail_rules`, `mail_rule_history` e
+  `mail_rule_scan`. A varredura reaproveita as funções puras de `AutoCalendarScanPlan` (PR-62).
+- `feature/ai/internal/rule`: interpretação do texto (`AiRuleParser`), classificação semântica com consentimento da
+  conta e a tela Compose (lista, editor com revisão, teste dos últimos 50 e histórico com desfazer). Usa
+  `AiPurpose.Rules`, automática, então respeita o teto do PR-80.
+- Legado (`com.fsck.k9.ui.rule`): `LegacyRuleMailbox`, `LegacyRuleActionExecutor` (ações pelo `MessagingController`),
+  `MailRuleWorker` (nome `mail_rule_scan`, a cada 15 min) e `MailRuleScheduler`, iniciado no `BaseApplication`.
+- Regras só com condições determinísticas nunca chamam a IA; a categoria semântica envia remetente, assunto e até
+  400 caracteres do trecho, depois do consentimento. Nenhuma regra exclui ou envia e-mail. O desfazer localiza a
+  mensagem pelo `Message-ID` na pasta de destino; se o servidor tiver mudado o UID de outro jeito, informa falha.
+- Os testes novos rodam em `:feature:mail:message:rule:api`, `:feature:mail:message:rule:internal` e
+  `:feature:ai:internal`.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

@@ -40,6 +40,9 @@ enum class AiPurpose(val isAutomatic: Boolean) {
     /** Turning a natural-language question into structured search filters. */
     Search(isAutomatic = false),
 
+    /** Interpreting a mail rule and classifying messages into its semantic category. */
+    Rules(isAutomatic = true),
+
     /** Checking a message for phishing signs. */
     Phishing(isAutomatic = true),
 

@@ -22,6 +22,7 @@ import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
 import com.fsck.k9.ui.briefing.DailyBriefingWorker
 import com.fsck.k9.ui.followup.FollowUpWorker
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
+import com.fsck.k9.ui.rule.MailRuleWorker
 import com.fsck.k9.ui.sendlater.SendLaterWorker
 import com.fsck.k9.ui.snooze.SnoozeWorker
 import com.fsck.k9.ui.tasks.TasksWorker
@@ -82,6 +83,7 @@ class DependencyInjectionTest {
                 definition<SendLaterWorker>(WorkerParameters::class),
                 definition<FollowUpWorker>(WorkerParameters::class),
                 definition<AutoCalendarWorker>(WorkerParameters::class),
+                definition<MailRuleWorker>(WorkerParameters::class),
                 definition<TasksWorker>(WorkerParameters::class),
                 definition<DailyBriefingWorker>(WorkerParameters::class),
                 definition<OpenPgpApiManager>(LifecycleOwner::class),

@@ -35,6 +35,7 @@ import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
 import net.thunderbird.feature.ai.internal.R
+import net.thunderbird.feature.ai.internal.rule.AiRulesScreen
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
@@ -46,6 +47,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import net.thunderbird.feature.ai.R as ApiR
 
+@Suppress("MultipleEmitters")
 @Composable
 internal fun AiSettingsScreen(
     onBack: () -> Unit,
@@ -60,10 +62,18 @@ internal fun AiSettingsScreen(
         }
     }
     var showUsage by rememberSaveable { mutableStateOf(false) }
+    var showRules by rememberSaveable { mutableStateOf(false) }
 
     if (showUsage) {
         AiUsageScreen(
             onBack = { showUsage = false },
+            modifier = modifier,
+        )
+        return
+    }
+    if (showRules) {
+        AiRulesScreen(
+            onBack = { showRules = false },
             modifier = modifier,
         )
         return
@@ -95,10 +105,16 @@ internal fun AiSettingsScreen(
             } else {
                 null
             },
+            onOpenRules = if (availability.isAvailable(AiFeature.Rules)) {
+                { showRules = true }
+            } else {
+                null
+            },
         )
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 internal fun AiSettingsContent(
     state: State,
@@ -111,6 +127,7 @@ internal fun AiSettingsContent(
     showTasks: Boolean = false,
     showBriefing: Boolean = false,
     onOpenUsage: (() -> Unit)? = null,
+    onOpenRules: (() -> Unit)? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -168,7 +185,11 @@ internal fun AiSettingsContent(
         if (showTelegram) TelegramSection(state = state, onEvent = onEvent)
         if (showBriefing) BriefingSection(state = state, onEvent = onEvent)
         AiSettingsActions(state = state, onEvent = onEvent)
-        SettingsEntries(onOpenAutoCalendar = onOpenAutoCalendar, onOpenUsage = onOpenUsage)
+        SettingsEntries(
+            onOpenAutoCalendar = onOpenAutoCalendar,
+            onOpenUsage = onOpenUsage,
+            onOpenRules = onOpenRules,
+        )
     }
 }
 
@@ -176,6 +197,7 @@ internal fun AiSettingsContent(
 private fun SettingsEntries(
     onOpenAutoCalendar: (() -> Unit)?,
     onOpenUsage: (() -> Unit)?,
+    onOpenRules: (() -> Unit)?,
 ) {
     // Only shown when the flag ai_calendar_auto is on.
     if (onOpenAutoCalendar != null) {
@@ -188,6 +210,15 @@ private fun SettingsEntries(
             text = stringResource(R.string.ai_internal_usage_intro),
             onClick = onOpenUsage,
             testTag = AiSettingsTestTags.USAGE,
+        )
+    }
+    // Only shown when the flag ai_rules is on.
+    if (onOpenRules != null) {
+        AiSettingsEntry(
+            title = stringResource(R.string.ai_internal_rules_title),
+            text = stringResource(R.string.ai_internal_rules_entry_text),
+            onClick = onOpenRules,
+            testTag = AiSettingsTestTags.RULES,
         )
     }
 }
@@ -443,6 +474,7 @@ internal object AiSettingsTestTags {
     const val API_KEY = "AiSettingsApiKey"
     const val AUTO_CALENDAR = "AiSettingsAutoCalendar"
     const val USAGE = "AiSettingsUsage"
+    const val RULES = "AiSettingsRules"
     const val USAGE_WARNING = "AiSettingsUsageWarning"
     const val TELEGRAM_ENABLED = "AiSettingsTelegramEnabled"
     const val TELEGRAM_TOKEN = "AiSettingsTelegramToken"

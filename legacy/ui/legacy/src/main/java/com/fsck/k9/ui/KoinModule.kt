@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import androidx.work.WorkerParameters
 import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
+import app.k9mail.legacy.mailstore.MessageStoreManager
 import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import com.fsck.k9.controller.MessagingController
 import com.fsck.k9.notification.NotificationExtraActionProvider
@@ -26,6 +27,10 @@ import com.fsck.k9.ui.notification.AiSummaryNotificationActionProvider
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
 import com.fsck.k9.ui.helper.SizeFormatter
 import com.fsck.k9.ui.messagelist.LegacyMessageListFragment
+import com.fsck.k9.ui.rule.LegacyRuleActionExecutor
+import com.fsck.k9.ui.rule.LegacyRuleMailbox
+import com.fsck.k9.ui.rule.MailRuleScheduler
+import com.fsck.k9.ui.rule.MailRuleWorker
 import com.fsck.k9.ui.messagelist.MessageListFragment
 import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract
 import com.fsck.k9.ui.messageview.LinkTextHandler
@@ -60,6 +65,10 @@ import net.thunderbird.feature.mail.message.autocalendar.TaskMailbox
 import net.thunderbird.feature.mail.message.autocalendar.TaskNotifier
 import net.thunderbird.feature.mail.message.autocalendar.TaskProcessor
 import net.thunderbird.feature.mail.message.autocalendar.TaskScanner
+import net.thunderbird.feature.mail.message.rule.MailRuleStore
+import net.thunderbird.feature.mail.message.rule.RuleActionExecutor
+import net.thunderbird.feature.mail.message.rule.RuleEngine
+import net.thunderbird.feature.mail.message.rule.RuleMailbox
 import net.thunderbird.feature.mail.message.subscription.SubscriptionRepository
 import net.thunderbird.feature.mail.message.subscription.UnsubscribeSender
 import org.koin.core.module.dsl.viewModel
@@ -116,6 +125,29 @@ val uiModule = module {
             settingsRepository = get(),
             scanner = get(),
             processor = get(),
+        )
+    }
+    single<RuleMailbox> {
+        LegacyRuleMailbox(accountManager = get(), messageListRepository = get())
+    }
+    factory<RuleActionExecutor> {
+        LegacyRuleActionExecutor(
+            accountManager = get(),
+            messageStoreManager = get<MessageStoreManager>(),
+            messageListRepository = get(),
+            messagingController = get(),
+        )
+    }
+    single {
+        MailRuleScheduler(workManager = get(), ruleStore = get<MailRuleStore>(), availability = get())
+    }
+    factory { (parameters: WorkerParameters) ->
+        MailRuleWorker(
+            context = get(),
+            parameters = parameters,
+            availability = get(),
+            ruleStore = get<MailRuleStore>(),
+            engine = get<RuleEngine>(),
         )
     }
     single<TaskMailbox> {

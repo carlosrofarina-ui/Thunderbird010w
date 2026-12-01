@@ -3,6 +3,7 @@ package net.thunderbird.feature.ai
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.isFalse
+import assertk.assertions.isTrue
 import org.junit.Test
 
 class AiPurposeTest {
@@ -10,7 +11,18 @@ class AiPurposeTest {
     @Test
     fun `automatic purposes are the ones that run without the user asking`() {
         assertThat(AiPurpose.entries.filter { it.isAutomatic })
-            .containsExactly(AiPurpose.AutoCalendar, AiPurpose.Tasks, AiPurpose.Briefing, AiPurpose.Phishing)
+            .containsExactly(
+                AiPurpose.AutoCalendar,
+                AiPurpose.Tasks,
+                AiPurpose.Briefing,
+                AiPurpose.Rules,
+                AiPurpose.Phishing,
+            )
+    }
+
+    @Test
+    fun `rules run on their own and are blocked by the monthly cap`() {
+        assertThat(AiPurpose.Rules.isAutomatic).isTrue()
     }
 
     @Test

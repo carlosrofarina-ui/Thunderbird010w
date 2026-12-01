@@ -53,6 +53,8 @@ dependencies {
     implementation(projects.feature.mail.account.api)
     implementation(projects.feature.mail.message.autocalendar.api)
     implementation(projects.feature.mail.message.autocalendar.internal)
+    implementation(projects.feature.mail.message.rule.api)
+    implementation(projects.feature.mail.message.rule.internal)
     implementation(projects.feature.mail.message.composer.internal)
     implementation(projects.feature.mail.message.pin.internal)
     implementation(projects.feature.mail.message.replytemplate.internal)
