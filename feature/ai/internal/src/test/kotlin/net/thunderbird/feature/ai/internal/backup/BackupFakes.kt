@@ -4,7 +4,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
-import net.thunderbird.feature.ai.internal.settings.AiSettings
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStore
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarSettings
@@ -292,11 +291,4 @@ internal fun samplePreview(hasSecrets: Boolean = true) = BackupPreview(
         BackupPreviewSection(BackupSection.AutoCalendarHistory, itemCount = 1),
     ),
     hasSecrets = hasSecrets,
-)
-
-internal fun sampleAiSettings() = AiSettings(
-    isEnabled = true,
-    apiKey = "current-api-key",
-    telegramBotToken = "current-bot-token",
-    telegramChatId = "current-chat-id",
 )

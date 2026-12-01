@@ -215,9 +215,9 @@ class DefaultMandaiBackupRepositoryTest {
         fixture.testSubject.restore(samplePayloadWithoutSecrets())
 
         val saved = fixture.ai.saved.last()
-        assertThat(saved.apiKey).isEqualTo("current-api-key")
-        assertThat(saved.telegramBotToken).isEqualTo("current-bot-token")
-        assertThat(saved.telegramChatId).isEqualTo("current-chat-id")
+        assertThat(saved.apiKey).isEqualTo(SECRET_API_KEY)
+        assertThat(saved.telegramBotToken).isEqualTo(SECRET_BOT_TOKEN)
+        assertThat(saved.telegramChatId).isEqualTo(SECRET_CHAT_ID)
     }
 
     private fun plainEnvelope(payload: BackupPayload): String = serializer.encodeEnvelope(
@@ -232,9 +232,9 @@ class DefaultMandaiBackupRepositoryTest {
         val ai = FakeAiSettingsRepository(
             AiSettings(
                 isEnabled = false,
-                apiKey = "current-api-key",
-                telegramBotToken = "current-bot-token",
-                telegramChatId = "current-chat-id",
+                apiKey = SECRET_API_KEY,
+                telegramBotToken = SECRET_BOT_TOKEN,
+                telegramChatId = SECRET_CHAT_ID,
             ),
         )
         val autoCalendar = FakeAutoCalendarSettingsRepository()
@@ -263,6 +263,7 @@ class DefaultMandaiBackupRepositoryTest {
     private companion object {
         const val SECRET_API_KEY = "secret-api-key"
         const val SECRET_BOT_TOKEN = "secret-bot-token"
+        const val SECRET_CHAT_ID = "12345"
         const val PASSWORD = "a-strong-password"
     }
 }
