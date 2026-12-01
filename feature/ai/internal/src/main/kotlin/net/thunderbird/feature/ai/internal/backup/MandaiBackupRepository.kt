@@ -117,22 +117,24 @@ internal class DefaultMandaiBackupRepository(
         return plain.toString(Charsets.UTF_8)
     }
 
-    override suspend fun restore(payload: BackupPayload) = withContext(ioDispatcher) {
-        restoreAi(payload)
-        payload.autoCalendar?.let { autoCalendar ->
-            autoCalendarSettingsRepository.update { autoCalendar.toSettings() }
-        }
-        restoreAutoCalendarEntries(payload.autoCalendarEntries)
-        payload.taskSettings?.let { taskSettings ->
-            taskSettingsRepository.update { TaskSettings(enabled = taskSettings.enabled) }
-        }
-        restoreTasks(payload.tasks)
-        restoreReplyTemplates(payload.replyTemplates)
-        restoreFollowUps(payload.followUps)
-        payload.briefing?.let {
-            briefingSettingsRepository.save(
-                DailyBriefingSettings(enabled = it.enabled, hour = it.hour, minute = it.minute),
-            )
+    override suspend fun restore(payload: BackupPayload) {
+        withContext(ioDispatcher) {
+            restoreAi(payload)
+            payload.autoCalendar?.let { autoCalendar ->
+                autoCalendarSettingsRepository.update { autoCalendar.toSettings() }
+            }
+            restoreAutoCalendarEntries(payload.autoCalendarEntries)
+            payload.taskSettings?.let { taskSettings ->
+                taskSettingsRepository.update { TaskSettings(enabled = taskSettings.enabled) }
+            }
+            restoreTasks(payload.tasks)
+            restoreReplyTemplates(payload.replyTemplates)
+            restoreFollowUps(payload.followUps)
+            payload.briefing?.let {
+                briefingSettingsRepository.save(
+                    DailyBriefingSettings(enabled = it.enabled, hour = it.hour, minute = it.minute),
+                )
+            }
         }
     }
 
