@@ -148,18 +148,7 @@ jobs:
           disable-animations: true
           disable-spellchecker: true
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set +e
-            ./gradlew :app-thunderbird:connectedFullDebugAndroidTest
-            status=$?
-            mkdir -p e2e-artifacts
-            adb exec-out screencap -p > e2e-artifacts/screen.png || true
-            adb shell uiautomator dump /sdcard/window.xml > /dev/null 2>&1 || true
-            adb pull /sdcard/window.xml e2e-artifacts/window.xml > /dev/null 2>&1 || true
-            adb pull /sdcard/Android/data/net.thunderbird.android.debug/files/e2e \
-              e2e-artifacts/device-files > /dev/null 2>&1 || true
-            adb logcat -d > e2e-artifacts/logcat.txt || true
-            exit $status
+          script: bash .github/e2e/run-e2e.sh
 
       - name: Verify the reply arrived
         if: always()
