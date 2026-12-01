@@ -41,10 +41,7 @@ internal class AiSettingsViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnEnabledChange -> edit { it.copy(isEnabled = event.isEnabled) }
-            is Event.OnThreadSummaryEnabledChange -> edit {
-                it.copy(isThreadSummaryEnabled = event.isEnabled)
-            }
-
+            is Event.OnThreadSummaryEnabledChange -> edit { it.copy(isThreadSummaryEnabled = event.isEnabled) }
             is Event.OnBaseUrlChange -> edit { it.copy(baseUrl = event.baseUrl, isBaseUrlInvalid = false) }
             is Event.OnModelChange -> edit { it.copy(model = event.model) }
             is Event.OnApiKeyChange -> edit { it.copy(apiKey = event.apiKey) }

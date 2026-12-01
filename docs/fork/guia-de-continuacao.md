@@ -373,9 +373,9 @@ Plano em [`docs/plans/72.md`](../plans/72.md). Flag `ai_thread_summary` (ligada 
   `ThreadSummaryParser` (seções `[SUMMARY]`, `[DECISIONS]`, `[PENDING]`, `[OWNERS]`, aceita nomes em português),
   `InMemoryAiThreadSummaryCache` (por conversa, invalida pela impressão digital), `AiThreadSummaryViewModel` e o
   composable `AiThreadSummaryAction`, renderizado por `DefaultAiMessageSummary`.
-- Legado: `MessageViewFragment.loadAiThreadMessages` lê até 30 mensagens da thread (`MessageListRepository.getThread`
-  + `MessagingController.loadMessage` + `MessageFulltextCreator`), ignorando cifradas/assinadas. A ação some quando a
-  mensagem não tem thread.
+- Legado: `MessageViewFragment.loadAiThreadMessages` lê até 30 mensagens da thread com
+  `MessageListRepository.getThread`, `MessagingController.loadMessage` e `MessageFulltextCreator`, ignorando
+  cifradas/assinadas. A ação some quando a mensagem não tem thread.
 
 #### Agenda automática: reuniões e compromissos (PR-70)
 

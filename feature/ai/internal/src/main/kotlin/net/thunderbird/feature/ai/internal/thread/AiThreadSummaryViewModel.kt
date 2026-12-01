@@ -61,11 +61,14 @@ internal class AiThreadSummaryViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnSummarizeClick -> onSummarizeClick(event)
+
             Event.OnConsentAccept -> onConsentAccept()
+
             Event.OnConsentDecline -> {
                 pendingRequest = null
                 updateState { it.copy(isConsentDialogVisible = false) }
             }
+
             Event.OnCloseClick -> {
                 summaryJob?.cancel()
                 updateState { it.copy(phase = Phase.Idle, summary = null, isFromCache = false, errorDetail = null) }
@@ -125,6 +128,7 @@ internal class AiThreadSummaryViewModel(
                         raw.append(result.text)
                         updateState { it.copy(summary = ThreadSummaryParser.parse(raw.toString())) }
                     }
+
                     AiTextResult.Completed -> {
                         val summary = ThreadSummaryParser.parse(raw.toString())
                         if (summary.summary.isEmpty()) {
@@ -134,6 +138,7 @@ internal class AiThreadSummaryViewModel(
                             updateState { it.copy(phase = Phase.Done, summary = summary) }
                         }
                     }
+
                     is AiTextResult.Failed -> updateState { it.copy(phase = Phase.Failed(result.error)) }
                 }
             }
