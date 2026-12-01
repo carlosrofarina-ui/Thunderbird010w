@@ -30,8 +30,8 @@ import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigatio
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
-import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplyCache
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
+import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
 import net.thunderbird.feature.ai.internal.quickreply.QuickReplyCache
 import net.thunderbird.feature.ai.internal.settings.AiSettingsConfigStore
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
@@ -229,7 +229,7 @@ val featureAiModule = module {
         )
     }
 
-    single<QuickReplyCache> { DefaultAiQuickReplyCache() }
+    single<QuickReplyCache> { DefaultQuickReplyCache() }
     single<AiQuickReplySuggestions> { DefaultAiQuickReplySuggestions() }
     viewModel {
         AiQuickReplyViewModel(
