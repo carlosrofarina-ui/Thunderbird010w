@@ -1,9 +1,6 @@
 package net.thunderbird.feature.ai.internal.calendar
 
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
-import android.provider.CalendarContract
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
-import java.time.ZoneId
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
 import net.thunderbird.components.ui.bolt.organism.AlertDialog
@@ -96,23 +92,15 @@ internal fun AiCalendarAction(
 
 /** Opens the calendar app's "new event" screen pre-filled. Returns `false` if no calendar app can handle it. */
 private fun openCalendar(context: Context, event: ExtractedEvent, description: String?): Boolean {
-    val zone = ZoneId.systemDefault()
-    val intent = Intent(Intent.ACTION_INSERT)
-        .setData(CalendarContract.Events.CONTENT_URI)
-        .putExtra(CalendarContract.Events.TITLE, event.title)
-        .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.start.atZone(zone).toInstant().toEpochMilli())
-        .putExtra(CalendarContract.EXTRA_EVENT_END_TIME, event.end.atZone(zone).toInstant().toEpochMilli())
-        .putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, event.isAllDay)
-    event.location?.let { intent.putExtra(CalendarContract.Events.EVENT_LOCATION, it) }
-    description?.takeIf { it.isNotBlank() }?.let { intent.putExtra(CalendarContract.Events.DESCRIPTION, it) }
-
-    return try {
-        context.startActivity(intent)
-        true
-    } catch (expected: ActivityNotFoundException) {
-        // No calendar app on the device; the caller shows a notice instead.
-        false
-    }
+    return openCalendarEvent(
+        context = context,
+        title = event.title,
+        start = event.start,
+        end = event.end,
+        isAllDay = event.isAllDay,
+        location = event.location,
+        description = description,
+    )
 }
 
 internal object AiCalendarTestTags {
