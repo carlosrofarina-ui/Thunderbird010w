@@ -20,6 +20,7 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.background
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -50,9 +51,11 @@ import net.thunderbird.feature.widget.mandai.WidgetMeeting
 import net.thunderbird.feature.widget.mandai.WidgetTask
 
 private const val EXPANDED_HEIGHT_DP = 180
-private const val BRAND_BLUE_COLOR = 0xFF004F9B
+private const val BRAND_BLUE_COLOR = 0xFF0F48A1
+private const val BRAND_CYAN_COLOR = 0xFF00B0FE
 
 private val BrandBlue = ColorProvider(Color(BRAND_BLUE_COLOR))
+private val BrandCyan = ColorProvider(Color(BRAND_CYAN_COLOR))
 private val ExpandedThreshold = EXPANDED_HEIGHT_DP.dp
 
 @Composable
@@ -122,18 +125,24 @@ private fun Header(
         }
         Spacer(GlanceModifier.width(8.dp))
         Column(horizontalAlignment = Alignment.Horizontal.End) {
-            Text(
-                text = if (snapshot.importantUnreadCapped) {
-                    context.getString(R.string.mandai_widget_unread_overflow, snapshot.importantUnread)
-                } else {
-                    snapshot.importantUnread.toString()
-                },
-                style = TextStyle(
-                    color = BrandBlue,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                ),
-            )
+            Box(
+                GlanceModifier.background(BrandCyan)
+                    .cornerRadius(8.dp)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = if (snapshot.importantUnreadCapped) {
+                        context.getString(R.string.mandai_widget_unread_overflow, snapshot.importantUnread)
+                    } else {
+                        snapshot.importantUnread.toString()
+                    },
+                    style = TextStyle(
+                        color = BrandBlue,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                )
+            }
             Text(
                 text = context.getString(R.string.mandai_widget_unread_label),
                 style = TextStyle(
