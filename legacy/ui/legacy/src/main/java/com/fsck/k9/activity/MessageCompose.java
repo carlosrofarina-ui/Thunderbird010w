@@ -1648,7 +1648,7 @@ public class MessageCompose extends BaseActivity implements OnClickListener,
                         refreshSignatureChip();
                     });
                     return kotlin.Unit.INSTANCE;
-                }));
+                });
     }
 
     private void refreshSignatureChip() {
