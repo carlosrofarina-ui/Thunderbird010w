@@ -616,4 +616,9 @@
         android:key="ai_assistant"
         android:title="@string/ai_settings_title"/>
 
+    <Preference
+        android:icon="@drawable/ic_diagnostics"
+        android:key="diagnostics"
+        android:title="@string/diagnostics_settings_title"/>
+
 </PreferenceScreen>
