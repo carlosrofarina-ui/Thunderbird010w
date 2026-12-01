@@ -2,7 +2,10 @@ package net.thunderbird.android.e2e
 
 import android.content.Context
 import android.os.SystemClock
+import android.util.Log
 import android.view.View
+import java.io.File
+import java.io.FileOutputStream
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasSetTextAction
@@ -25,6 +28,7 @@ import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -38,6 +42,7 @@ import com.fsck.k9.ui.R
 import com.fsck.k9.ui.settings.SettingsActivity
 import net.thunderbird.app.common.MainActivity
 import org.hamcrest.Matcher
+import org.hamcrest.Matchers.containsString
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Before
@@ -97,7 +102,12 @@ class MandAiE2eTest {
         onView(withId(R.id.menu_primary_action)).perform(click())
         waitForView(withId(R.id.message_content))
         onView(withId(R.id.message_content)).perform(scrollTo(), replaceText(E2eEnvironment.REPLY_BODY))
+        onView(withId(R.id.message_content)).check(matches(withText(E2eEnvironment.REPLY_BODY)))
+        onView(withId(R.id.subject)).check(matches(withText(containsString("MandAI"))))
+
         clickSend()
+        dumpUi("after-send")
+        confirmSendReviewIfShown()
 
         // "Desfazer envio" (flag undo_send, ligada no debug) segura o SMTP por 10 s.
         // O passo check_reply.py do workflow confirma a entrega no GreenMail.
@@ -194,6 +204,29 @@ class MandAiE2eTest {
         }
     }
 
+    private fun confirmSendReviewIfShown() {
+        val review = device.wait(Until.findObject(By.text("Review before sending")), 3_000)
+        val noReply = device.wait(Until.findObject(By.text("Nobody reads this address")), 1_000)
+        Log.i(TAG, "dialogs after send: review=${review != null}, noReply=${noReply != null}")
+        if (review != null || noReply != null) {
+            val sendAnyway = checkNotNull(device.wait(Until.findObject(By.text("Send anyway")), 3_000)) {
+                "The review dialog should offer Send anyway"
+            }
+            sendAnyway.click()
+        }
+    }
+
+    private fun dumpUi(name: String) {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val directory = context.getExternalFilesDir("e2e") ?: return
+        directory.mkdirs()
+        runCatching {
+            FileOutputStream(File(directory, "$name.xml")).use { output ->
+                device.dumpWindowHierarchy(output)
+            }
+        }
+    }
+
     private fun clickSend() {
         val isVisible = runCatching {
             onView(withId(R.id.send)).check(matches(isDisplayed()))
@@ -225,6 +258,7 @@ class MandAiE2eTest {
     }
 
     private companion object {
+        const val TAG = "MandAiE2e"
         const val TAG_BASE_URL = "AiSettingsBaseUrl"
         const val TAG_MODEL = "AiSettingsModel"
         const val TAG_API_KEY = "AiSettingsApiKey"
