@@ -146,6 +146,7 @@ private fun recognitionIntent(context: Context): Intent = Intent(RecognizerInten
 internal object VoiceTestTags {
     const val MIC = "VoiceMic"
     const val PERMISSION_DIALOG = "VoicePermissionDialog"
+    const val CONFIRM_DIALOG = "VoiceConfirmDialog"
 }
 
 private const val LANGUAGE = "pt-BR"
