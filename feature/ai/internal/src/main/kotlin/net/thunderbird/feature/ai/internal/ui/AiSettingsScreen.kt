@@ -134,9 +134,7 @@ internal fun AiSettingsContent(
                 .testTag(AiSettingsTestTags.API_KEY),
         )
         // Only shown when the flag ai_messaging is on. Saved together with the other settings.
-        if (showTelegram) {
-            TelegramSection(state = state, onEvent = onEvent)
-        }
+        if (showTelegram) TelegramSection(state = state, onEvent = onEvent)
         AiSettingsActions(state = state, onEvent = onEvent)
         // Only shown when the flag ai_calendar_auto is on.
         if (onOpenAutoCalendar != null) {
