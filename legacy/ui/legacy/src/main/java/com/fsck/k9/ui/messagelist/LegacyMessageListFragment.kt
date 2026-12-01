@@ -76,6 +76,7 @@ import com.fsck.k9.ui.messagelist.MessageListFragmentBridgeContract.MessageListF
 import com.fsck.k9.ui.messagelist.debug.AuthDebugActions
 import com.fsck.k9.ui.messagelist.item.MessageViewHolder
 import com.fsck.k9.ui.messageview.LastSelectedFolderStore
+import com.fsck.k9.ui.search.AiSearchFragment
 import com.fsck.k9.ui.snooze.SnoozeController
 import com.fsck.k9.ui.snooze.SnoozeDialog
 import com.google.android.material.floatingactionbutton.FloatingActionButton
@@ -1158,6 +1159,8 @@ class LegacyMessageListFragment :
     private fun prepareSearchMenu(menu: Menu) {
         val searchItem = menu.findItem(R.id.search)
         searchItem.isVisible = !isManualSearch
+        menu.findItem(R.id.ai_search)?.isVisible = !isManualSearch &&
+            featureFlagProvider.provide(GeneratedFeatureFlagKey.AI_SEARCH).isEnabled()
 
         if (!searchItem.isVisible) return
 
@@ -1258,6 +1261,7 @@ class LegacyMessageListFragment :
 
     private fun selectMenuItem(item: MenuItem): Boolean {
         when (item.itemId) {
+            R.id.ai_search -> onAiSearch()
             R.id.search_remote -> onRemoteSearch()
             R.id.compose -> onCompose()
             R.id.set_sort_date -> changeSort(SortType.SORT_DATE)
@@ -1291,6 +1295,14 @@ class LegacyMessageListFragment :
         }
 
         return true
+    }
+
+    private fun onAiSearch() {
+        AiSearchFragment.show(
+            fragmentManager = parentFragmentManager,
+            containerId = R.id.message_list_container,
+            initialQuestion = searchView?.query?.toString().orEmpty(),
+        )
     }
 
     private fun onSearchEverywhere() {

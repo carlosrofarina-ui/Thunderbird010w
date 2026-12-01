@@ -260,6 +260,7 @@ private val AiPurpose.labelResource: Int
         AiPurpose.Tasks -> R.string.ai_internal_usage_purpose_tasks
         AiPurpose.Briefing -> R.string.ai_internal_usage_purpose_briefing
         AiPurpose.Copilot -> R.string.ai_internal_usage_purpose_copilot
+        AiPurpose.Search -> R.string.ai_internal_usage_purpose_search
         AiPurpose.Phishing -> R.string.ai_internal_usage_purpose_phishing
         AiPurpose.ConnectionTest -> R.string.ai_internal_usage_purpose_connection_test
         AiPurpose.General -> R.string.ai_internal_usage_purpose_general

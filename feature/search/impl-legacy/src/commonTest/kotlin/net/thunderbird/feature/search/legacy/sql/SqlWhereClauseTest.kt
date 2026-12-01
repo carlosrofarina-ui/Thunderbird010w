@@ -279,6 +279,78 @@ class SqlWhereClauseTest {
     }
 
     @Test
+    fun `should build a greater than or equal condition for the date`() {
+        val condition = SearchCondition(
+            MessageSearchField.DATE,
+            SearchAttribute.GREATER_THAN_OR_EQUAL,
+            "1000",
+        )
+        val node = SearchConditionTreeNode.Builder(condition).build()
+
+        val result = SqlWhereClause.Builder()
+            .withConditions(node)
+            .build()
+
+        assertThat(result.selection).isEqualTo("date >= ?")
+        assertThat(result.selectionArgs).hasSize(1)
+        assertThat(result.selectionArgs[0]).isEqualTo("1000")
+    }
+
+    @Test
+    fun `should build a less than or equal condition for the date`() {
+        val condition = SearchCondition(
+            MessageSearchField.DATE,
+            SearchAttribute.LESS_THAN_OR_EQUAL,
+            "2000",
+        )
+        val node = SearchConditionTreeNode.Builder(condition).build()
+
+        val result = SqlWhereClause.Builder()
+            .withConditions(node)
+            .build()
+
+        assertThat(result.selection).isEqualTo("date <= ?")
+        assertThat(result.selectionArgs).hasSize(1)
+        assertThat(result.selectionArgs[0]).isEqualTo("2000")
+    }
+
+    @Test
+    fun `should build an attachment name condition with the given pattern`() {
+        val condition = SearchCondition(
+            MessageSearchField.ATTACHMENT_NAME,
+            SearchAttribute.CONTAINS,
+            "%pdf%",
+        )
+        val node = SearchConditionTreeNode.Builder(condition).build()
+
+        val result = SqlWhereClause.Builder()
+            .withConditions(node)
+            .build()
+
+        assertThat(result.selection).isEqualTo(
+            "messages.message_part_id IN (SELECT root FROM message_parts WHERE display_name LIKE ?)",
+        )
+        assertThat(result.selectionArgs).hasSize(1)
+        assertThat(result.selectionArgs[0]).isEqualTo("%pdf%")
+    }
+
+    @Test
+    fun `should reject a range attribute on a text field`() {
+        val condition = SearchCondition(
+            MessageSearchField.SUBJECT,
+            SearchAttribute.GREATER_THAN_OR_EQUAL,
+            "x",
+        )
+        val node = SearchConditionTreeNode.Builder(condition).build()
+
+        assertFailure {
+            SqlWhereClause.Builder()
+                .withConditions(node)
+                .build()
+        }.isInstanceOf<IllegalArgumentException>()
+    }
+
+    @Test
     fun `should throw exception for CUSTOM field type with non-CONTAINS attribute`() {
         // Arrange
         val customField = TestSearchField(
