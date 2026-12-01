@@ -31,6 +31,8 @@ import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.State
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.TelegramTest
+import net.thunderbird.feature.ai.telegram.TelegramFailure
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import net.thunderbird.feature.ai.R as ApiR
@@ -65,6 +67,7 @@ internal fun AiSettingsScreen(
             onOpenAutoCalendar = onOpenAutoCalendar.takeIf {
                 availability.isAvailable(AiFeature.AutoCalendar)
             },
+            showTelegram = availability.isAvailable(AiFeature.Messaging),
             showThreadSummary = availability.isAvailable(AiFeature.ThreadSummary),
         )
     }
@@ -76,6 +79,7 @@ internal fun AiSettingsContent(
     onEvent: (Event) -> Unit,
     modifier: Modifier = Modifier,
     onOpenAutoCalendar: (() -> Unit)? = null,
+    showTelegram: Boolean = false,
     showThreadSummary: Boolean = false,
 ) {
     Column(
@@ -129,12 +133,86 @@ internal fun AiSettingsContent(
                 .padding(horizontal = BoltTheme.spacings.double)
                 .testTag(AiSettingsTestTags.API_KEY),
         )
+        // Only shown when the flag ai_messaging is on. Saved together with the other settings.
+        if (showTelegram) TelegramSection(state = state, onEvent = onEvent)
         AiSettingsActions(state = state, onEvent = onEvent)
         // Only shown when the flag ai_calendar_auto is on.
         if (onOpenAutoCalendar != null) {
             AutoCalendarEntry(onClick = onOpenAutoCalendar)
         }
     }
+}
+
+@Composable
+private fun TelegramSection(state: State, onEvent: (Event) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default)) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+            modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
+        ) {
+            TextTitleMedium(text = stringResource(R.string.ai_internal_telegram_section_title))
+            TextBodyMedium(text = stringResource(R.string.ai_internal_telegram_section_text))
+        }
+        SwitchInput(
+            text = stringResource(R.string.ai_internal_telegram_enabled),
+            checked = state.telegramEnabled,
+            onCheckedChange = { onEvent(Event.OnTelegramEnabledChange(it)) },
+            modifier = Modifier.testTag(AiSettingsTestTags.TELEGRAM_ENABLED),
+        )
+        TextFieldOutlinedPassword(
+            value = state.telegramBotToken,
+            onValueChange = { onEvent(Event.OnTelegramBotTokenChange(it)) },
+            label = stringResource(R.string.ai_internal_telegram_token),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = BoltTheme.spacings.double)
+                .testTag(AiSettingsTestTags.TELEGRAM_TOKEN),
+        )
+        TextInput(
+            onTextChange = { onEvent(Event.OnTelegramChatIdChange(it)) },
+            text = state.telegramChatId,
+            label = stringResource(R.string.ai_internal_telegram_chat_id),
+            modifier = Modifier.testTag(AiSettingsTestTags.TELEGRAM_CHAT_ID),
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
+            modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
+        ) {
+            ButtonOutlined(
+                text = stringResource(R.string.ai_internal_telegram_test),
+                onClick = { onEvent(Event.OnTelegramTestClick) },
+                enabled = state.telegramTest != TelegramTest.Running,
+                modifier = Modifier.testTag(AiSettingsTestTags.TELEGRAM_TEST),
+            )
+            telegramTestMessage(state.telegramTest)?.let { message ->
+                TextBodyMedium(
+                    text = message,
+                    modifier = Modifier.testTag(AiSettingsTestTags.TELEGRAM_TEST_RESULT),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun telegramTestMessage(test: TelegramTest): String? = when (test) {
+    TelegramTest.Idle -> null
+
+    TelegramTest.Running -> stringResource(R.string.ai_internal_telegram_test_running)
+
+    TelegramTest.Success -> stringResource(R.string.ai_internal_telegram_test_success)
+
+    TelegramTest.NotConfigured -> stringResource(R.string.ai_internal_telegram_error_not_configured)
+
+    is TelegramTest.Failure -> stringResource(
+        when (test.reason) {
+            TelegramFailure.Network -> R.string.ai_internal_telegram_error_network
+            TelegramFailure.Unauthorized -> R.string.ai_internal_telegram_error_unauthorized
+            TelegramFailure.RateLimited -> R.string.ai_internal_telegram_error_rate_limited
+            TelegramFailure.Server -> R.string.ai_internal_telegram_error_server
+            TelegramFailure.InvalidResponse -> R.string.ai_internal_telegram_error_invalid_response
+        },
+    )
 }
 
 @Composable
@@ -205,6 +283,11 @@ internal object AiSettingsTestTags {
     const val MODEL = "AiSettingsModel"
     const val API_KEY = "AiSettingsApiKey"
     const val AUTO_CALENDAR = "AiSettingsAutoCalendar"
+    const val TELEGRAM_ENABLED = "AiSettingsTelegramEnabled"
+    const val TELEGRAM_TOKEN = "AiSettingsTelegramToken"
+    const val TELEGRAM_CHAT_ID = "AiSettingsTelegramChatId"
+    const val TELEGRAM_TEST = "AiSettingsTelegramTest"
+    const val TELEGRAM_TEST_RESULT = "AiSettingsTelegramTestResult"
     const val SAVE = "AiSettingsSave"
     const val TEST_CONNECTION = "AiSettingsTestConnection"
     const val TEST_RESULT = "AiSettingsTestResult"
@@ -217,6 +300,7 @@ private fun AiSettingsContentPreview() {
         AiSettingsContent(
             state = State(isEnabled = true, connectionTest = ConnectionTest.Success),
             onEvent = {},
+            showTelegram = true,
         )
     }
 }

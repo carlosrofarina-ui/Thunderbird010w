@@ -6,9 +6,15 @@ internal data class AiSettings(
     val baseUrl: String = DEFAULT_BASE_URL,
     val model: String = DEFAULT_MODEL,
     val apiKey: String = "",
+    val telegramEnabled: Boolean = true,
+    val telegramBotToken: String = "",
+    val telegramChatId: String = "",
 ) {
     val isComplete: Boolean
         get() = isBaseUrlValid(baseUrl) && model.isNotBlank() && apiKey.isNotBlank()
+
+    val isTelegramActive: Boolean
+        get() = telegramEnabled && telegramBotToken.isNotBlank() && telegramChatId.isNotBlank()
 
     companion object {
         const val DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"

@@ -6,6 +6,7 @@ import java.util.List;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.util.AttributeSet;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.View.OnLongClickListener;
@@ -72,6 +73,7 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
     private RelativeDateTimeFormatter relativeDateTimeFormatter;
 
     private MessageHeaderClickListener messageHeaderClickListener;
+    private boolean showWhatsAppShare = false;
     private ReplyActions replyActions;
 
 
@@ -171,6 +173,10 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
             return true;
         });
         popupMenu.inflate(R.menu.single_message_options);
+        MenuItem whatsAppItem = popupMenu.getMenu().findItem(R.id.share_whatsapp);
+        if (whatsAppItem != null) {
+            whatsAppItem.setVisible(showWhatsAppShare);
+        }
         setAdditionalReplyActions(popupMenu);
         popupMenu.show();
     }
@@ -363,6 +369,11 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
         cryptoStatusIcon.setVisibility(View.VISIBLE);
         cryptoStatusIcon.setImageResource(displayStatus.getStatusIconRes());
         cryptoStatusIcon.setColorFilter(color);
+    }
+
+    /** Shows "Share to WhatsApp" in the overflow menu; only when the flag ai_messaging is on. */
+    public void setShowWhatsAppShare(boolean showWhatsAppShare) {
+        this.showWhatsAppShare = showWhatsAppShare;
     }
 
     public void setMessageHeaderClickListener(MessageHeaderClickListener messageHeaderClickListener) {

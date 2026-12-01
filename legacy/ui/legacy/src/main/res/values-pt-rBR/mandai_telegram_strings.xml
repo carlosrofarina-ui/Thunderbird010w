@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="telegram_channel_name">Respostas do Telegram</string>
+    <string name="telegram_channel_description">Respostas escritas no chat do Telegram, esperando a sua confirmação</string>
+    <string name="telegram_reply_notification_title">Resposta recebida pelo Telegram</string>
+    <string name="telegram_reply_notification_text">“%s” — toque para confirmar e responder o e-mail</string>
+    <string name="telegram_reply_notification_action">Confirmar e responder</string>
+    <string name="telegram_phishing_alert_body">Sinais de alerta encontrados: %d</string>
+    <string name="telegram_follow_up_alert_body">Ninguém respondeu ainda</string>
+    <string name="share_whatsapp_action">Compartilhar no WhatsApp</string>
+    <string name="share_whatsapp_not_installed">O WhatsApp não está instalado</string>
+</resources>

@@ -28,6 +28,9 @@ import com.fsck.k9.ui.sendlater.SendLaterScheduler
 import com.fsck.k9.ui.sendlater.SendLaterWorker
 import com.fsck.k9.ui.settings.AboutViewModel
 import com.fsck.k9.ui.share.ShareIntentBuilder
+import com.fsck.k9.ui.telegram.TelegramAlertForwarder
+import com.fsck.k9.ui.telegram.TelegramAlertsScheduler
+import com.fsck.k9.ui.telegram.TelegramAlertsWorker
 import com.fsck.k9.ui.snooze.SnoozeController
 import com.fsck.k9.ui.snooze.SnoozeWorker
 import net.thunderbird.core.common.inject.getList
@@ -42,6 +45,7 @@ import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarScanner
 import net.thunderbird.feature.mail.message.autocalendar.BillExtractor
 import net.thunderbird.feature.mail.message.autocalendar.BillMessageSource
 import net.thunderbird.feature.mail.message.autocalendar.MeetingExtractor
+import net.thunderbird.feature.ai.telegram.TelegramScheduler
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.qualifier.named
 import org.koin.dsl.module
@@ -54,7 +58,7 @@ val uiModule = module {
         LegacyAutoCalendarMailbox(accountManager = get(), messageListRepository = get())
     }
     factory { AutoCalendarScanner(mailbox = get(), scanStore = get(), entryStore = get()) }
-    single<AutoCalendarNotifier> { AutoCalendarNotifications(context = get()) }
+    single<AutoCalendarNotifier> { AutoCalendarNotifications(context = get(), telegramForwarder = get()) }
     factory { AutoCalendarEntryActions(entryStore = get(), writer = get(), settingsRepository = get()) }
     factory<BillMessageSource> { LegacyBillMessageSource(messagingController = get()) }
     factory<BillExtractor> { AiBillExtractorAdapter(aiExtractor = get()) }
@@ -106,6 +110,17 @@ val uiModule = module {
             notificationActionCreator = get(),
             notificationResourceProvider = get(),
             notificationManager = get(),
+            telegramForwarder = get(),
+        )
+    }
+    single { TelegramAlertForwarder(messaging = get()) }
+    single<TelegramScheduler> { TelegramAlertsScheduler(workManager = get()) }
+    factory { (parameters: WorkerParameters) ->
+        TelegramAlertsWorker(
+            context = get(),
+            parameters = parameters,
+            messaging = get(),
+            mailbox = get(),
         )
     }
     single {

@@ -10,8 +10,11 @@ import app.k9mail.legacy.mailstore.MessageStoreManager
 import app.k9mail.legacy.message.controller.MessageReference
 import com.fsck.k9.notification.NotificationActionCreator
 import com.fsck.k9.notification.NotificationResourceProvider
+import com.fsck.k9.ui.telegram.TelegramAlertForwarder
 import net.thunderbird.core.android.account.LegacyAccountManager
 import net.thunderbird.feature.account.AccountIdFactory
+import net.thunderbird.feature.ai.telegram.TelegramAlert
+import net.thunderbird.feature.ai.telegram.TelegramAlertType
 import net.thunderbird.feature.mail.message.followup.FollowUpDecision
 import net.thunderbird.feature.mail.message.followup.FollowUpPolicy
 import net.thunderbird.feature.mail.message.followup.FollowUpReminder
@@ -34,6 +37,7 @@ class FollowUpWorker(
     private val notificationActionCreator: NotificationActionCreator,
     private val notificationResourceProvider: NotificationResourceProvider,
     private val notificationManager: NotificationManagerCompat,
+    private val telegramForwarder: TelegramAlertForwarder,
 ) : CoroutineWorker(context, parameters) {
 
     @Suppress("ReturnCount", "TooGenericExceptionCaught")
@@ -62,6 +66,7 @@ class FollowUpWorker(
                 val location = messageStore.findMessageLocation(reminder.messageIdHeader)
                 val reference = location?.let { MessageReference(accountId, it.folderId, it.serverId) }
                 showNotification(reminder, reference)
+                forwardToTelegram(reminder, reference)
                 followUpReminderStore.remove(key)
                 Result.success()
             }
@@ -95,6 +100,21 @@ class FollowUpWorker(
         } catch (_: SecurityException) {
             // Notifications are not allowed. Nothing else to do.
         }
+    }
+
+    /** Runs in the background; a Telegram failure never affects the reminder. */
+    private fun forwardToTelegram(reminder: FollowUpReminder, reference: MessageReference?) {
+        val subject = reminder.subject.ifBlank {
+            applicationContext.getString(R.string.message_followup_notification_no_subject)
+        }
+        telegramForwarder.forward(
+            TelegramAlert(
+                type = TelegramAlertType.FollowUp,
+                title = subject,
+                body = applicationContext.getString(com.fsck.k9.ui.R.string.telegram_follow_up_alert_body),
+                messageKey = reference?.toIdentityString(),
+            ),
+        )
     }
 
     private fun createChannel() {

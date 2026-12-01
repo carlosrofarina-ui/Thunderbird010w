@@ -33,4 +33,9 @@ enum class AiFeature {
      * Translate a received message into the language of the device.
      */
     Translate,
+
+    /**
+     * Forward alerts to Telegram and share messages and summaries to WhatsApp.
+     */
+    Messaging,
 }

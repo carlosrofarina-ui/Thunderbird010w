@@ -1,5 +1,8 @@
 package net.thunderbird.feature.ai.internal.summary
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -27,6 +31,8 @@ import net.thunderbird.components.ui.bolt.atom.text.TextTitleSmall
 import net.thunderbird.components.ui.bolt.organism.AlertDialog
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
+import net.thunderbird.feature.ai.AiFeature
+import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.AiThreadMessage
 import net.thunderbird.feature.ai.internal.R
@@ -42,6 +48,8 @@ import net.thunderbird.feature.ai.internal.ui.AiOnCardVariant
 import net.thunderbird.feature.ai.internal.ui.AiSparkleIcon
 import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
 import net.thunderbird.feature.ai.internal.ui.aiSurface
+import net.thunderbird.feature.ai.share.WhatsAppShare
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 internal class DefaultAiMessageSummary : AiMessageSummary {
@@ -57,12 +65,19 @@ internal class DefaultAiMessageSummary : AiMessageSummary {
     ) {
         val viewModel: AiSummaryContract.ViewModel = koinViewModel<AiSummaryViewModel>(key = messageKey)
         val (state, dispatch) = viewModel.observeWithoutEffect()
+        val context = LocalContext.current
+        val canShareToWhatsApp = koinInject<AiFeatureAvailability>().isAvailable(AiFeature.Messaging)
 
         Column(modifier = modifier) {
             AiSummaryContent(
                 state = state.value,
                 onSummarizeClick = { dispatch(Event.OnSummarizeClick(accountId, subject, textProvider)) },
                 onEvent = { dispatch(it) },
+                onShareToWhatsApp = if (canShareToWhatsApp) {
+                    { summary -> shareToWhatsApp(context, subject, summary) }
+                } else {
+                    null
+                },
                 modifier = Modifier.fillMaxWidth(),
             )
             AiThreadSummaryAction(
@@ -90,12 +105,22 @@ internal class DefaultAiMessageSummary : AiMessageSummary {
     }
 }
 
+private fun shareToWhatsApp(context: Context, subject: String?, summary: String) {
+    val text = listOfNotNull(subject?.takeIf { it.isNotBlank() }, summary).joinToString(separator = "\n\n")
+    try {
+        context.startActivity(WhatsAppShare.createIntent(text))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, R.string.ai_internal_whatsapp_not_installed, Toast.LENGTH_SHORT).show()
+    }
+}
+
 @Composable
 internal fun AiSummaryContent(
     state: State,
     onSummarizeClick: () -> Unit,
     onEvent: (Event) -> Unit,
     modifier: Modifier = Modifier,
+    onShareToWhatsApp: ((String) -> Unit)? = null,
 ) {
     if (!state.isAvailable) return
 
@@ -108,7 +133,12 @@ internal fun AiSummaryContent(
                 modifier = Modifier.testTag(AiSummaryTestTags.SUMMARIZE),
             )
         } else {
-            AiSummaryCard(state = state, onSummarizeClick = onSummarizeClick, onEvent = onEvent)
+            AiSummaryCard(
+                state = state,
+                onSummarizeClick = onSummarizeClick,
+                onEvent = onEvent,
+                onShareToWhatsApp = onShareToWhatsApp,
+            )
         }
     }
 
@@ -131,6 +161,7 @@ private fun AiSummaryCard(
     onSummarizeClick: () -> Unit,
     onEvent: (Event) -> Unit,
     modifier: Modifier = Modifier,
+    onShareToWhatsApp: ((String) -> Unit)? = null,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
@@ -164,6 +195,14 @@ private fun AiSummaryCard(
                 text = state.summary,
                 color = AiOnCard,
                 modifier = Modifier.testTag(AiSummaryTestTags.SUMMARY),
+            )
+        }
+        // Only offered when the flag ai_messaging is on and the summary is complete.
+        if (onShareToWhatsApp != null && state.phase == Phase.Done && state.summary.isNotEmpty()) {
+            ButtonOutlined(
+                text = stringResource(R.string.ai_internal_summary_share_whatsapp),
+                onClick = { onShareToWhatsApp(state.summary) },
+                modifier = Modifier.testTag(AiSummaryTestTags.SHARE_WHATSAPP),
             )
         }
         if (state.phase is Phase.Failed) {
@@ -206,6 +245,7 @@ internal object AiSummaryTestTags {
     const val SUMMARIZE = "AiSummarySummarize"
     const val SUMMARY = "AiSummarySummary"
     const val ERROR = "AiSummaryError"
+    const val SHARE_WHATSAPP = "AiSummaryShareWhatsApp"
 }
 
 @PreviewLightDark

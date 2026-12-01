@@ -20,6 +20,9 @@ internal data class AiSettingsConfig(
     val baseUrl: String = AiSettings.DEFAULT_BASE_URL,
     val model: String = AiSettings.DEFAULT_MODEL,
     val encryptedApiKey: String = "",
+    val telegramEnabled: Boolean = true,
+    val encryptedTelegramBotToken: String = "",
+    val encryptedTelegramChatId: String = "",
 )
 
 internal interface AiSettingsConfigStore : ConfigStore<AiSettingsConfig>
@@ -35,10 +38,13 @@ private object AiSettingsConfigKeys {
     val BASE_URL = ConfigKey.StringKey("ai_base_url")
     val MODEL = ConfigKey.StringKey("ai_model")
     val ENCRYPTED_API_KEY = ConfigKey.StringKey("ai_encrypted_api_key")
+    val TELEGRAM_ENABLED = ConfigKey.BooleanKey("ai_telegram_enabled")
+    val ENCRYPTED_TELEGRAM_BOT_TOKEN = ConfigKey.StringKey("ai_encrypted_telegram_bot_token")
+    val ENCRYPTED_TELEGRAM_CHAT_ID = ConfigKey.StringKey("ai_encrypted_telegram_chat_id")
 }
 
 private class AiSettingsConfigDefinition : ConfigDefinition<AiSettingsConfig> {
-    override val version: Int = 1
+    override val version: Int = 2
     override val id: ConfigId = ConfigId(backend = "ai", feature = "settings")
     override val defaultValue: AiSettingsConfig = AiSettingsConfig()
     override val keys: List<ConfigKey<*>> = listOf(
@@ -47,6 +53,9 @@ private class AiSettingsConfigDefinition : ConfigDefinition<AiSettingsConfig> {
         AiSettingsConfigKeys.BASE_URL,
         AiSettingsConfigKeys.MODEL,
         AiSettingsConfigKeys.ENCRYPTED_API_KEY,
+        AiSettingsConfigKeys.TELEGRAM_ENABLED,
+        AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_BOT_TOKEN,
+        AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_CHAT_ID,
     )
     override val mapper: ConfigMapper<AiSettingsConfig> = AiSettingsConfigMapper()
     override val migration: ConfigMigration = object : ConfigMigration {
@@ -65,6 +74,9 @@ private class AiSettingsConfigMapper : ConfigMapper<AiSettingsConfig> {
         this[AiSettingsConfigKeys.BASE_URL] = obj.baseUrl
         this[AiSettingsConfigKeys.MODEL] = obj.model
         this[AiSettingsConfigKeys.ENCRYPTED_API_KEY] = obj.encryptedApiKey
+        this[AiSettingsConfigKeys.TELEGRAM_ENABLED] = obj.telegramEnabled
+        this[AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_BOT_TOKEN] = obj.encryptedTelegramBotToken
+        this[AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_CHAT_ID] = obj.encryptedTelegramChatId
     }
 
     override fun fromConfig(config: Config): AiSettingsConfig {
@@ -76,6 +88,11 @@ private class AiSettingsConfigMapper : ConfigMapper<AiSettingsConfig> {
             baseUrl = config[AiSettingsConfigKeys.BASE_URL] ?: default.baseUrl,
             model = config[AiSettingsConfigKeys.MODEL] ?: default.model,
             encryptedApiKey = config[AiSettingsConfigKeys.ENCRYPTED_API_KEY] ?: default.encryptedApiKey,
+            telegramEnabled = config[AiSettingsConfigKeys.TELEGRAM_ENABLED] ?: default.telegramEnabled,
+            encryptedTelegramBotToken = config[AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_BOT_TOKEN]
+                ?: default.encryptedTelegramBotToken,
+            encryptedTelegramChatId = config[AiSettingsConfigKeys.ENCRYPTED_TELEGRAM_CHAT_ID]
+                ?: default.encryptedTelegramChatId,
         )
     }
 }

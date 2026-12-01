@@ -15,13 +15,20 @@ import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.ConnectionTest
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Effect
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.Event
 import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.State
+import net.thunderbird.feature.ai.internal.ui.AiSettingsContract.TelegramTest
+import net.thunderbird.feature.ai.telegram.TelegramMessaging
+import net.thunderbird.feature.ai.telegram.TelegramScheduler
+import net.thunderbird.feature.ai.telegram.TelegramSendResult
 
 internal class AiSettingsViewModel(
     private val settingsRepository: AiSettingsRepository,
     private val chatClient: AiChatClient,
+    private val telegramMessaging: TelegramMessaging,
+    private val telegramScheduler: TelegramScheduler,
 ) : AiSettingsContract.ViewModel(initialState = State()) {
 
     private var connectionTestJob: Job? = null
+    private var telegramTestJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -33,6 +40,9 @@ internal class AiSettingsViewModel(
                     baseUrl = settings.baseUrl,
                     model = settings.model,
                     apiKey = settings.apiKey,
+                    telegramEnabled = settings.telegramEnabled,
+                    telegramBotToken = settings.telegramBotToken,
+                    telegramChatId = settings.telegramChatId,
                 )
             }
         }
@@ -45,6 +55,10 @@ internal class AiSettingsViewModel(
             is Event.OnBaseUrlChange -> edit { it.copy(baseUrl = event.baseUrl, isBaseUrlInvalid = false) }
             is Event.OnModelChange -> edit { it.copy(model = event.model) }
             is Event.OnApiKeyChange -> edit { it.copy(apiKey = event.apiKey) }
+            is Event.OnTelegramEnabledChange -> edit { it.copy(telegramEnabled = event.isEnabled) }
+            is Event.OnTelegramBotTokenChange -> edit { it.copy(telegramBotToken = event.botToken) }
+            is Event.OnTelegramChatIdChange -> edit { it.copy(telegramChatId = event.chatId) }
+            Event.OnTelegramTestClick -> testTelegram()
             Event.OnSaveClick -> save()
             Event.OnTestConnectionClick -> testConnection()
             Event.OnBackClick -> emitEffect(Effect.NavigateBack)
@@ -53,7 +67,14 @@ internal class AiSettingsViewModel(
 
     private fun edit(transform: (State) -> State) {
         connectionTestJob?.cancel()
-        updateState { transform(it).copy(isSaved = false, connectionTest = ConnectionTest.Idle) }
+        telegramTestJob?.cancel()
+        updateState {
+            transform(it).copy(
+                isSaved = false,
+                connectionTest = ConnectionTest.Idle,
+                telegramTest = TelegramTest.Idle,
+            )
+        }
     }
 
     private fun save() {
@@ -64,7 +85,9 @@ internal class AiSettingsViewModel(
         }
 
         viewModelScope.launch {
-            settingsRepository.save(current.toSettings())
+            val settings = current.toSettings()
+            settingsRepository.save(settings)
+            telegramScheduler.apply(telegramMessaging.isAvailable() && settings.isTelegramActive)
             updateState { it.copy(isSaved = true) }
         }
     }
@@ -103,12 +126,33 @@ internal class AiSettingsViewModel(
         }
     }
 
+    private fun testTelegram() {
+        val current = state.value
+        telegramTestJob?.cancel()
+        updateState { it.copy(telegramTest = TelegramTest.Running) }
+        telegramTestJob = viewModelScope.launch {
+            val result = telegramMessaging.sendTest(current.telegramBotToken, current.telegramChatId)
+            updateState {
+                it.copy(
+                    telegramTest = when (result) {
+                        TelegramSendResult.Sent, TelegramSendResult.Skipped -> TelegramTest.Success
+                        TelegramSendResult.NotConfigured, TelegramSendResult.NotAvailable -> TelegramTest.NotConfigured
+                        is TelegramSendResult.Failed -> TelegramTest.Failure(result.reason)
+                    },
+                )
+            }
+        }
+    }
+
     private fun State.toSettings() = AiSettings(
         isEnabled = isEnabled,
         isThreadSummaryEnabled = isThreadSummaryEnabled,
         baseUrl = baseUrl,
         model = model,
         apiKey = apiKey,
+        telegramEnabled = telegramEnabled,
+        telegramBotToken = telegramBotToken.trim(),
+        telegramChatId = telegramChatId.trim(),
     )
 
     private companion object {

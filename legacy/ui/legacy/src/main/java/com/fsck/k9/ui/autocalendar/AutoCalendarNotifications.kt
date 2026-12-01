@@ -11,7 +11,10 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.fsck.k9.ui.R
+import com.fsck.k9.ui.telegram.TelegramAlertForwarder
 import java.time.format.DateTimeFormatter
+import net.thunderbird.feature.ai.telegram.TelegramAlert
+import net.thunderbird.feature.ai.telegram.TelegramAlertType
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEventText
@@ -21,8 +24,10 @@ import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
  * Notifications of the automatic calendar, in their own channel. They show only the issuer, the amount and the due
  * date of a bill, or the title and the start of a meeting, never the text of the message.
  */
+@Suppress("TooManyFunctions")
 class AutoCalendarNotifications(
     private val context: Context,
+    private val telegramForwarder: TelegramAlertForwarder? = null,
 ) : AutoCalendarNotifier {
 
     override fun notifySuggestion(entry: AutoCalendarEntry) {
@@ -35,6 +40,7 @@ class AutoCalendarNotifications(
             .addAction(0, context.getString(R.string.auto_calendar_action_add), action(entry, ACTION_ADD))
             .addAction(0, context.getString(R.string.auto_calendar_action_ignore), action(entry, ACTION_IGNORE))
         show(entry, builder)
+        forwardMeeting(entry, context.getString(title))
     }
 
     override fun notifyAdded(entry: AutoCalendarEntry) {
@@ -46,6 +52,7 @@ class AutoCalendarNotifications(
         val builder = base(entry, context.getString(title))
             .addAction(0, context.getString(R.string.auto_calendar_action_undo), action(entry, ACTION_UNDO))
         show(entry, builder)
+        forwardMeeting(entry, context.getString(title))
     }
 
     override fun notifyUpdated(entry: AutoCalendarEntry) {
@@ -71,6 +78,14 @@ class AutoCalendarNotifications(
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
+    }
+
+    /** Only meetings are forwarded; bills stay in the app. Runs in the background and never blocks the notice. */
+    private fun forwardMeeting(entry: AutoCalendarEntry, title: String) {
+        if (!isMeeting(entry)) return
+        telegramForwarder?.forward(
+            TelegramAlert(type = TelegramAlertType.Appointment, title = title, body = contentText(entry)),
+        )
     }
 
     private fun isMeeting(entry: AutoCalendarEntry) = entry.category == AutoCalendarCategory.Meetings

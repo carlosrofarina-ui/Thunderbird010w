@@ -66,4 +66,54 @@ class DefaultAiSettingsRepositoryTest {
         // Assert
         assertThat(result.apiKey).isEmpty()
     }
+
+    @Test
+    fun `save should not persist the telegram token or chat id in plain text`() = runTest {
+        // Act
+        testSubject.save(
+            AiSettings(
+                telegramBotToken = "test-bot-token",
+                telegramChatId = "test-chat-id",
+            ),
+        )
+
+        // Assert
+        assertThat(configStore.current.encryptedTelegramBotToken).doesNotContain("test-bot-token")
+        assertThat(configStore.current.encryptedTelegramChatId).doesNotContain("test-chat-id")
+    }
+
+    @Test
+    fun `settings should return the saved telegram values`() = runTest {
+        // Arrange
+        val settings = AiSettings(
+            telegramEnabled = false,
+            telegramBotToken = "test-bot-token",
+            telegramChatId = "test-chat-id",
+        )
+
+        // Act
+        testSubject.save(settings)
+        val result = testSubject.settings.first()
+
+        // Assert
+        assertThat(result).isEqualTo(settings)
+    }
+
+    @Test
+    fun `settings should return empty telegram values when they cannot be decrypted`() = runTest {
+        // Arrange
+        configStore.update {
+            AiSettingsConfig(
+                encryptedTelegramBotToken = "not decryptable",
+                encryptedTelegramChatId = "not decryptable",
+            )
+        }
+
+        // Act
+        val result = testSubject.settings.first()
+
+        // Assert
+        assertThat(result.telegramBotToken).isEmpty()
+        assertThat(result.telegramChatId).isEmpty()
+    }
 }

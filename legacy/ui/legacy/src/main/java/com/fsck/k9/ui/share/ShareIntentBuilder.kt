@@ -31,7 +31,7 @@ class ShareIntentBuilder(
         }
     }
 
-    private fun createShareText(message: LocalMessage): String {
+    fun createShareText(message: LocalMessage): String {
         val bodyText = extractBodyText(message)
         val sentDate = quoteDateFormatter.format(message.sentDate)
 

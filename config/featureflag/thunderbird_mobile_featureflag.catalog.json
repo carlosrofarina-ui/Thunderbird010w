@@ -195,6 +195,11 @@
       "description": "Lets the AI translate a received message into the language of the device, with a button to go back to the original."
     },
     {
+      "key": "ai_messaging",
+      "default": true,
+      "description": "Forwards chosen alerts to a Telegram bot configured by the user and adds a 'Share to WhatsApp' action to messages and AI summaries."
+    },
+    {
       "key": "ai_thread_summary",
       "default": true,
       "description": "Lets the user summarize all messages of a conversation, with decisions, pending items and who is doing what."

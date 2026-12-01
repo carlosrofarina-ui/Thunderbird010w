@@ -75,6 +75,7 @@ import com.fsck.k9.ui.messagesource.MessageSourceActivity
 import com.fsck.k9.ui.messageview.MessageCryptoPresenter.MessageCryptoMvpView
 import com.fsck.k9.ui.settings.account.AccountSettingsActivity
 import com.fsck.k9.ui.share.ShareIntentBuilder
+import com.fsck.k9.ui.telegram.TelegramAlertForwarder
 import com.fsck.k9.ui.snooze.SnoozeController
 import com.fsck.k9.ui.snooze.SnoozeDialog
 import java.util.Locale
@@ -107,7 +108,12 @@ import net.thunderbird.core.ui.contract.mvi.observe
 import net.thunderbird.core.ui.theme.api.FeatureThemeProvider
 import net.thunderbird.core.ui.theme.api.Theme
 import net.thunderbird.core.ui.theme.manager.ThemeManager
+import net.thunderbird.feature.ai.AiFeature
+import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
+import net.thunderbird.feature.ai.share.WhatsAppShare
+import net.thunderbird.feature.ai.telegram.TelegramAlert
+import net.thunderbird.feature.ai.telegram.TelegramAlertType
 import net.thunderbird.feature.ai.AiThreadMessage
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.mail.message.pin.PinnedMessageStore
@@ -144,6 +150,8 @@ class MessageViewFragment :
     private val messagingController: MessagingController by inject()
     private val attachmentLoadingController: AttachmentLoadingController by inject()
     private val shareIntentBuilder: ShareIntentBuilder by inject()
+    private val aiFeatureAvailability: AiFeatureAvailability by inject()
+    private val telegramAlertForwarder: TelegramAlertForwarder by inject()
     private val generalSettingsManager: GeneralSettingsManager by inject()
     private val outboxFolderManager: OutboxFolderManager by inject()
     private val featureFlagProvider: FeatureFlagProvider by inject()
@@ -323,6 +331,7 @@ class MessageViewFragment :
         }
 
         messageTopView.setMessageHeaderClickListener(messageHeaderClickListener)
+        messageTopView.messageHeaderView.setShowWhatsAppShare(aiFeatureAvailability.isAvailable(AiFeature.Messaging))
 
         messageTopView.setOnDownloadButtonClickListener {
             onDownloadButtonClicked()
@@ -520,6 +529,7 @@ class MessageViewFragment :
             R.id.forward_as_attachment -> onForwardAsAttachment()
             R.id.edit_as_new_message -> onEditAsNewMessage()
             R.id.share -> onSendAlternate()
+            R.id.share_whatsapp -> onShareToWhatsApp()
             R.id.toggle_unread -> onToggleRead()
             R.id.archive, R.id.refile_archive -> onArchive()
             R.id.spam, R.id.refile_spam -> onSpam()
@@ -692,6 +702,16 @@ class MessageViewFragment :
         }
         if (reasons.isEmpty()) return
 
+        // Only the subject and the number of warning signs leave the device, never the body.
+        telegramAlertForwarder.forward(
+            TelegramAlert(
+                type = TelegramAlertType.Phishing,
+                title = messageViewInfo.subject ?: getString(R.string.general_no_subject),
+                body = getString(R.string.telegram_phishing_alert_body, reasons.size),
+                messageKey = messageReference.toIdentityString(),
+            ),
+        )
+
         composeView.isVisible = true
         composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         composeView.setContent {
@@ -829,6 +849,7 @@ class MessageViewFragment :
                 R.id.forward_as_attachment -> onForwardAsAttachment()
                 R.id.edit_as_new_message -> onEditAsNewMessage()
                 R.id.share -> onSendAlternate()
+                R.id.share_whatsapp -> onShareToWhatsApp()
                 else -> error("Missing handler for reply menu item $itemId")
             }
         }
@@ -1173,6 +1194,15 @@ class MessageViewFragment :
         val chooserIntent = Intent.createChooser(shareIntent, shareTitle)
 
         startActivity(chooserIntent)
+    }
+
+    private fun onShareToWhatsApp() {
+        val message = this.message ?: return
+        try {
+            startActivity(WhatsAppShare.createIntent(shareIntentBuilder.createShareText(message)))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(requireContext(), R.string.share_whatsapp_not_installed, Toast.LENGTH_LONG).show()
+        }
     }
 
     fun onToggleRead() {
