@@ -1,6 +1,7 @@
 package net.thunderbird.feature.ai.internal.attachment
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.hasSize
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
