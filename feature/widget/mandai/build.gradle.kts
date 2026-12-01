@@ -13,6 +13,7 @@ android {
 dependencies {
     implementation(projects.legacy.core)
     implementation(projects.legacy.logging)
+    implementation(projects.legacy.ui.base)
     implementation(projects.legacy.ui.legacy)
 
     implementation(projects.core.featureflag)
