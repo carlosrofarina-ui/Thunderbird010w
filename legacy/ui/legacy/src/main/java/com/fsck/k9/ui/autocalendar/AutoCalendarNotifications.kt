@@ -24,6 +24,7 @@ import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
  * Notifications of the automatic calendar, in their own channel. They show only the issuer, the amount and the due
  * date of a bill, or the title and the start of a meeting, never the text of the message.
  */
+@Suppress("TooManyFunctions")
 class AutoCalendarNotifications(
     private val context: Context,
     private val telegramForwarder: TelegramAlertForwarder? = null,

@@ -3,6 +3,7 @@ package net.thunderbird.feature.ai.internal.telegram
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import kotlinx.coroutines.test.runTest
+import net.thunderbird.feature.ai.telegram.TelegramFailure
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
@@ -79,7 +80,7 @@ class TelegramBotClientTest {
         val result = testSubject.sendMessage("test-token", "test-chat", "hello")
 
         // Assert
-        assertThat(result).isEqualTo(TelegramClientResult.Failure(net.thunderbird.feature.ai.telegram.TelegramFailure.Unauthorized))
+        assertThat(result).isEqualTo(TelegramClientResult.Failure(TelegramFailure.Unauthorized))
     }
 
     @Test
@@ -92,7 +93,7 @@ class TelegramBotClientTest {
         val result = testSubject.sendMessage("test-token", "test-chat", "hello")
 
         // Assert
-        assertThat(result).isEqualTo(TelegramClientResult.Failure(net.thunderbird.feature.ai.telegram.TelegramFailure.RateLimited))
+        assertThat(result).isEqualTo(TelegramClientResult.Failure(TelegramFailure.RateLimited))
     }
 
     @Test
@@ -105,7 +106,7 @@ class TelegramBotClientTest {
         val result = testSubject.sendMessage("test-token", "test-chat", "hello")
 
         // Assert
-        assertThat(result).isEqualTo(TelegramClientResult.Failure(net.thunderbird.feature.ai.telegram.TelegramFailure.Network))
+        assertThat(result).isEqualTo(TelegramClientResult.Failure(TelegramFailure.Network))
     }
 
     @Test
@@ -118,7 +119,7 @@ class TelegramBotClientTest {
         val result = testSubject.sendMessage("test-token", "test-chat", "hello")
 
         // Assert
-        assertThat(result).isEqualTo(TelegramClientResult.Failure(net.thunderbird.feature.ai.telegram.TelegramFailure.InvalidResponse))
+        assertThat(result).isEqualTo(TelegramClientResult.Failure(TelegramFailure.InvalidResponse))
     }
 
     @Test

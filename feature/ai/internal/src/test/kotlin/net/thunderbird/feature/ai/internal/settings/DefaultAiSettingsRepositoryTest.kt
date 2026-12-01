@@ -66,6 +66,7 @@ class DefaultAiSettingsRepositoryTest {
         // Assert
         assertThat(result.apiKey).isEmpty()
     }
+
     @Test
     fun `save should not persist the telegram token or chat id in plain text`() = runTest {
         // Act
@@ -115,5 +116,4 @@ class DefaultAiSettingsRepositoryTest {
         assertThat(result.telegramBotToken).isEmpty()
         assertThat(result.telegramChatId).isEmpty()
     }
-
 }

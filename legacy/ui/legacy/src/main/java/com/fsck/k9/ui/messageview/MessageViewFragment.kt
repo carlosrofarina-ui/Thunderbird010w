@@ -1136,7 +1136,7 @@ class MessageViewFragment :
         val message = this.message ?: return
         try {
             startActivity(WhatsAppShare.createIntent(shareIntentBuilder.createShareText(message)))
-        } catch (e: ActivityNotFoundException) {
+        } catch (_: ActivityNotFoundException) {
             Toast.makeText(requireContext(), R.string.share_whatsapp_not_installed, Toast.LENGTH_LONG).show()
         }
     }

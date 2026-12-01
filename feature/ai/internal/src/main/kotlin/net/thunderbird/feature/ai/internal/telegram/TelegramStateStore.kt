@@ -70,6 +70,7 @@ internal class DefaultTelegramStateStore(
         }
     }
 
+    @Suppress("ReturnCount")
     override suspend fun target(telegramMessageId: Long): TelegramForwardTarget? {
         val stored = decodeTargets(configStore.config.first().targetsJson)[telegramMessageId.toString()] ?: return null
         val type = runCatching { TelegramAlertType.valueOf(stored.alertType) }.getOrNull() ?: return null
@@ -87,7 +88,10 @@ internal class DefaultTelegramStateStore(
             if (keys.add(key)) {
                 wasNew = true
                 state.copy(
-                    forwardedKeysJson = json.encodeToString(ForwardedWrapper.serializer(), ForwardedWrapper(keys.toList())),
+                    forwardedKeysJson = json.encodeToString(
+                        ForwardedWrapper.serializer(),
+                        ForwardedWrapper(keys.toList()),
+                    ),
                 )
             } else {
                 state

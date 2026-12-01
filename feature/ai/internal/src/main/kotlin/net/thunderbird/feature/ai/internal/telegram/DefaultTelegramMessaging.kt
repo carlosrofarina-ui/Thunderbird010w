@@ -25,6 +25,7 @@ internal class DefaultTelegramMessaging(
 
     override fun isAvailable(): Boolean = availability.isAvailable(AiFeature.Messaging)
 
+    @Suppress("ReturnCount")
     override suspend fun sendTest(botToken: String, chatId: String): TelegramSendResult {
         if (!isAvailable()) return TelegramSendResult.NotAvailable
 
@@ -35,6 +36,7 @@ internal class DefaultTelegramMessaging(
         return client.sendMessage(token, chat, textProvider.testText()).toSendResult()
     }
 
+    @Suppress("ReturnCount")
     override suspend fun forward(alert: TelegramAlert): TelegramSendResult {
         if (!isAvailable()) return TelegramSendResult.NotAvailable
 
@@ -61,6 +63,7 @@ internal class DefaultTelegramMessaging(
         return result.toSendResult()
     }
 
+    @Suppress("ReturnCount")
     override suspend fun pollReplies(): List<TelegramPendingReply> {
         if (!isAvailable()) return emptyList()
 

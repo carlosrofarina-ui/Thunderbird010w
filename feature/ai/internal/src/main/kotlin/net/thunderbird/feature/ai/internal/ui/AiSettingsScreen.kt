@@ -189,9 +189,13 @@ private fun TelegramSection(state: State, onEvent: (Event) -> Unit) {
 @Composable
 private fun telegramTestMessage(test: TelegramTest): String? = when (test) {
     TelegramTest.Idle -> null
+
     TelegramTest.Running -> stringResource(R.string.ai_internal_telegram_test_running)
+
     TelegramTest.Success -> stringResource(R.string.ai_internal_telegram_test_success)
+
     TelegramTest.NotConfigured -> stringResource(R.string.ai_internal_telegram_error_not_configured)
+
     is TelegramTest.Failure -> stringResource(
         when (test.reason) {
             TelegramFailure.Network -> R.string.ai_internal_telegram_error_network
