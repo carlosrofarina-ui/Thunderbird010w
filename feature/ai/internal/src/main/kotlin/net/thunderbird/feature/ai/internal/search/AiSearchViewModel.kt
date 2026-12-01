@@ -22,6 +22,7 @@ import net.thunderbird.feature.ai.internal.search.AiSearchContract.State
 import net.thunderbird.feature.ai.internal.search.AiSearchContract.Warning
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
 import net.thunderbird.feature.ai.internal.usage.AiUsageRepository
+import net.thunderbird.feature.ai.search.AiSearchFilters
 
 /**
  * Turns the question into filters with the assistant and falls back to the ordinary text search when the assistant
@@ -58,7 +59,7 @@ internal class AiSearchViewModel(
 
             is Event.OnRemoveChip -> updateState { it.copy(filters = it.filters.without(event.chip)) }
 
-            Event.OnClearFilters -> updateState { it.copy(filters = it.filters.copy()) }
+            Event.OnClearFilters -> updateState { it.copy(filters = AiSearchFilters()) }
 
             is Event.OnEditChip -> updateState {
                 it.copy(filters = it.filters.with(event.chip, event.value))

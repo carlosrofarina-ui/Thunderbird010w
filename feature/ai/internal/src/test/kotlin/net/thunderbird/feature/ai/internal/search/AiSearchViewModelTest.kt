@@ -150,6 +150,19 @@ class AiSearchViewModelTest {
     }
 
     @Test
+    fun `should clear every understood filter`() = runTest {
+        textGenerator.results = listOf(AiTextResult.Delta(answer), AiTextResult.Completed)
+        val testSubject = createTestSubject()
+        testSubject.event(Event.OnQuestionChange("boletos"))
+        testSubject.event(Event.OnAskClick)
+
+        testSubject.event(Event.OnClearFilters)
+
+        assertThat(testSubject.state.value.chips).isEmpty()
+        assertThat(testSubject.state.value.phase).isEqualTo(Phase.Review)
+    }
+
+    @Test
     fun `should search the raw text when the assistant could not be used`() = runTest {
         val testSubject = createTestSubject(settings = completeSettings.copy(isEnabled = false))
         testSubject.event(Event.OnQuestionChange("boletos"))
