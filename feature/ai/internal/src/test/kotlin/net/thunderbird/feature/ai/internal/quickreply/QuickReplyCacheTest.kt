@@ -13,7 +13,7 @@ class QuickReplyCacheTest {
 
         testSubject.put("message-1", listOf("Sim", "Não"))
 
-        assertThat(testSubject.get("message-1")).containsExactly("Sim", "Não")
+        assertThat(testSubject.get("message-1").orEmpty()).containsExactly("Sim", "Não")
     }
 
     @Test
@@ -32,8 +32,8 @@ class QuickReplyCacheTest {
         testSubject.get("first")
         testSubject.put("third", listOf("c"))
 
-        assertThat(testSubject.get("first")).containsExactly("a")
+        assertThat(testSubject.get("first").orEmpty()).containsExactly("a")
         assertThat(testSubject.get("second")).isNull()
-        assertThat(testSubject.get("third")).containsExactly("c")
+        assertThat(testSubject.get("third").orEmpty()).containsExactly("c")
     }
 }
