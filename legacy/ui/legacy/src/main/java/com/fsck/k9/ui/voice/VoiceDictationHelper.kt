@@ -13,6 +13,7 @@ import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import com.fsck.k9.ui.R
+import java.util.function.Consumer
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
@@ -22,7 +23,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
  */
 class VoiceDictationHelper(
     private val activity: AppCompatActivity,
-    private val onText: (String) -> Unit,
+    private val onText: Consumer<String>,
 ) {
     private val recognitionLauncher: ActivityResultLauncher<Intent> = activity.registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -32,7 +33,7 @@ class VoiceDictationHelper(
             ?.firstOrNull()
             ?.trim()
         when {
-            result.resultCode == Activity.RESULT_OK && !text.isNullOrEmpty() -> onText(text)
+            result.resultCode == Activity.RESULT_OK && !text.isNullOrEmpty() -> onText.accept(text)
             result.resultCode == Activity.RESULT_OK -> toast(R.string.voice_dictation_empty)
         }
     }
