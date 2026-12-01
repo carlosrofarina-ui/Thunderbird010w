@@ -424,6 +424,23 @@ com notificação local. As ações manuais continuam, porque o toque do usuári
 por um botão na tela de configurações de IA e mostra total do mês, por função e por dia, com o campo do teto e o botão
 de limpar histórico.
 
+### Cancelar assinatura com 1 toque (PR-81)
+
+Plano em [`docs/plans/81.md`](../plans/81.md). Flag `subscription_manager` (desligada por padrão, ligada no debug) e
+item "Assinaturas" em Configurações.
+
+- Módulo `feature/mail/message/subscription/{api,internal}`: `ListUnsubscribeParser` (RFC 2369 e 8058; HTTPS
+  one-click vence, depois `mailto:`, depois link HTTPS), agrupamento por remetente no espírito do PR-48,
+  `SubscriptionRepository`/`UnsubscribeSender` como contratos, histórico de cancelados em `ConfigStore` com backend
+  exclusivo `subscriptions` (até 500) e tela Compose em MVI.
+- Leitura da mensagem: o item "Cancelar assinatura" lê `List-Unsubscribe`/`List-Unsubscribe-Post`, pede confirmação
+  e só então faz o POST `List-Unsubscribe=One-Click`, envia o e-mail de cancelamento pela identidade padrão da conta
+  ou abre o link no navegador. Links do corpo nunca são seguidos e nada acontece sem confirmação.
+- Tela "Assinaturas": remetentes da Caixa de entrada com a contagem dos últimos 30 dias, seleção em lote com
+  confirmação, opção de mover os e-mails do remetente para a lixeira e lista de já cancelados com "Limpar histórico".
+- Limitações: a varredura lê só a Caixa de entrada e guarda até 1000 mensagens por conta; o `mailto:` é enviado em
+  segundo plano e não fica nos Enviados; remetentes que só oferecem página precisam do toque no navegador.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

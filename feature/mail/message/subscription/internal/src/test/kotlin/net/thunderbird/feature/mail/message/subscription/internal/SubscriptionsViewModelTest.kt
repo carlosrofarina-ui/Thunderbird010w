@@ -156,7 +156,9 @@ class SubscriptionsViewModelTest {
         testSubject.event(SubscriptionsContract.Event.OnConfirmCancel)
 
         assertThat(history.recorded.map { it.address }).containsExactly("a@example.com")
-        assertThat(testSubject.state.value.message).isEqualTo(SubscriptionsContract.Message.Partial(done = 1, failed = 1))
+        assertThat(
+            testSubject.state.value.message,
+        ).isEqualTo(SubscriptionsContract.Message.Partial(done = 1, failed = 1))
     }
 
     @Test

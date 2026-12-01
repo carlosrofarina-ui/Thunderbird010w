@@ -179,7 +179,11 @@ private fun SenderCard(
                 text = sender.name ?: sender.address,
                 checked = selected,
                 onCheckedChange = {
-                    onEvent(SubscriptionsContract.Event.OnToggleSender(SubscriptionKey.of(sender.accountId, sender.address)))
+                    onEvent(
+                        SubscriptionsContract.Event.OnToggleSender(
+                            SubscriptionKey.of(sender.accountId, sender.address),
+                        ),
+                    )
                 },
                 modifier = Modifier.testTag(SubscriptionsTestTags.SENDER_PREFIX + sender.address),
             )
@@ -248,11 +252,13 @@ private fun methodText(method: UnsubscribeMethod): String = when (method) {
 @Composable
 private fun messageText(message: SubscriptionsContract.Message): String = when (message) {
     is SubscriptionsContract.Message.Done -> stringResource(R.string.subscription_internal_done, message.count)
+
     is SubscriptionsContract.Message.Partial -> stringResource(
         R.string.subscription_internal_partial,
         message.done,
         message.failed,
     )
+
     SubscriptionsContract.Message.Failed -> stringResource(R.string.subscription_internal_failed)
 }
 

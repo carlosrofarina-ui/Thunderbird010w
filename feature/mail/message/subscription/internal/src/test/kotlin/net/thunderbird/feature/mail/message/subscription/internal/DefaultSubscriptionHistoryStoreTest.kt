@@ -72,7 +72,11 @@ class DefaultSubscriptionHistoryStoreTest {
     @Test
     fun `should keep only the newest entries`() {
         repeat(MAX_HISTORY_ENTRIES + 5) { index ->
-            testSubject.record(accountId = "one", address = "sender$index@example.com", cancelledAtMillis = index.toLong())
+            testSubject.record(
+                accountId = "one",
+                address = "sender$index@example.com",
+                cancelledAtMillis = index.toLong(),
+            )
         }
 
         assertThat(testSubject.all().size).isEqualTo(MAX_HISTORY_ENTRIES)

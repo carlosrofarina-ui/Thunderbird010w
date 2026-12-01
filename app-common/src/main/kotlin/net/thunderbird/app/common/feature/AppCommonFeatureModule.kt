@@ -13,9 +13,9 @@ import net.thunderbird.feature.mail.message.followup.internal.featureMessageFoll
 import net.thunderbird.feature.mail.message.pin.internal.featureMessagePinModule
 import net.thunderbird.feature.mail.message.replytemplate.internal.featureReplyTemplateModule
 import net.thunderbird.feature.mail.message.senderlogo.internal.featureSenderLogoModule
-import net.thunderbird.feature.mail.message.subscription.internal.featureSubscriptionModule
 import net.thunderbird.feature.mail.message.sendlater.internal.featureMessageSendLaterModule
 import net.thunderbird.feature.mail.message.snooze.internal.featureMessageSnoozeModule
+import net.thunderbird.feature.mail.message.subscription.internal.featureSubscriptionModule
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract
 import net.thunderbird.feature.thundermail.internal.common.inject.featureThundermailCommonModule
 import org.koin.android.ext.koin.androidContext

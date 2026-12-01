@@ -62,6 +62,7 @@ class LegacyUnsubscribeSender(
         return runCatching {
             val account = accountManager.findById(AccountIdFactory.of(accountId)) ?: return UnsubscribeOutcome.Failed
             val identity = account.identities.firstOrNull { it.email != null } ?: return UnsubscribeOutcome.Failed
+            val identityEmail = identity.email ?: return UnsubscribeOutcome.Failed
             val mailTo = MailTo.parse(Uri.parse(mailtoUri))
             val subject = mailTo.subject?.takeIf { it.isNotBlank() } ?: DEFAULT_SUBJECT
             val body = mailTo.body?.takeIf { it.isNotBlank() } ?: DEFAULT_BODY
@@ -69,7 +70,7 @@ class LegacyUnsubscribeSender(
             val message = MimeMessage.create()
             MimeMessageHelper.setBody(message, TextBody(body))
             message.subject = subject
-            message.setFrom(Address(identity.name, identity.email))
+            message.setFrom(Address(identityEmail, identity.name))
             message.setHeader("To", AddressHeaderBuilder.createHeaderValue(mailTo.to))
             if (mailTo.cc.isNotEmpty()) {
                 message.setHeader("Cc", AddressHeaderBuilder.createHeaderValue(mailTo.cc))
