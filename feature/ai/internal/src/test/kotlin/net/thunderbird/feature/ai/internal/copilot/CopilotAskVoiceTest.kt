@@ -309,7 +309,7 @@ internal class CopilotAskVoiceTest {
     }
 
     private object FixedClock : BriefingClock {
-        override fun nowMillis(): Long = 1_764_547_200_000L
+        override fun nowMillis(): Long = 1_796_083_200_000L
 
         override fun zoneId(): ZoneId = ZoneId.of("UTC")
     }
