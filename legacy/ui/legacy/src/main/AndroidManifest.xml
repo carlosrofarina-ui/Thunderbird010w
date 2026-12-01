@@ -18,6 +18,11 @@
             android:exported="false"
             />
 
+        <receiver
+            android:name="com.fsck.k9.ui.tasks.TasksActionReceiver"
+            android:exported="false"
+            />
+
     </application>
 
     <queries>

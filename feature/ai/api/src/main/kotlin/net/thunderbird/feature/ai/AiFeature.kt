@@ -38,4 +38,9 @@ enum class AiFeature {
      * Forward alerts to Telegram and share messages and summaries to WhatsApp.
      */
     Messaging,
+
+    /**
+     * Periodically find tasks and to-dos in new messages and list them for the user.
+     */
+    Tasks,
 }

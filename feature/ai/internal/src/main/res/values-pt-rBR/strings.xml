@@ -177,4 +177,13 @@
     <string name="ai_internal_thread_summary_owners">Quem faz o quê</string>
     <string name="ai_internal_thread_summary_cached">Resumo salvo. A conversa não recebeu mensagens novas desde então.</string>
     <string name="ai_internal_thread_summary_consent_text">Para resumir, o texto das mensagens desta conversa é enviado ao provedor de IA que você configurou. Mensagens cifradas ou assinadas ficam de fora. Isso valerá para todas as mensagens desta conta em que você pedir ajuda ao assistente. Nada é enviado sem você pedir.</string>
+    <string name="ai_internal_settings_tasks">Encontrar tarefas nos e-mails</string>
+    <string name="ai_internal_tasks_title">Tarefas</string>
+    <string name="ai_internal_tasks_description">Coisas a fazer, encontradas nos seus e-mails</string>
+    <string name="ai_internal_tasks_empty">Nenhuma tarefa encontrada ainda</string>
+    <string name="ai_internal_tasks_due">Vence %1$s</string>
+    <string name="ai_internal_tasks_done">Concluir</string>
+    <string name="ai_internal_tasks_reopen">Reabrir</string>
+    <string name="ai_internal_tasks_open_email">Abrir e-mail</string>
+    <string name="ai_internal_tasks_delete">Excluir</string>
 </resources>
