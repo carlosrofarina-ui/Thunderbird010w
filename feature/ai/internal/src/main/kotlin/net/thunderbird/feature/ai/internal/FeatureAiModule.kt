@@ -15,7 +15,13 @@ import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiQuickReplySuggestions
 import net.thunderbird.feature.ai.AiTaskExtractor
 import net.thunderbird.feature.ai.AiTextGenerator
+import net.thunderbird.feature.ai.attachment.AiAttachmentSummary
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
+import net.thunderbird.feature.ai.internal.attachment.AiAttachmentViewModel
+import net.thunderbird.feature.ai.internal.attachment.AndroidPdfTextReader
+import net.thunderbird.feature.ai.internal.attachment.AttachmentTextExtractor
+import net.thunderbird.feature.ai.internal.attachment.DefaultAiAttachmentSummary
+import net.thunderbird.feature.ai.internal.attachment.DefaultAttachmentTextExtractor
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarHistoryViewModel
 import net.thunderbird.feature.ai.internal.autocalendar.AutoCalendarSettingsViewModel
 import net.thunderbird.feature.ai.internal.backup.AndroidBackupFileGateway
@@ -270,6 +276,20 @@ val featureAiModule = module {
     single<AiConsentConfigStore> { DefaultAiConsentConfigStore(provider = get()) }
     single<AiConsentRepository> { DefaultAiConsentRepository(configStore = get()) }
     single<AiMessageSummary> { DefaultAiMessageSummary() }
+    single<AttachmentTextExtractor> {
+        DefaultAttachmentTextExtractor(pdfTextReader = AndroidPdfTextReader(context = get()))
+    }
+    single<AiAttachmentSummary> { DefaultAiAttachmentSummary() }
+    viewModel {
+        AiAttachmentViewModel(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            usageRepository = get(),
+            textGenerator = get(),
+            textExtractor = get(),
+        )
+    }
     single<AiMessageTextSummarizer> {
         DefaultAiMessageTextSummarizer(
             availability = get(),

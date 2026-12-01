@@ -33,5 +33,6 @@ internal class DefaultAiFeatureAvailability(
             AiFeature.Usage -> GeneratedFeatureFlagKey.AI_USAGE
             AiFeature.Search -> GeneratedFeatureFlagKey.AI_SEARCH
             AiFeature.Rules -> GeneratedFeatureFlagKey.AI_RULES
+            AiFeature.Attachment -> GeneratedFeatureFlagKey.AI_ATTACHMENTS
         }
 }
