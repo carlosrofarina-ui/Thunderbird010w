@@ -58,7 +58,7 @@ internal class DefaultSubscriptionHistoryStore(
         )
         configStore.update { current ->
             SubscriptionHistoryConfig(
-                entries = (listOf(entry) + current.entries.filterNot { it.key == entry.key })
+                entries = (listOf(entry) + current?.entries.orEmpty().filterNot { it.key == entry.key })
                     .take(MAX_HISTORY_ENTRIES),
             )
         }
