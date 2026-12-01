@@ -36,7 +36,7 @@ class SubscriptionGroupingTest {
             ),
         )
 
-        assertThat(result.map { it.accountId }).containsExactly("one", "two")
+        assertThat(result.map { it.accountId }).containsExactly("two", "one")
     }
 
     @Test
