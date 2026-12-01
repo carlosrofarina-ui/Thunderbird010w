@@ -35,7 +35,7 @@ internal class FakeAutoCalendarSettingsRepository(
 }
 
 internal class FakeAutoCalendarEntryStore : AutoCalendarEntryStore {
-    private val entries = linkedMapOf<String, AutoCalendarEntry>()
+    private val entries = linkedMapOf<Pair<String, String>, AutoCalendarEntry>()
 
     override suspend fun get(accountUuid: String, messageId: String): AutoCalendarEntry? =
         entries[accountUuid to messageId]

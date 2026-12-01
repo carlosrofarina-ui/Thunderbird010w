@@ -3,7 +3,6 @@ package net.thunderbird.feature.ai.internal.backup
 import assertk.assertThat
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
-import assertk.assertions.isNotNull
 import assertk.assertions.isNull
 import kotlin.test.Test
 
@@ -19,7 +18,7 @@ class BackupCipherTest {
 
         val decrypted = testSubject.decrypt(encrypted, password)
 
-        assertThat(decrypted).isNotNull().isEqualTo(plainText)
+        assertThat(decrypted?.toList()).isEqualTo(plainText.toList())
     }
 
     @Test
