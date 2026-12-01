@@ -23,6 +23,7 @@ import net.thunderbird.components.ui.bolt.atom.text.TextTitleSmall
 import net.thunderbird.components.ui.bolt.organism.AlertDialog
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observe
+import net.thunderbird.feature.ai.AiError
 import net.thunderbird.feature.ai.AiQuickReplySuggestions
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyContract.Effect
@@ -38,6 +39,7 @@ import net.thunderbird.feature.ai.internal.ui.aiSurface
 import org.koin.compose.viewmodel.koinViewModel
 
 internal class DefaultAiQuickReplySuggestions : AiQuickReplySuggestions {
+    @Suppress("UnstableCollections")
     @Composable
     override fun Content(
         accountId: String,
@@ -83,61 +85,19 @@ internal fun AiQuickReplyContent(
         when (val phase = state.phase) {
             Phase.Hidden -> Unit
 
-            Phase.Offer -> QuickReplyCard {
-                QuickReplyHeader()
-                TextBodyMedium(
-                    text = stringResource(R.string.ai_internal_quick_reply_offer_text),
-                    color = AiOnCardVariant,
-                )
-                ButtonOutlined(
-                    text = stringResource(R.string.ai_internal_quick_reply_action),
-                    onClick = { onEvent(Event.OnSuggestClick) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag(AiQuickReplyTestTags.OFFER),
-                )
-            }
+            Phase.Offer -> QuickReplyOffer(onEvent = onEvent)
 
-            Phase.Loading -> QuickReplyCard {
-                QuickReplyHeader(trailing = {
-                    CircularProgressIndicator(modifier = Modifier.size(BoltTheme.spacings.triple))
-                })
-            }
+            Phase.Loading -> QuickReplyLoading()
 
-            Phase.Ready -> QuickReplyCard {
-                QuickReplyHeader()
-                state.suggestions.take(MAX_SUGGESTIONS).forEachIndexed { index, suggestion ->
-                    ButtonOutlined(
-                        text = suggestion,
-                        onClick = { onEvent(Event.OnSuggestionClick(suggestion)) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag(AiQuickReplyTestTags.CHIP_PREFIX + index),
-                    )
-                }
-            }
+            Phase.Ready -> QuickReplyReady(suggestions = state.suggestions, onEvent = onEvent)
 
-            Phase.Empty -> QuickReplyCard {
-                QuickReplyHeader()
-                TextBodyMedium(
-                    text = stringResource(R.string.ai_internal_quick_reply_empty),
-                    color = AiOnCardVariant,
-                )
-            }
+            Phase.Empty -> QuickReplyEmpty()
 
-            is Phase.Failed -> QuickReplyCard {
-                QuickReplyHeader()
-                TextBodyMedium(
-                    text = aiErrorMessage(phase.error) + state.errorDetail?.let { " ($it)" }.orEmpty(),
-                    color = AiCardError,
-                    modifier = Modifier.testTag(AiQuickReplyTestTags.ERROR),
-                )
-                ButtonOutlined(
-                    text = stringResource(R.string.ai_internal_summary_retry),
-                    onClick = { onEvent(Event.OnRetryClick) },
-                    modifier = Modifier.testTag(AiQuickReplyTestTags.RETRY),
-                )
-            }
+            is Phase.Failed -> QuickReplyFailed(
+                error = phase.error,
+                errorDetail = state.errorDetail,
+                onEvent = onEvent,
+            )
         }
     }
 
@@ -150,6 +110,78 @@ internal fun AiQuickReplyContent(
             onDismissRequest = { onEvent(Event.OnConsentDecline) },
             dismissText = stringResource(R.string.ai_internal_consent_decline),
             onDismissClick = { onEvent(Event.OnConsentDecline) },
+        )
+    }
+}
+
+@Composable
+private fun QuickReplyOffer(onEvent: (Event) -> Unit) {
+    QuickReplyCard {
+        QuickReplyHeader()
+        TextBodyMedium(
+            text = stringResource(R.string.ai_internal_quick_reply_offer_text),
+            color = AiOnCardVariant,
+        )
+        ButtonOutlined(
+            text = stringResource(R.string.ai_internal_quick_reply_action),
+            onClick = { onEvent(Event.OnSuggestClick) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(AiQuickReplyTestTags.OFFER),
+        )
+    }
+}
+
+@Composable
+private fun QuickReplyLoading() {
+    QuickReplyCard {
+        QuickReplyHeader(trailing = {
+            CircularProgressIndicator(modifier = Modifier.size(BoltTheme.spacings.triple))
+        })
+    }
+}
+
+@Suppress("UnstableCollections")
+@Composable
+private fun QuickReplyReady(suggestions: List<String>, onEvent: (Event) -> Unit) {
+    QuickReplyCard {
+        QuickReplyHeader()
+        suggestions.take(MAX_SUGGESTIONS).forEachIndexed { index, suggestion ->
+            ButtonOutlined(
+                text = suggestion,
+                onClick = { onEvent(Event.OnSuggestionClick(suggestion)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag(AiQuickReplyTestTags.CHIP_PREFIX + index),
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickReplyEmpty() {
+    QuickReplyCard {
+        QuickReplyHeader()
+        TextBodyMedium(
+            text = stringResource(R.string.ai_internal_quick_reply_empty),
+            color = AiOnCardVariant,
+        )
+    }
+}
+
+@Composable
+private fun QuickReplyFailed(error: AiError, errorDetail: String?, onEvent: (Event) -> Unit) {
+    QuickReplyCard {
+        QuickReplyHeader()
+        TextBodyMedium(
+            text = aiErrorMessage(error) + errorDetail?.let { " ($it)" }.orEmpty(),
+            color = AiCardError,
+            modifier = Modifier.testTag(AiQuickReplyTestTags.ERROR),
+        )
+        ButtonOutlined(
+            text = stringResource(R.string.ai_internal_summary_retry),
+            onClick = { onEvent(Event.OnRetryClick) },
+            modifier = Modifier.testTag(AiQuickReplyTestTags.RETRY),
         )
     }
 }

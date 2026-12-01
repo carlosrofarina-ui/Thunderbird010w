@@ -45,8 +45,10 @@ private object AiSettingsConfigKeys {
     val ENCRYPTED_TELEGRAM_CHAT_ID = ConfigKey.StringKey("ai_encrypted_telegram_chat_id")
 }
 
+private const val CONFIG_VERSION = 3
+
 private class AiSettingsConfigDefinition : ConfigDefinition<AiSettingsConfig> {
-    override val version: Int = 3
+    override val version: Int = CONFIG_VERSION
     override val id: ConfigId = ConfigId(backend = "ai", feature = "settings")
     override val defaultValue: AiSettingsConfig = AiSettingsConfig()
     override val keys: List<ConfigKey<*>> = listOf(

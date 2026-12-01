@@ -95,28 +95,12 @@ internal fun AiSettingsContent(
             text = stringResource(R.string.ai_internal_settings_privacy_notice),
             modifier = Modifier.padding(horizontal = BoltTheme.spacings.double),
         )
-        SwitchInput(
-            text = stringResource(R.string.ai_internal_settings_enabled),
-            checked = state.isEnabled,
-            onCheckedChange = { onEvent(Event.OnEnabledChange(it)) },
-            modifier = Modifier.testTag(AiSettingsTestTags.ENABLED),
+        AiSettingsSwitches(
+            state = state,
+            onEvent = onEvent,
+            showThreadSummary = showThreadSummary,
+            showQuickReplies = showQuickReplies,
         )
-        if (showThreadSummary) {
-            SwitchInput(
-                text = stringResource(R.string.ai_internal_settings_thread_summary),
-                checked = state.isThreadSummaryEnabled,
-                onCheckedChange = { onEvent(Event.OnThreadSummaryEnabledChange(it)) },
-                modifier = Modifier.testTag(AiSettingsTestTags.THREAD_SUMMARY),
-            )
-        }
-        if (showQuickReplies) {
-            SwitchInput(
-                text = stringResource(R.string.ai_internal_settings_quick_replies),
-                checked = state.quickRepliesEnabled,
-                onCheckedChange = { onEvent(Event.OnQuickRepliesChange(it)) },
-                modifier = Modifier.testTag(AiSettingsTestTags.QUICK_REPLIES),
-            )
-        }
         TextInput(
             onTextChange = { onEvent(Event.OnBaseUrlChange(it)) },
             text = state.baseUrl,
@@ -149,6 +133,39 @@ internal fun AiSettingsContent(
         // Only shown when the flag ai_calendar_auto is on.
         if (onOpenAutoCalendar != null) {
             AutoCalendarEntry(onClick = onOpenAutoCalendar)
+        }
+    }
+}
+
+@Composable
+private fun AiSettingsSwitches(
+    state: State,
+    onEvent: (Event) -> Unit,
+    showThreadSummary: Boolean,
+    showQuickReplies: Boolean,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default)) {
+        SwitchInput(
+            text = stringResource(R.string.ai_internal_settings_enabled),
+            checked = state.isEnabled,
+            onCheckedChange = { onEvent(Event.OnEnabledChange(it)) },
+            modifier = Modifier.testTag(AiSettingsTestTags.ENABLED),
+        )
+        if (showThreadSummary) {
+            SwitchInput(
+                text = stringResource(R.string.ai_internal_settings_thread_summary),
+                checked = state.isThreadSummaryEnabled,
+                onCheckedChange = { onEvent(Event.OnThreadSummaryEnabledChange(it)) },
+                modifier = Modifier.testTag(AiSettingsTestTags.THREAD_SUMMARY),
+            )
+        }
+        if (showQuickReplies) {
+            SwitchInput(
+                text = stringResource(R.string.ai_internal_settings_quick_replies),
+                checked = state.quickRepliesEnabled,
+                onCheckedChange = { onEvent(Event.OnQuickRepliesChange(it)) },
+                modifier = Modifier.testTag(AiSettingsTestTags.QUICK_REPLIES),
+            )
         }
     }
 }

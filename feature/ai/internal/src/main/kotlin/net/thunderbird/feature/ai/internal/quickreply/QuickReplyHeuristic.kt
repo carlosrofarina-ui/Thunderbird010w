@@ -42,19 +42,15 @@ internal object QuickReplyHeuristic {
         senderAddress: String?,
         selfAddresses: List<String>,
     ): Boolean {
-        if (text.isBlank()) return false
-
         val sender = senderAddress?.trim().orEmpty()
-        if (sender.isNotEmpty() && selfAddresses.any { it.equals(sender, ignoreCase = true) }) return false
-        if (AUTOMATED_SENDER_MARKERS.any { sender.contains(it, ignoreCase = true) }) return false
-
         val content = buildString {
             if (!subject.isNullOrBlank()) append(subject).append('\n')
             append(text)
         }.lowercase()
 
-        if ('?' in content) return true
-
-        return REQUEST_MARKERS.any { content.contains(it) }
+        return text.isNotBlank() &&
+            selfAddresses.none { it.equals(sender, ignoreCase = true) } &&
+            AUTOMATED_SENDER_MARKERS.none { sender.contains(it, ignoreCase = true) } &&
+            (content.contains('?') || REQUEST_MARKERS.any { content.contains(it) })
     }
 }

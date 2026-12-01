@@ -53,15 +53,10 @@ internal class AiQuickReplyViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnOpen -> onOpen(event)
-
             Event.OnSuggestClick -> onSuggestClick()
-
             Event.OnRetryClick -> request?.let(::generate)
-
             Event.OnConsentAccept -> onConsentAccept()
-
             Event.OnConsentDecline -> updateState { it.copy(isConsentDialogVisible = false) }
-
             is Event.OnSuggestionClick -> emitEffect(Effect.OpenReply(event.suggestion))
         }
     }
@@ -73,39 +68,43 @@ internal class AiQuickReplyViewModel(
         generationJob?.cancel()
         updateState { State() }
 
-        openJob = viewModelScope.launch(failureHandler) {
-            val settings = settingsRepository.settings.first()
-            val isAvailable = availability.isAvailable(AiFeature.QuickReply) && settings.isEnabled &&
-                settings.isComplete && settings.quickRepliesEnabled
-            if (!isAvailable) {
-                updateState { it.copy(isAvailable = false, phase = Phase.Hidden) }
-                return@launch
+        openJob = viewModelScope.launch(failureHandler) { load(event) }
+    }
+
+    private suspend fun load(event: Event.OnOpen) {
+        val settings = settingsRepository.settings.first()
+        val isAvailable = availability.isAvailable(AiFeature.QuickReply) && settings.isEnabled &&
+            settings.isComplete && settings.quickRepliesEnabled
+        if (isAvailable) {
+            loadMessage(event)
+        } else {
+            updateState { it.copy(isAvailable = false, phase = Phase.Hidden) }
+        }
+    }
+
+    private suspend fun loadMessage(event: Event.OnOpen) {
+        val text = withContext(backgroundDispatcher) { event.textProvider().trim() }
+        val shouldSuggest = text.isNotEmpty() && QuickReplyHeuristic.shouldSuggest(
+            subject = event.subject,
+            text = text,
+            senderAddress = event.senderAddress,
+            selfAddresses = event.selfAddresses,
+        )
+        if (!shouldSuggest) {
+            updateState { it.copy(isAvailable = true, phase = Phase.Hidden) }
+            return
+        }
+
+        requestText = text
+        val cached = cache.get(event.messageKey)
+        when {
+            !cached.isNullOrEmpty() -> updateState {
+                it.copy(isAvailable = true, phase = Phase.Ready, suggestions = cached)
             }
 
-            val text = withContext(backgroundDispatcher) { event.textProvider().trim() }
-            val shouldSuggest = text.isNotEmpty() && QuickReplyHeuristic.shouldSuggest(
-                subject = event.subject,
-                text = text,
-                senderAddress = event.senderAddress,
-                selfAddresses = event.selfAddresses,
-            )
-            if (!shouldSuggest) {
-                updateState { it.copy(isAvailable = true, phase = Phase.Hidden) }
-                return@launch
-            }
+            consentRepository.hasConsent(event.accountId) -> generate(event)
 
-            requestText = text
-            val cached = cache.get(event.messageKey)
-            if (!cached.isNullOrEmpty()) {
-                updateState { it.copy(isAvailable = true, phase = Phase.Ready, suggestions = cached) }
-                return@launch
-            }
-
-            if (consentRepository.hasConsent(event.accountId)) {
-                generate(event)
-            } else {
-                updateState { it.copy(isAvailable = true, phase = Phase.Offer) }
-            }
+            else -> updateState { it.copy(isAvailable = true, phase = Phase.Offer) }
         }
     }
 

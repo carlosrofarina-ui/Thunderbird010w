@@ -20,6 +20,7 @@ interface AiQuickReplySuggestions {
      * @param textProvider Returns the plain text of the message. Called only when the user asks for suggestions.
      * @param onReplyClick Called with the chosen suggestion; opens the composer as a reply, without sending.
      */
+    @Suppress("UnstableCollections")
     @Composable
     fun Content(
         accountId: String,

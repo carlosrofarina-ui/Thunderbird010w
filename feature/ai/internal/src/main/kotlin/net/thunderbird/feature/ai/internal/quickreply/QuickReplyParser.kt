@@ -17,21 +17,21 @@ internal object QuickReplyParser {
     }
 
     fun parse(output: String, max: Int = 3): List<String> {
-        if (max <= 0) return emptyList()
-
         val start = output.indexOf('[')
         val end = output.lastIndexOf(']')
-        if (start < 0 || end <= start) return emptyList()
-
-        val element = runCatching { json.parseToJsonElement(output.substring(start, end + 1)) }.getOrNull()
-        val array = element as? JsonArray ?: return emptyList()
+        val array = if (max <= 0 || start < 0 || end <= start) {
+            null
+        } else {
+            runCatching { json.parseToJsonElement(output.substring(start, end + 1)) }.getOrNull() as? JsonArray
+        }
 
         return array
-            .mapNotNull { (it as? JsonPrimitive)?.takeIf { primitive -> primitive.isString }?.content }
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .map { it.take(MAX_LENGTH) }
-            .distinct()
-            .take(max)
+            ?.mapNotNull { (it as? JsonPrimitive)?.takeIf { primitive -> primitive.isString }?.content }
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?.map { it.take(MAX_LENGTH) }
+            ?.distinct()
+            ?.take(max)
+            .orEmpty()
     }
 }
