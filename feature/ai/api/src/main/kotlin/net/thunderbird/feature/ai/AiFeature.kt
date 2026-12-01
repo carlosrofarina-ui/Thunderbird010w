@@ -69,4 +69,9 @@ enum class AiFeature {
      * Turn a rule written in natural language into structured conditions and an action, and apply it to new messages.
      */
     Rules,
+
+    /**
+     * Summarize a PDF, text, CSV or XLSX attachment and read bills and invoices from it.
+     */
+    Attachment,
 }

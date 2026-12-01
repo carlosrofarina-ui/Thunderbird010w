@@ -13,7 +13,9 @@ import com.fsck.k9.mail.Part
 import com.fsck.k9.mailstore.AttachmentViewInfo
 import com.fsck.k9.provider.AttachmentTempFileProvider
 import com.fsck.k9.ui.R
+import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.io.InputStream
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -26,7 +28,9 @@ import net.thunderbird.feature.account.AccountId
 import org.apache.commons.io.IOUtils
 
 private const val TAG = "AttachmentController"
+private const val READ_BUFFER_SIZE = 8 * 1024
 
+@Suppress("TooManyFunctions")
 class AttachmentController internal constructor(
     private val context: Context,
     private val controller: AttachmentLoadingController,
@@ -49,6 +53,42 @@ class AttachmentController internal constructor(
                 viewLocalAttachment()
             }
         }
+    }
+
+    /**
+     * Reads the attachment bytes, downloading it first when needed. Returns `null` when the download fails, the
+     * file cannot be read or it is larger than [maxBytes]. The content is never logged.
+     */
+    @Suppress("ReturnCount")
+    suspend fun readContent(maxBytes: Long): ByteArray? {
+        if (!attachment.isContentAvailable) {
+            val success = downloadAttachment()
+            if (!success) return null
+            attachmentDisplayController.refreshAttachmentThumbnail(attachment)
+        }
+
+        return withContext(ioDispatcher) {
+            try {
+                context.contentResolver.openInputStream(attachment.internalUri)?.use { inputStream ->
+                    readAtMost(inputStream, maxBytes)
+                }
+            } catch (e: IOException) {
+                logger.error(tag = TAG, throwable = e) { "Error reading attachment" }
+                null
+            }
+        }
+    }
+
+    private fun readAtMost(inputStream: InputStream, maxBytes: Long): ByteArray? {
+        val output = ByteArrayOutputStream()
+        val buffer = ByteArray(READ_BUFFER_SIZE)
+        var read = inputStream.read(buffer)
+        while (read >= 0) {
+            output.write(buffer, 0, read)
+            if (output.size() > maxBytes) return null
+            read = inputStream.read(buffer)
+        }
+        return output.toByteArray()
     }
 
     fun saveAttachmentTo(scope: CoroutineScope, documentUri: Uri?) {

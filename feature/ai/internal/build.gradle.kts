@@ -31,6 +31,7 @@ dependencies {
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
+    implementation(libs.pdfbox.android)
 
     testImplementation(projects.core.configstore.testing)
     testImplementation(projects.core.ui.compose.testing)

@@ -1,6 +1,7 @@
 package com.fsck.k9.ui.messageview
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +30,7 @@ import net.thunderbird.components.ui.bolt.atom.icon.Icon
 import net.thunderbird.components.ui.bolt.atom.icon.Icons
 import net.thunderbird.components.ui.bolt.organism.ModalBottomSheet
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
+import net.thunderbird.feature.ai.attachment.isSummarizableAttachment
 import net.thunderbird.feature.mail.message.reader.api.R as MessageReaderR
 
 private const val OPEN_PGP_RED = 0xFFCC0000
@@ -42,10 +44,12 @@ internal data class AttachmentListItemModel(
 internal fun AttachmentListModalBottomSheet(
     attachments: ImmutableList<AttachmentListItemModel>,
     sizeFormatter: SizeFormatter,
+    aiSummarizeEnabled: Boolean,
     onDismissRequest: () -> Unit,
     onAttachmentClick: (AttachmentViewInfo) -> Unit,
     onSaveClick: (AttachmentViewInfo) -> Unit,
     onSaveAllClick: () -> Unit,
+    onSummarizeClick: (AttachmentViewInfo) -> Unit,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -53,9 +57,11 @@ internal fun AttachmentListModalBottomSheet(
         AttachmentListContent(
             attachments = attachments,
             sizeFormatter = sizeFormatter,
+            aiSummarizeEnabled = aiSummarizeEnabled,
             onAttachmentClick = onAttachmentClick,
             onSaveClick = onSaveClick,
             onSaveAllClick = onSaveAllClick,
+            onSummarizeClick = onSummarizeClick,
         )
     }
 }
@@ -64,9 +70,11 @@ internal fun AttachmentListModalBottomSheet(
 private fun AttachmentListContent(
     attachments: ImmutableList<AttachmentListItemModel>,
     sizeFormatter: SizeFormatter,
+    aiSummarizeEnabled: Boolean,
     onAttachmentClick: (AttachmentViewInfo) -> Unit,
     onSaveClick: (AttachmentViewInfo) -> Unit,
     onSaveAllClick: () -> Unit,
+    onSummarizeClick: (AttachmentViewInfo) -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -82,6 +90,10 @@ private fun AttachmentListContent(
                 sizeFormatter = sizeFormatter,
                 onClick = { onAttachmentClick(item.attachment) },
                 onSaveClick = { onSaveClick(item.attachment) },
+                showAiSummarize = aiSummarizeEnabled &&
+                    !item.isLocked &&
+                    isSummarizableAttachment(item.attachment.displayName, item.attachment.mimeType),
+                onSummarizeClick = { onSummarizeClick(item.attachment) },
             )
         }
     }
@@ -132,6 +144,7 @@ private fun AttachmentListHeader(
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun AttachmentListItem(
     attachment: AttachmentViewInfo,
@@ -139,59 +152,93 @@ private fun AttachmentListItem(
     sizeFormatter: SizeFormatter,
     onClick: () -> Unit,
     onSaveClick: () -> Unit,
+    showAiSummarize: Boolean,
+    onSummarizeClick: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(
-                start = BoltTheme.spacings.double,
-                end = BoltTheme.spacings.default,
-                top = BoltTheme.spacings.default,
-                bottom = BoltTheme.spacings.default,
-            ),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = if (isLocked) Icons.Outlined.Lock else Icons.Outlined.Description,
-            contentDescription = null,
-            tint = if (isLocked) Color(OPEN_PGP_RED) else BoltTheme.colors.onSurfaceVariant,
-            modifier = Modifier.size(BoltTheme.sizes.icon),
-        )
-        Spacer(modifier = Modifier.width(BoltTheme.spacings.double))
-        Column(modifier = Modifier.weight(1f)) {
-            TextBodyMedium(
-                text = when (val displayName = attachment.displayName) {
-                    null -> stringResource(MessageReaderR.string.unnamed_attachment_title)
-                    else if isLocked -> stringResource(MessageReaderR.string.encrypted_attachment_title)
-                    else -> displayName
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(
+                    start = BoltTheme.spacings.double,
+                    end = BoltTheme.spacings.default,
+                    top = BoltTheme.spacings.default,
+                    bottom = BoltTheme.spacings.default,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = if (isLocked) Icons.Outlined.Lock else Icons.Outlined.Description,
+                contentDescription = null,
+                tint = if (isLocked) Color(OPEN_PGP_RED) else BoltTheme.colors.onSurfaceVariant,
+                modifier = Modifier.size(BoltTheme.sizes.icon),
             )
-            if (isLocked) {
-                TextBodySmall(
-                    text = stringResource(R.string.locked_attach_unencrypted),
-                    color = BoltTheme.colors.onSurfaceVariant,
+            Spacer(modifier = Modifier.width(BoltTheme.spacings.double))
+            Column(modifier = Modifier.weight(1f)) {
+                TextBodyMedium(
+                    text = when (val displayName = attachment.displayName) {
+                        null -> stringResource(MessageReaderR.string.unnamed_attachment_title)
+                        else if isLocked -> stringResource(MessageReaderR.string.encrypted_attachment_title)
+                        else -> displayName
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-            } else if (attachment.size != AttachmentViewInfo.UNKNOWN_SIZE) {
-                TextBodySmall(
-                    text = sizeFormatter.formatSize(attachment.size),
-                    color = BoltTheme.colors.onSurfaceVariant,
+                if (isLocked) {
+                    TextBodySmall(
+                        text = stringResource(R.string.locked_attach_unencrypted),
+                        color = BoltTheme.colors.onSurfaceVariant,
+                    )
+                } else if (attachment.size != AttachmentViewInfo.UNKNOWN_SIZE) {
+                    TextBodySmall(
+                        text = sizeFormatter.formatSize(attachment.size),
+                        color = BoltTheme.colors.onSurfaceVariant,
+                    )
+                }
+            }
+            if (isLocked) {
+                ButtonIcon(
+                    onClick = onClick,
+                    imageVector = Icons.Outlined.Visibility,
+                    contentDescription = stringResource(R.string.locked_attach_unlock),
                 )
             }
-        }
-        if (isLocked) {
             ButtonIcon(
-                onClick = onClick,
-                imageVector = Icons.Outlined.Visibility,
-                contentDescription = stringResource(R.string.locked_attach_unlock),
+                onClick = onSaveClick,
+                imageVector = Icons.Outlined.Download,
+                contentDescription = stringResource(R.string.save_attachment_action),
             )
         }
-        ButtonIcon(
-            onClick = onSaveClick,
-            imageVector = Icons.Outlined.Download,
-            contentDescription = stringResource(R.string.save_attachment_action),
-        )
+
+        if (showAiSummarize) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = BoltTheme.spacings.double,
+                        end = BoltTheme.spacings.default,
+                        bottom = BoltTheme.spacings.default,
+                    ),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clickable(onClick = onSummarizeClick)
+                        .padding(
+                            start = BoltTheme.spacings.default,
+                            end = BoltTheme.spacings.default,
+                            top = BoltTheme.spacings.half,
+                            bottom = BoltTheme.spacings.half,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextLabelLarge(
+                        text = stringResource(R.string.mandai_attach_ai_summarize),
+                        color = BoltTheme.colors.primary,
+                    )
+                }
+            }
+        }
     }
 }

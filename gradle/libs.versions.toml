@@ -119,6 +119,7 @@ mozillaAndroidComponents = "145.0.1"
 jsonSchemaValidator = "3.0.8"
 okhttp = "5.5.1"
 okio = "3.18.2"
+pdfboxAndroid = "2.0.27.0"
 preferencesFix = "1.1.0"
 robolectric = "4.17"
 safeContentResolver = "1.0.0"
@@ -318,6 +319,7 @@ networknt-jsonSchemaValidator = { module = "com.networknt:json-schema-validator"
 okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
 okhttp-mockwebserver = { module = "com.squareup.okhttp3:mockwebserver", version.ref = "okhttp" }
 okio = { module = "com.squareup.okio:okio", version.ref = "okio" }
+pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfboxAndroid" }
 preferencex = { module = "com.takisoft.preferencex:preferencex", version.ref = "preferencesFix" }
 preferencex-colorpicker = { module = "com.takisoft.preferencex:preferencex-colorpicker", version.ref = "preferencesFix" }
 preferencex-datetimepicker = { module = "com.takisoft.preferencex:preferencex-datetimepicker", version.ref = "preferencesFix" }

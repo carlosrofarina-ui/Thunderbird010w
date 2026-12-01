@@ -279,6 +279,7 @@
     <string name="ai_internal_usage_purpose_tasks">Tasks</string>
     <string name="ai_internal_usage_purpose_briefing">Daily briefing</string>
     <string name="ai_internal_usage_purpose_copilot">AssistAI</string>
+    <string name="ai_internal_usage_purpose_attachment">Attachments</string>
     <string name="ai_internal_usage_purpose_search">Search</string>
     <string name="ai_internal_usage_purpose_phishing">Phishing check</string>
     <string name="ai_internal_usage_purpose_connection_test">Connection test</string>
@@ -366,4 +367,25 @@
     <string name="ai_internal_rules_history_done">Undone</string>
     <string name="ai_internal_rules_rule_line">Rule: %1$s</string>
     <string name="ai_internal_usage_purpose_rules">Rules</string>
+    <string name="ai_internal_attachment_title">Attachment summary</string>
+    <string name="ai_internal_attachment_close">Close attachment summary</string>
+    <string name="ai_internal_attachment_extracting">Reading the attachment…</string>
+    <string name="ai_internal_attachment_summarizing">Summarizing the attachment…</string>
+    <string name="ai_internal_attachment_truncated">The attachment is long; only the beginning was read.</string>
+    <string name="ai_internal_attachment_boleto_title">Bill or invoice found</string>
+    <string name="ai_internal_attachment_beneficiary">Beneficiary: %1$s</string>
+    <string name="ai_internal_attachment_amount">Amount: %1$s</string>
+    <string name="ai_internal_attachment_due_date">Due date: %1$s</string>
+    <string name="ai_internal_attachment_code">Code: %1$s</string>
+    <string name="ai_internal_attachment_copy">Copy code</string>
+    <string name="ai_internal_attachment_copied">Code copied</string>
+    <string name="ai_internal_attachment_add_calendar">Add due date to calendar</string>
+    <string name="ai_internal_attachment_no_calendar">No calendar app found</string>
+    <string name="ai_internal_attachment_calendar_title">Due: %1$s</string>
+    <string name="ai_internal_attachment_calendar_description">Amount: %1$s\nCode: %2$s</string>
+    <string name="ai_internal_attachment_warning_not_configured">The AI assistant is not set up; only the bill data is shown.</string>
+    <string name="ai_internal_attachment_warning_limit">The monthly AI limit was reached; only the bill data is shown.</string>
+    <string name="ai_internal_attachment_warning_no_text">No text could be read from this attachment.</string>
+    <string name="ai_internal_attachment_warning_failed">This attachment could not be processed.</string>
+    <string name="ai_internal_attachment_retry">Try again</string>
 </resources>

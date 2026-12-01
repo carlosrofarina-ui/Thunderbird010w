@@ -279,6 +279,7 @@
     <string name="ai_internal_usage_purpose_tasks">Tarefas</string>
     <string name="ai_internal_usage_purpose_briefing">Briefing diário</string>
     <string name="ai_internal_usage_purpose_copilot">AssistAI</string>
+    <string name="ai_internal_usage_purpose_attachment">Anexos</string>
     <string name="ai_internal_usage_purpose_search">Busca</string>
     <string name="ai_internal_usage_purpose_phishing">Verificação de phishing</string>
     <string name="ai_internal_usage_purpose_connection_test">Teste de conexão</string>
@@ -366,4 +367,25 @@
     <string name="ai_internal_rules_history_done">Desfeita</string>
     <string name="ai_internal_rules_rule_line">Regra: %1$s</string>
     <string name="ai_internal_usage_purpose_rules">Regras</string>
+    <string name="ai_internal_attachment_title">Resumo do anexo</string>
+    <string name="ai_internal_attachment_close">Fechar o resumo do anexo</string>
+    <string name="ai_internal_attachment_extracting">Lendo o anexo…</string>
+    <string name="ai_internal_attachment_summarizing">Resumindo o anexo…</string>
+    <string name="ai_internal_attachment_truncated">O anexo é longo; só o começo foi lido.</string>
+    <string name="ai_internal_attachment_boleto_title">Boleto ou nota fiscal encontrado</string>
+    <string name="ai_internal_attachment_beneficiary">Beneficiário: %1$s</string>
+    <string name="ai_internal_attachment_amount">Valor: %1$s</string>
+    <string name="ai_internal_attachment_due_date">Vencimento: %1$s</string>
+    <string name="ai_internal_attachment_code">Código: %1$s</string>
+    <string name="ai_internal_attachment_copy">Copiar código</string>
+    <string name="ai_internal_attachment_copied">Código copiado</string>
+    <string name="ai_internal_attachment_add_calendar">Adicionar vencimento à agenda</string>
+    <string name="ai_internal_attachment_no_calendar">Nenhum aplicativo de agenda encontrado</string>
+    <string name="ai_internal_attachment_calendar_title">Vencimento: %1$s</string>
+    <string name="ai_internal_attachment_calendar_description">Valor: %1$s\nCódigo: %2$s</string>
+    <string name="ai_internal_attachment_warning_not_configured">O assistente de IA não está configurado; apenas os dados do boleto são mostrados.</string>
+    <string name="ai_internal_attachment_warning_limit">O limite mensal de IA foi atingido; apenas os dados do boleto são mostrados.</string>
+    <string name="ai_internal_attachment_warning_no_text">Não foi possível ler texto deste anexo.</string>
+    <string name="ai_internal_attachment_warning_failed">Não foi possível processar este anexo.</string>
+    <string name="ai_internal_attachment_retry">Tentar de novo</string>
 </resources>
