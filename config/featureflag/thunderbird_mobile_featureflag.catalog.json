@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.8",
+  "version": "2026-12-01.9",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -235,6 +235,11 @@
       "description": "Records the local cost of AI calls, shows a usage report and enforces an optional monthly spending cap."
     },
     {
+      "key": "subscription_manager",
+      "default": false,
+      "description": "Detects mailing-list senders from List-Unsubscribe headers and allows one-tap and bulk unsubscription."
+    },
+    {
       "key": "ai_search",
       "default": false,
       "description": "Turns a natural-language question into structured search filters with the AI assistant."
@@ -273,6 +278,7 @@
         "diagnostics": true,
         "mandai_backup": true,
         "ai_usage": true,
+        "subscription_manager": true,
         "ai_search": true
       },
       "daily": {

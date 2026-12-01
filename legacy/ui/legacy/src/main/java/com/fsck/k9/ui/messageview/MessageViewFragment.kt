@@ -78,6 +78,7 @@ import com.fsck.k9.ui.share.ShareIntentBuilder
 import com.fsck.k9.ui.telegram.TelegramAlertForwarder
 import com.fsck.k9.ui.snooze.SnoozeController
 import com.fsck.k9.ui.snooze.SnoozeDialog
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Locale
 import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
@@ -101,6 +102,11 @@ import net.thunderbird.feature.mail.message.phishing.PhishingAlertCard
 import net.thunderbird.feature.mail.message.phishing.PhishingDetector
 import net.thunderbird.feature.mail.message.quickaction.PrimaryActionExtractor
 import net.thunderbird.feature.mail.message.quickaction.QuickActionCard
+import net.thunderbird.feature.mail.message.subscription.ListUnsubscribeParser
+import net.thunderbird.feature.mail.message.subscription.UnsubscribeMethod
+import net.thunderbird.feature.mail.message.subscription.UnsubscribeOutcome
+import net.thunderbird.feature.mail.message.subscription.UnsubscribeSender
+import net.thunderbird.feature.mail.message.subscription.R as SubscriptionR
 import net.thunderbird.components.core.logging.Logger
 import net.thunderbird.core.preference.GeneralSettingsManager
 import net.thunderbird.core.preference.interaction.InteractionSettings
@@ -159,6 +165,7 @@ class MessageViewFragment :
     private val pinnedMessageStore: PinnedMessageStore by inject()
     private val snoozeController: SnoozeController by inject()
     private val messageListRepository: MessageListRepository by inject()
+    private val unsubscribeSender: UnsubscribeSender by inject()
     private var isMessagePinned = false
     private val appNameProvider: AppNameProvider by inject()
     private val messageReaderViewModel: MessageReaderViewContract.ViewModel<Part> by viewModel()
@@ -190,6 +197,7 @@ class MessageViewFragment :
     private var showProgressThreshold: Long? = null
     private var mMessageViewInfo: MessageViewInfo? = null
     private var preferredUnsubscribeUri: UnsubscribeUri? = null
+    private var subscriptionMethod: UnsubscribeMethod? = null
 
     private val messageExporter: MessageExporter by inject()
 
@@ -414,7 +422,7 @@ class MessageViewFragment :
         }
     }
 
-    @Suppress("LongMethod")
+    @Suppress("LongMethod", "CyclomaticComplexMethod")
     private fun prepareMenu(menu: Menu) {
         menu.findItem(R.id.delete).apply {
             isVisible = generalSettingsManager.getConfig()
@@ -489,7 +497,12 @@ class MessageViewFragment :
         }
 
         menu.findItem(R.id.move_to_drafts).isVisible = isOutbox
-        menu.findItem(R.id.unsubscribe).isVisible = canMessageBeUnsubscribed()
+        menu.findItem(R.id.unsubscribe).apply {
+            isVisible = canMessageBeUnsubscribed()
+            if (isSubscriptionManagerEnabled()) {
+                setTitle(SubscriptionR.string.subscription_action)
+            }
+        }
         menu.findItem(R.id.show_headers).isVisible = true
         menu.findItem(R.id.export_eml).isVisible =
             featureFlagProvider.provide(GeneratedFeatureFlagKey.MESSAGE_VIEW_ACTION_EXPORT_EML).isEnabled()
@@ -1388,10 +1401,35 @@ class MessageViewFragment :
     }
 
     private fun canMessageBeUnsubscribed(): Boolean {
-        return preferredUnsubscribeUri != null
+        return if (isSubscriptionManagerEnabled()) {
+            subscriptionMethod != null
+        } else {
+            preferredUnsubscribeUri != null
+        }
     }
 
     private fun onUnsubscribe() {
+        if (!isSubscriptionManagerEnabled()) {
+            onLegacyUnsubscribe()
+            return
+        }
+
+        val method = subscriptionMethod ?: return
+        val confirmationText = when (method) {
+            is UnsubscribeMethod.OneClick -> SubscriptionR.string.subscription_confirm_one_click
+            is UnsubscribeMethod.Mailto -> SubscriptionR.string.subscription_confirm_mail
+            is UnsubscribeMethod.Link -> SubscriptionR.string.subscription_confirm_link
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(SubscriptionR.string.subscription_action)
+            .setMessage(confirmationText)
+            .setPositiveButton(SubscriptionR.string.subscription_action) { _, _ -> executeUnsubscribe(method) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun onLegacyUnsubscribe() {
         val intent = when (val unsubscribeUri = preferredUnsubscribeUri) {
             is MailtoUnsubscribeUri -> {
                 Intent(requireContext(), MessageCompose::class.java).apply {
@@ -1409,6 +1447,39 @@ class MessageViewFragment :
         }
 
         startActivity(intent)
+    }
+
+    private fun executeUnsubscribe(method: UnsubscribeMethod) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            when (val outcome = unsubscribeSender.send(messageReference.accountId.toString(), method)) {
+                UnsubscribeOutcome.Done -> {
+                    Toast.makeText(requireContext(), SubscriptionR.string.subscription_done, Toast.LENGTH_SHORT).show()
+                }
+
+                UnsubscribeOutcome.Failed -> {
+                    Toast.makeText(requireContext(), SubscriptionR.string.subscription_failed, Toast.LENGTH_LONG).show()
+                }
+
+                is UnsubscribeOutcome.OpenLink -> openUnsubscribeLink(outcome.url)
+            }
+        }
+    }
+
+    private fun openUnsubscribeLink(url: String) {
+        runCatching {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.onFailure {
+            Toast.makeText(requireContext(), SubscriptionR.string.subscription_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun findSubscriptionMethod(message: Message): UnsubscribeMethod? = ListUnsubscribeParser.parse(
+        listUnsubscribe = message.getHeader("List-Unsubscribe").toList(),
+        listUnsubscribePost = message.getHeader("List-Unsubscribe-Post").toList(),
+    )
+
+    private fun isSubscriptionManagerEnabled(): Boolean {
+        return featureFlagProvider.provide(GeneratedFeatureFlagKey.SUBSCRIPTION_MANAGER).isEnabled()
     }
 
     fun runOnMainThread(runnable: Runnable) {
@@ -1499,12 +1570,18 @@ class MessageViewFragment :
             showAiSummary(messageViewInfo)
             showAiQuickReplies(messageViewInfo)
             preferredUnsubscribeUri = messageViewInfo.preferredUnsubscribeUri
+            subscriptionMethod = if (isSubscriptionManagerEnabled()) {
+                findSubscriptionMethod(messageViewInfo.message)
+            } else {
+                null
+            }
             showProgressThreshold = null
         }
 
         override fun onMessageViewInfoLoadFailed(messageViewInfo: MessageViewInfo) {
             showMessage(messageViewInfo)
             preferredUnsubscribeUri = null
+            subscriptionMethod = null
             showProgressThreshold = null
         }
 

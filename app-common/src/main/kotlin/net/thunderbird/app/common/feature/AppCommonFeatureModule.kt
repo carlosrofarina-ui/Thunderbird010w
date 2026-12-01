@@ -15,6 +15,7 @@ import net.thunderbird.feature.mail.message.replytemplate.internal.featureReplyT
 import net.thunderbird.feature.mail.message.senderlogo.internal.featureSenderLogoModule
 import net.thunderbird.feature.mail.message.sendlater.internal.featureMessageSendLaterModule
 import net.thunderbird.feature.mail.message.snooze.internal.featureMessageSnoozeModule
+import net.thunderbird.feature.mail.message.subscription.internal.featureSubscriptionModule
 import net.thunderbird.feature.navigation.drawer.api.NavigationDrawerExternalContract
 import net.thunderbird.feature.thundermail.internal.common.inject.featureThundermailCommonModule
 import org.koin.android.ext.koin.androidContext
@@ -32,6 +33,7 @@ internal val appCommonFeatureModule = module {
     includes(featureMessagePinModule)
     includes(featureReplyTemplateModule)
     includes(featureSenderLogoModule)
+    includes(featureSubscriptionModule)
     includes(featureMessageSnoozeModule)
     includes(featureMessageSendLaterModule)
     includes(featureMessageFollowUpModule)

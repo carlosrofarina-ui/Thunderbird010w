@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_settings_title">Subscriptions</string>
+    <string name="subscription_action">Unsubscribe</string>
+    <string name="subscription_confirm_one_click">This list supports one-tap unsubscription. Send the confirmation request now?</string>
+    <string name="subscription_confirm_mail">This list unsubscribes by e-mail. Send the cancellation message now?</string>
+    <string name="subscription_confirm_link">This list only offers a website. Open it in the browser?</string>
+    <string name="subscription_done">Subscription cancelled.</string>
+    <string name="subscription_failed">Could not cancel the subscription. Try again later.</string>
+</resources>

@@ -23,4 +23,6 @@
 :feature:mail:message:followup:api:testDebugUnitTest
 :feature:mail:message:followup:internal:testDebugUnitTest
 :feature:mail:message:quickaction:api:testDebugUnitTest
+:feature:mail:message:subscription:api:testDebugUnitTest
+:feature:mail:message:subscription:internal:testDebugUnitTest
 :feature:search:impl-legacy:testAndroidHostTest
