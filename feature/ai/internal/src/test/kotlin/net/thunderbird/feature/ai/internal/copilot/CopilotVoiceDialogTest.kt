@@ -19,7 +19,7 @@ internal class CopilotVoiceDialogTest : ComposeTest() {
             VoiceCommandDialog(command = VoiceCommand.CreateTask("comprar pão"), onConfirm = {}, onCancel = {})
         }
 
-        onNodeWithText(getString(R.string.ai_internal_voice_confirm_task, "comprar pão")).assertExists()
+        onNodeWithText(getString(R.string.ai_internal_voice_confirm_task).format("comprar pão")).assertExists()
     }
 
     @Test
