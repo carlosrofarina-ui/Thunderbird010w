@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diagnostics_internal_intro">Recent errors on this device. Nothing is sent automatically.</string>
+    <string name="diagnostics_internal_loading">Loading…</string>
+    <string name="diagnostics_internal_empty">No errors recorded.</string>
+    <string name="diagnostics_internal_share">Send diagnostics</string>
+    <string name="diagnostics_internal_clear">Clear</string>
+    <string name="diagnostics_internal_share_title">Send diagnostics</string>
+    <string name="diagnostics_internal_share_subject">MandAI diagnostics</string>
+    <string name="diagnostics_internal_kind_crash">Crash</string>
+    <string name="diagnostics_internal_kind_error">Error</string>
+</resources>
