@@ -10,6 +10,7 @@ import java.io.File
 import net.thunderbird.feature.diagnostics.DiagnosticsErrorKind
 import net.thunderbird.feature.diagnostics.internal.storage.DiagnosticsEntry
 import net.thunderbird.feature.diagnostics.internal.storage.DiagnosticsStorage
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -21,12 +22,17 @@ class DefaultDiagnosticsRepositoryTest {
 
     private val storage = FakeDiagnosticsStorage()
     private var now = 1_000L
-    private val testSubject = DefaultDiagnosticsRepository(
-        storage = storage,
-        exportDirectory = temporaryFolder.root.resolve("export"),
-        appVersion = "1.2.3",
-        clock = { now },
-    )
+    private lateinit var testSubject: DefaultDiagnosticsRepository
+
+    @Before
+    fun setUp() {
+        testSubject = DefaultDiagnosticsRepository(
+            storage = storage,
+            exportDirectory = temporaryFolder.root.resolve("export"),
+            appVersion = "1.2.3",
+            clock = { now },
+        )
+    }
 
     @Test
     fun `record should sanitize the message and the stack trace`() {
