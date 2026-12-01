@@ -2,6 +2,7 @@ package net.thunderbird.feature.ai.internal.settings
 
 internal data class AiSettings(
     val isEnabled: Boolean = false,
+    val isThreadSummaryEnabled: Boolean = true,
     val baseUrl: String = DEFAULT_BASE_URL,
     val model: String = DEFAULT_MODEL,
     val apiKey: String = "",

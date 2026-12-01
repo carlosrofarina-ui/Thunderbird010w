@@ -60,7 +60,9 @@ import com.fsck.k9.mail.Message
 import com.fsck.k9.mail.Part
 import com.fsck.k9.mailstore.AttachmentViewInfo
 import com.fsck.k9.mailstore.LocalMessage
+import com.fsck.k9.mailstore.MessageColumns
 import com.fsck.k9.mailstore.MessageViewInfo
+import com.fsck.k9.message.extractors.MessageFulltextCreator
 import com.fsck.k9.message.html.HtmlConverter
 import com.fsck.k9.provider.RawMessageProvider
 import com.fsck.k9.ui.R
@@ -112,6 +114,7 @@ import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.share.WhatsAppShare
 import net.thunderbird.feature.ai.telegram.TelegramAlert
 import net.thunderbird.feature.ai.telegram.TelegramAlertType
+import net.thunderbird.feature.ai.AiThreadMessage
 import net.thunderbird.feature.mail.folder.api.OutboxFolderManager
 import net.thunderbird.feature.mail.message.pin.PinnedMessageStore
 import net.thunderbird.feature.mail.message.pin.R as PinR
@@ -600,6 +603,12 @@ class MessageViewFragment :
             return
         }
 
+        val localMessage = messageViewInfo.message as? LocalMessage
+        val threadRootId = localMessage?.let { message ->
+            message.rootId.takeIf { it > 0 } ?: message.threadId.takeIf { it > 0 }
+        }
+        val threadKey = threadRootId?.let { "${messageReference.accountId}:$it" }.orEmpty()
+
         composeView.isVisible = true
         composeView.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         composeView.setContent {
@@ -609,11 +618,66 @@ class MessageViewFragment :
                     messageKey = messageReference.toIdentityString(),
                     subject = messageViewInfo.subject,
                     textProvider = { HtmlConverter.htmlToText(html) },
+                    threadKey = threadKey,
+                    threadMessagesProvider = { loadAiThreadMessages(threadRootId) },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
     }
+
+    /**
+     * Loads the messages of the conversation for the AI conversation summary, newest first and limited in number.
+     * Only local data is read. Encrypted and signed messages are left out so their content never reaches the
+     * AI provider.
+     */
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
+    private suspend fun loadAiThreadMessages(threadRootId: Long?): List<AiThreadMessage> {
+        if (threadRootId == null) return emptyList()
+        val accountId = messageReference.accountId
+        return withContext(Dispatchers.IO) {
+            val headers = messageListRepository.getThread(
+                accountId = accountId,
+                threadId = threadRootId,
+                sortOrder = "${MessageColumns.DATE} DESC LIMIT $MAX_AI_THREAD_MESSAGES",
+            ) { message ->
+                val sender = message.fromAddresses.firstOrNull()
+                AiThreadHeader(
+                    folderId = message.folderId,
+                    uid = message.messageServerId,
+                    sender = sender?.personal?.takeIf { it.isNotBlank() } ?: sender?.address,
+                    date = message.messageDate,
+                    subject = message.subject,
+                )
+            }
+            headers.mapNotNull { header ->
+                try {
+                    val message = messagingController.loadMessage(accountId, header.folderId, header.uid)
+                    if (isEncryptedOrSigned(message)) return@mapNotNull null
+                    val text = MessageFulltextCreator.newInstance().createFulltext(message)?.trim()
+                    if (text.isNullOrEmpty() || text.contains(PGP_MARKER)) return@mapNotNull null
+                    AiThreadMessage(sender = header.sender, date = header.date, subject = header.subject, text = text)
+                } catch (e: Exception) {
+                    null
+                }
+            }
+        }
+    }
+
+    private fun isEncryptedOrSigned(message: LocalMessage): Boolean {
+        val mimeType = message.mimeType.orEmpty().lowercase()
+        return mimeType.startsWith("multipart/encrypted") ||
+            mimeType.startsWith("multipart/signed") ||
+            mimeType.startsWith("application/pkcs7-mime")
+    }
+
+    private data class AiThreadHeader(
+        val folderId: Long,
+        val uid: String,
+        val sender: String?,
+        val date: Long,
+        val subject: String?,
+    )
 
     /**
      * Warns about signs of a scam found by local heuristics. A failure here never breaks the message screen.
@@ -1536,6 +1600,9 @@ class MessageViewFragment :
 
         private const val STATE_WAS_MESSAGE_MARKED_AS_OPENED = "wasMessageMarkedAsOpened"
         private const val STATE_IS_ACTIVE = "isActive"
+
+        private const val MAX_AI_THREAD_MESSAGES = 30
+        private const val PGP_MARKER = "-----BEGIN PGP"
 
         fun newInstance(reference: MessageReference, showAccountIndicator: Boolean): MessageViewFragment {
             return MessageViewFragment().withArguments {

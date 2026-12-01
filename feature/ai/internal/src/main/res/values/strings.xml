@@ -169,4 +169,12 @@
     <string name="ai_internal_telegram_label_phishing">⚠️ Possible scam</string>
     <string name="ai_internal_summary_share_whatsapp">Share to WhatsApp</string>
     <string name="ai_internal_whatsapp_not_installed">WhatsApp is not installed</string>
+    <string name="ai_internal_settings_thread_summary">Offer to summarize whole conversations</string>
+    <string name="ai_internal_thread_summary_action">Summarize the whole conversation</string>
+    <string name="ai_internal_thread_summary_title">Conversation summary</string>
+    <string name="ai_internal_thread_summary_decisions">Decisions</string>
+    <string name="ai_internal_thread_summary_pending">Pending</string>
+    <string name="ai_internal_thread_summary_owners">Who is doing what</string>
+    <string name="ai_internal_thread_summary_cached">Saved summary. The conversation has no new messages since then.</string>
+    <string name="ai_internal_thread_summary_consent_text">To summarize, the text of the messages in this conversation is sent to the AI provider you configured. Encrypted and signed messages are left out. This will apply to every message of this account where you ask the assistant for help. Nothing is sent unless you ask.</string>
 </resources>

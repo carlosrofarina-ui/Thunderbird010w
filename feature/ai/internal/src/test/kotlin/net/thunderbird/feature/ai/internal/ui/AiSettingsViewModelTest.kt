@@ -60,6 +60,7 @@ class AiSettingsViewModelTest {
 
         // Assert
         assertThat(state.isEnabled).isTrue()
+        assertThat(state.isThreadSummaryEnabled).isTrue()
         assertThat(state.baseUrl).isEqualTo("https://example.com/v1")
         assertThat(state.model).isEqualTo("some/model")
         assertThat(state.apiKey).isEqualTo("key")
@@ -79,6 +80,20 @@ class AiSettingsViewModelTest {
         // Assert
         assertThat(repository.saved).containsExactly(savedSettings.copy(isEnabled = false, model = "other/model"))
         assertThat(testSubject.state.value.isSaved).isTrue()
+    }
+
+    @Test
+    fun `should save the conversation summary switch`() = runTest {
+        // Arrange
+        val repository = FakeAiSettingsRepository(savedSettings)
+        val testSubject = createTestSubject(repository = repository)
+
+        // Act
+        testSubject.event(Event.OnThreadSummaryEnabledChange(false))
+        testSubject.event(Event.OnSaveClick)
+
+        // Assert
+        assertThat(repository.saved).containsExactly(savedSettings.copy(isThreadSummaryEnabled = false))
     }
 
     @Test

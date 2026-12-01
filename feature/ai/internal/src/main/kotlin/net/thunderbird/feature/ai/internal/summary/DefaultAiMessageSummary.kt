@@ -34,11 +34,13 @@ import net.thunderbird.core.ui.contract.mvi.observeWithoutEffect
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMessageSummary
+import net.thunderbird.feature.ai.AiThreadMessage
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.calendar.AiCalendarAction
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Event
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.Phase
 import net.thunderbird.feature.ai.internal.summary.AiSummaryContract.State
+import net.thunderbird.feature.ai.internal.thread.AiThreadSummaryAction
 import net.thunderbird.feature.ai.internal.translate.AiTranslateAction
 import net.thunderbird.feature.ai.internal.ui.AiCardError
 import net.thunderbird.feature.ai.internal.ui.AiOnCard
@@ -57,6 +59,8 @@ internal class DefaultAiMessageSummary : AiMessageSummary {
         messageKey: String,
         subject: String?,
         textProvider: () -> String,
+        threadKey: String,
+        threadMessagesProvider: suspend () -> List<AiThreadMessage>,
         modifier: Modifier,
     ) {
         val viewModel: AiSummaryContract.ViewModel = koinViewModel<AiSummaryViewModel>(key = messageKey)
@@ -74,6 +78,13 @@ internal class DefaultAiMessageSummary : AiMessageSummary {
                 } else {
                     null
                 },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            AiThreadSummaryAction(
+                accountId = accountId,
+                messageKey = messageKey,
+                threadKey = threadKey,
+                messagesProvider = threadMessagesProvider,
                 modifier = Modifier.fillMaxWidth(),
             )
             AiTranslateAction(

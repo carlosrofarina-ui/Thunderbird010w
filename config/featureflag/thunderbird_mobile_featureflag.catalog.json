@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-11-30.5",
+  "version": "2026-12-01.1",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -198,6 +198,11 @@
       "key": "ai_messaging",
       "default": true,
       "description": "Forwards chosen alerts to a Telegram bot configured by the user and adds a 'Share to WhatsApp' action to messages and AI summaries."
+    },
+    {
+      "key": "ai_thread_summary",
+      "default": true,
+      "description": "Lets the user summarize all messages of a conversation, with decisions, pending items and who is doing what."
     }
   ],
   "overrides": {

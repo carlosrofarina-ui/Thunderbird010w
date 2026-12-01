@@ -64,6 +64,18 @@ class DefaultAiFeatureAvailabilityTest {
     }
 
     @Test
+    fun `thread summary should be available only with its own flag and the assistant flag`() {
+        val withBoth = createTestSubject(
+            GeneratedFeatureFlagKey.AI_ASSISTANT,
+            GeneratedFeatureFlagKey.AI_THREAD_SUMMARY,
+        )
+        val onlyAssistant = createTestSubject(GeneratedFeatureFlagKey.AI_ASSISTANT)
+
+        assertThat(withBoth.isAvailable(AiFeature.ThreadSummary)).isTrue()
+        assertThat(onlyAssistant.isAvailable(AiFeature.ThreadSummary)).isFalse()
+    }
+
+    @Test
     fun `translate should be available only with its own flag and the assistant flag`() {
         val withBoth = createTestSubject(
             GeneratedFeatureFlagKey.AI_ASSISTANT,

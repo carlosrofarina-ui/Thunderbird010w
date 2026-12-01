@@ -49,6 +49,9 @@ import net.thunderbird.feature.ai.internal.telegram.TelegramClient
 import net.thunderbird.feature.ai.internal.telegram.TelegramStateConfigStore
 import net.thunderbird.feature.ai.internal.telegram.TelegramStateStore
 import net.thunderbird.feature.ai.internal.telegram.TelegramTextProvider
+import net.thunderbird.feature.ai.internal.thread.AiThreadSummaryCache
+import net.thunderbird.feature.ai.internal.thread.AiThreadSummaryViewModel
+import net.thunderbird.feature.ai.internal.thread.InMemoryAiThreadSummaryCache
 import net.thunderbird.feature.ai.internal.translate.AiTranslateViewModel
 import net.thunderbird.feature.ai.internal.translate.DeviceLanguageProvider
 import net.thunderbird.feature.ai.internal.ui.AiSettingsViewModel
@@ -192,6 +195,18 @@ val featureAiModule = module {
             consentRepository = get(),
             textGenerator = get(),
             localDateTimeProvider = get(),
+            backgroundDispatcher = Dispatchers.Default,
+        )
+    }
+
+    single<AiThreadSummaryCache> { InMemoryAiThreadSummaryCache() }
+    viewModel {
+        AiThreadSummaryViewModel(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
+            cache = get(),
             backgroundDispatcher = Dispatchers.Default,
         )
     }
