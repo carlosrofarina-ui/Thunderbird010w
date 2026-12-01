@@ -61,6 +61,7 @@ fun ensureE2eAccount(): AccountId {
 
     return when (val result = runBlocking { creator.createAccount(account) }) {
         is AccountSetupExternalContract.AccountCreator.AccountCreatorResult.Success -> result.accountId
+
         is AccountSetupExternalContract.AccountCreator.AccountCreatorResult.Error ->
             error("Could not create the E2E account: ${result.message}")
     }
