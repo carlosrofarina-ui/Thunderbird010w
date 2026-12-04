@@ -12,6 +12,7 @@ import com.fsck.k9.notification.NotificationController
 import com.fsck.k9.notification.NotificationExtraActionProvider
 import com.fsck.k9.ui.focus.DefaultFocusActions
 import com.fsck.k9.ui.focus.DefaultFocusNotificationGate
+import com.fsck.k9.ui.focus.FocusBanner
 import com.fsck.k9.ui.focus.FocusEndWorker
 import com.fsck.k9.ui.focus.FocusExitNotifier
 import com.fsck.k9.ui.focus.FocusScheduler
@@ -206,6 +207,9 @@ val uiModule = module {
             resourceProvider = get(),
             controller = get(),
         )
+    }
+    single {
+        FocusBanner(featureFlagProvider = get(), store = get(), controller = get(), actions = get())
     }
     single<FocusActions> {
         DefaultFocusActions(controller = get(), scheduler = get(), exitNotifier = get())

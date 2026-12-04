@@ -43,6 +43,7 @@ import com.fsck.k9.search.isUnified
 import com.fsck.k9.search.unifiedFolderRole
 import com.fsck.k9.ui.BuildConfig
 import com.fsck.k9.ui.R
+import com.fsck.k9.ui.focus.FocusBanner
 import com.fsck.k9.ui.permissions.StartupPermissionsHelper
 import com.fsck.k9.ui.base.BaseActivity
 import com.fsck.k9.ui.messagelist.DefaultFolderProvider
@@ -117,6 +118,7 @@ open class MessageHomeActivity :
     OnSwitchCompleteListener {
 
     private val accountManager: LegacyAccountManager by inject()
+    private val focusBanner: FocusBanner by inject()
     private val defaultFolderProvider: DefaultFolderProvider by inject()
     private val generalSettingsManager: GeneralSettingsManager by inject()
     private val messagingController: MessagingController by inject()
@@ -192,6 +194,7 @@ open class MessageHomeActivity :
 
         initializeActionBar()
         initializeDrawer()
+        focusBanner.attach(this)
 
         // Fork MandAI: ask once for notifications and for running without battery restrictions.
         val startupPermissionsHelper = StartupPermissionsHelper(this)
