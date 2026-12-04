@@ -52,6 +52,8 @@ internal data class AiBackup(
     val baseUrl: String,
     val model: String,
     val telegramEnabled: Boolean,
+    // Null in backups made before the limit existed; restoring those keeps the limit already installed.
+    val monthlyLimitUsd: Double? = null,
 )
 
 @Serializable

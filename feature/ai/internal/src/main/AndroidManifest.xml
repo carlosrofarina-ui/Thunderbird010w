@@ -4,4 +4,12 @@
     <uses-feature
         android:name="android.hardware.microphone"
         android:required="false" />
+
+    <queries>
+        <!-- Package visibility (Android 11+): without this, resolveActivity() never finds the speech recognizer
+             and the microphone buttons always report "voice input unavailable". -->
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
 </manifest>

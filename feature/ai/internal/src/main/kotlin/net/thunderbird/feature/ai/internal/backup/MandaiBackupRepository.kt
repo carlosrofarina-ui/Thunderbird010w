@@ -175,6 +175,8 @@ internal class DefaultMandaiBackupRepository(
                 telegramEnabled = payload.ai.telegramEnabled,
                 telegramBotToken = secrets?.telegramBotToken ?: current.telegramBotToken,
                 telegramChatId = secrets?.telegramChatId ?: current.telegramChatId,
+                monthlyLimitUsd = payload.ai.monthlyLimitUsd?.takeIf { it.isFinite() && it >= 0.0 }
+                    ?: current.monthlyLimitUsd,
             ),
         )
     }
@@ -254,6 +256,7 @@ internal class DefaultMandaiBackupRepository(
         baseUrl = baseUrl,
         model = model,
         telegramEnabled = telegramEnabled,
+        monthlyLimitUsd = monthlyLimitUsd,
     )
 
     private fun AiSettings.toSecretsBackup() = SecretsBackup(

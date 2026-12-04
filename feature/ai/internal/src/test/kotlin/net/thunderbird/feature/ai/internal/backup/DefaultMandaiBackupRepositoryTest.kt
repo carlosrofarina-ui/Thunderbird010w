@@ -220,6 +220,38 @@ class DefaultMandaiBackupRepositoryTest {
         assertThat(saved.telegramChatId).isEqualTo(SECRET_CHAT_ID)
     }
 
+    @Test
+    fun `should back up and restore the monthly spending limit`() = runTest {
+        val fixture = Fixture(aiSettings = AiSettings(apiKey = SECRET_API_KEY, monthlyLimitUsd = 12.5))
+
+        val text = fixture.testSubject.createBackup(password = null, includeSecrets = false)
+        val payload = (fixture.testSubject.readBackup(text, password = null) as BackupReadResult.Success).payload
+        val other = Fixture(aiSettings = AiSettings(apiKey = SECRET_API_KEY, monthlyLimitUsd = 0.0))
+        other.testSubject.restore(payload)
+
+        assertThat(payload.ai.monthlyLimitUsd).isEqualTo(12.5)
+        assertThat(other.ai.saved.last().monthlyLimitUsd).isEqualTo(12.5)
+    }
+
+    @Test
+    fun `should keep the installed limit when an old backup has none`() = runTest {
+        val fixture = Fixture(aiSettings = AiSettings(apiKey = SECRET_API_KEY, monthlyLimitUsd = 7.0))
+
+        fixture.testSubject.restore(samplePayloadWithoutSecrets())
+
+        assertThat(fixture.ai.saved.last().monthlyLimitUsd).isEqualTo(7.0)
+    }
+
+    @Test
+    fun `should ignore an invalid limit in the file`() = runTest {
+        val fixture = Fixture(aiSettings = AiSettings(apiKey = SECRET_API_KEY, monthlyLimitUsd = 7.0))
+        val payload = samplePayloadWithoutSecrets().let { it.copy(ai = it.ai.copy(monthlyLimitUsd = -3.0)) }
+
+        fixture.testSubject.restore(payload)
+
+        assertThat(fixture.ai.saved.last().monthlyLimitUsd).isEqualTo(7.0)
+    }
+
     private fun plainEnvelope(payload: BackupPayload): String = serializer.encodeEnvelope(
         BackupEnvelope(
             createdAtMillis = 1L,
@@ -228,15 +260,15 @@ class DefaultMandaiBackupRepositoryTest {
         ),
     )
 
-    private class Fixture {
-        val ai = FakeAiSettingsRepository(
-            AiSettings(
-                isEnabled = false,
-                apiKey = SECRET_API_KEY,
-                telegramBotToken = SECRET_BOT_TOKEN,
-                telegramChatId = SECRET_CHAT_ID,
-            ),
-        )
+    private class Fixture(
+        aiSettings: AiSettings = AiSettings(
+            isEnabled = false,
+            apiKey = SECRET_API_KEY,
+            telegramBotToken = SECRET_BOT_TOKEN,
+            telegramChatId = SECRET_CHAT_ID,
+        ),
+    ) {
+        val ai = FakeAiSettingsRepository(aiSettings)
         val autoCalendar = FakeAutoCalendarSettingsRepository()
         val entries = FakeAutoCalendarEntryStore()
         val taskSettings = FakeTaskSettingsRepository(initial = TaskSettings(enabled = true))

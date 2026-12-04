@@ -4,8 +4,6 @@ import java.time.LocalDateTime
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
-import net.thunderbird.core.featureflag.FeatureFlagProvider
-import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.ai.AiBillExtractor
 import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
@@ -167,12 +165,12 @@ val featureAiModule = module {
     single<AiUsageConfigStore> { DefaultAiUsageConfigStore(provider = get()) }
     single<AiUsageRepository> { DefaultAiUsageRepository(configStore = get()) }
     single<AiUsageNotifier> { AndroidAiUsageNotifier(context = get()) }
+    // Always records: the monthly cap is enforced from these totals, so the "ai_usage" flag (which only shows the
+    // report screen) must not stop the spending from being counted.
     single<AiUsageRecorder> {
-        val featureFlagProvider: FeatureFlagProvider = get()
         DefaultAiUsageRecorder(
             repository = get(),
             priceTable = get(),
-            isEnabled = { featureFlagProvider.provide(GeneratedFeatureFlagKey.AI_USAGE).isEnabled() },
         )
     }
 
