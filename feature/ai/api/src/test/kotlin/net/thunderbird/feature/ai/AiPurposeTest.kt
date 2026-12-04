@@ -39,5 +39,6 @@ class AiPurposeTest {
         assertThat(AiPurpose.Translate.isAutomatic).isFalse()
         assertThat(AiPurpose.Search.isAutomatic).isFalse()
         assertThat(AiPurpose.Attachment.isAutomatic).isFalse()
+        assertThat(AiPurpose.Contact.isAutomatic).isFalse()
     }
 }

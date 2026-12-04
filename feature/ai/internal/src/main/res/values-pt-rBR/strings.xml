@@ -288,6 +288,7 @@
     <string name="ai_internal_usage_purpose_focus">Modo foco</string>
     <string name="ai_internal_usage_purpose_phishing">Verificação de phishing</string>
     <string name="ai_internal_usage_purpose_report">Relatório semanal</string>
+    <string name="ai_internal_usage_purpose_contact">Histórico do contato</string>
     <string name="ai_internal_usage_purpose_signature">Assinaturas</string>
     <string name="ai_internal_usage_purpose_connection_test">Teste de conexão</string>
     <string name="ai_internal_usage_purpose_general">Outras</string>

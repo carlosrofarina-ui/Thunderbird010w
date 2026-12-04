@@ -287,6 +287,7 @@
     <string name="ai_internal_usage_purpose_phishing">Phishing check</string>
     <string name="ai_internal_usage_purpose_signature">Signatures</string>
     <string name="ai_internal_usage_purpose_report">Weekly report</string>
+    <string name="ai_internal_usage_purpose_contact">Contact history</string>
     <string name="ai_internal_usage_purpose_voice">Voice commands</string>
     <string name="ai_internal_usage_purpose_focus">Focus mode</string>
     <string name="ai_internal_usage_purpose_connection_test">Connection test</string>
