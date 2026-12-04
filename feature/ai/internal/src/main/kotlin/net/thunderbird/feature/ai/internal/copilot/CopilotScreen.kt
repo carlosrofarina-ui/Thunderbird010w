@@ -64,6 +64,7 @@ import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestContract.ItemPhase
+import net.thunderbird.feature.ai.internal.focus.FocusQuickButton
 import net.thunderbird.feature.ai.internal.report.WeeklyReportContent
 import net.thunderbird.feature.ai.internal.report.WeeklyReportContract
 import net.thunderbird.feature.ai.internal.report.WeeklyReportViewModel
@@ -86,6 +87,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val BubbleShape = RoundedCornerShape(24.dp)
 
+@Suppress("LongMethod")
 @Composable
 internal fun CopilotScreen(
     onBack: () -> Unit,
@@ -156,6 +158,9 @@ internal fun CopilotScreen(
             onShortcutClick = { dispatch(CopilotContract.Event.OnShortcutClick(it)) },
             onEvent = { dispatch(it) },
             modifier = Modifier.padding(innerPadding),
+            extraContent = {
+                if (availability.isAvailable(AiFeature.Focus)) FocusQuickButton()
+            },
         )
     }
 
@@ -227,6 +232,7 @@ internal fun CopilotContent(
     onOpenMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
     showTasks: Boolean = true,
+    extraContent: @Composable () -> Unit = {},
     showWeekly: Boolean = true,
 ) {
     Column(
@@ -252,6 +258,8 @@ internal fun CopilotContent(
             .forEach { shortcut ->
                 CopilotShortcutChip(shortcut = shortcut, onClick = { onShortcutClick(shortcut) })
             }
+
+        extraContent()
 
         if (askState.question.isNotBlank() && (askState.isAnswering || askState.answer.isNotEmpty())) {
             UserBubble(text = askState.question)
@@ -288,6 +296,7 @@ private fun CopilotBody(
     onShortcutClick: (CopilotShortcut) -> Unit,
     onEvent: (CopilotContract.Event) -> Unit,
     modifier: Modifier = Modifier,
+    extraContent: @Composable () -> Unit = {},
 ) {
     when (openShortcut) {
         null -> CopilotContent(
@@ -295,6 +304,7 @@ private fun CopilotBody(
             onShortcutClick = onShortcutClick,
             onOpenMessage = onOpenMessage,
             showTasks = showTasks,
+            extraContent = extraContent,
             showWeekly = showWeekly,
             modifier = modifier,
         )

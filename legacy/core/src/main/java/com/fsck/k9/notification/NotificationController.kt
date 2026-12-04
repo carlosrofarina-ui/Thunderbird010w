@@ -15,6 +15,7 @@ class NotificationController internal constructor(
     private val sendFailedNotificationController: SendFailedNotificationController,
     private val newMailNotificationController: NewMailNotificationController,
     private val logger: Logger,
+    private val focusGate: FocusNotificationGate = FocusNotificationGate.None,
 ) {
     fun showCertificateErrorNotification(accountId: AccountId, incoming: Boolean) {
         certificateErrorNotificationController.showCertificateErrorNotification(accountId, incoming)
@@ -74,6 +75,8 @@ class NotificationController internal constructor(
 
     fun removeNewMailNotification(accountId: AccountId, messageReference: MessageReference) {
         logger.verbose(TAG) { "Removing notification for message $messageReference" }
+
+        focusGate.onMessageRemoved(accountId, messageReference)
 
         newMailNotificationController.removeNewMailNotifications(accountId, clearNewMessageState = true) {
             listOf(messageReference)

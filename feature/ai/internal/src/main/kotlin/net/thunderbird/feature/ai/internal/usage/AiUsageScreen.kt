@@ -267,6 +267,7 @@ private val AiPurpose.labelResource: Int
         AiPurpose.Signature -> R.string.ai_internal_usage_purpose_signature
         AiPurpose.Report -> R.string.ai_internal_usage_purpose_report
         AiPurpose.Voice -> R.string.ai_internal_usage_purpose_voice
+        AiPurpose.Focus -> R.string.ai_internal_usage_purpose_focus
         AiPurpose.ConnectionTest -> R.string.ai_internal_usage_purpose_connection_test
         AiPurpose.General -> R.string.ai_internal_usage_purpose_general
     }

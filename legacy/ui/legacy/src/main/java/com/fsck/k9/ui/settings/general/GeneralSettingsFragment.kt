@@ -104,6 +104,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         initializeSignatures()
         initializeWeeklyReport()
         initializeMandaiBackup()
+        initializeFocusMode()
 
         val listener = Preference.OnPreferenceChangeListener { _, newValue ->
             if (!(newValue as Boolean)) {
@@ -257,9 +258,25 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun initializeFocusMode() {
+        initializeFeaturePreference(
+            key = PREFERENCE_FOCUS_MODE,
+            flag = GeneratedFeatureFlagKey.FOCUS_MODE,
+            target = FeatureLauncherTarget.FocusMode,
+        )
+    }
+
     private fun initializeWeeklyReport() {
-        val preference = findPreference<Preference>(PREFERENCE_WEEKLY_REPORT) ?: return
-        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.WEEKLY_REPORT).isEnabled()) {
+        initializeFeaturePreference(
+            key = PREFERENCE_WEEKLY_REPORT,
+            flag = GeneratedFeatureFlagKey.WEEKLY_REPORT,
+            target = FeatureLauncherTarget.WeeklyReport,
+        )
+    }
+
+    private fun initializeFeaturePreference(key: String, flag: GeneratedFeatureFlagKey, target: FeatureLauncherTarget) {
+        val preference = findPreference<Preference>(key) ?: return
+        if (!featureFlagProvider.provide(flag).isEnabled()) {
             preference.remove()
             return
         }
@@ -267,7 +284,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         preference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
             FeatureLauncherActivity.launch(
                 context = requireContext(),
-                target = FeatureLauncherTarget.WeeklyReport,
+                target = target,
             )
             true
         }
@@ -350,6 +367,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         private const val PREFERENCE_SIGNATURES = "signatures"
         private const val PREFERENCE_WEEKLY_REPORT = "weekly_report"
         private const val PREFERENCE_MANDAI_BACKUP = "mandai_backup"
+        private const val PREFERENCE_FOCUS_MODE = "focus_mode"
         const val DEFAULT_SYNC_FILENAME = "thunderbird-sync-logs"
 
         fun create(rootKey: String? = null) = GeneralSettingsFragment().withArguments {

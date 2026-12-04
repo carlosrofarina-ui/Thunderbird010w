@@ -19,6 +19,7 @@ class AiPurposeTest {
                 AiPurpose.Phishing,
                 AiPurpose.Signature,
                 AiPurpose.Report,
+                AiPurpose.Focus,
             )
     }
 

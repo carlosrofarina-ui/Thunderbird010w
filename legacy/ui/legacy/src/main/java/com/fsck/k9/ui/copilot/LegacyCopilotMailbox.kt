@@ -2,6 +2,7 @@ package com.fsck.k9.ui.copilot
 
 import android.content.Context
 import android.content.Intent
+import app.k9mail.legacy.mailstore.MessageDetailsAccessor
 import app.k9mail.legacy.mailstore.MessageListRepository
 import app.k9mail.legacy.message.controller.MessageReference
 import com.fsck.k9.activity.MessageCompose
@@ -23,6 +24,7 @@ import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
 import net.thunderbird.feature.ai.copilot.CopilotRanking
+import net.thunderbird.feature.ai.copilot.FrequentCorrespondent
 import net.thunderbird.feature.mail.message.composer.recipient.NoReplyAddress
 
 /**
@@ -117,6 +119,57 @@ class LegacyCopilotMailbox(
         } catch (e: Exception) {
             null
         }
+    }
+
+    override suspend fun findFrequentCorrespondents(limit: Int): List<FrequentCorrespondent> =
+        withContext(Dispatchers.IO) {
+            val since = System.currentTimeMillis() - LOOK_BACK_MILLIS
+            val counts = mutableMapOf<String, Pair<String, Int>>()
+            accountManager.findAll().forEach { account -> countCorrespondents(account, since, counts) }
+            counts.entries
+                .sortedByDescending { it.value.second }
+                .take(limit)
+                .map { (email, value) -> FrequentCorrespondent(email, value.first, value.second) }
+        }
+
+    private fun countCorrespondents(
+        account: LegacyAccount,
+        since: Long,
+        counts: MutableMap<String, Pair<String, Int>>,
+    ) {
+        val ownAddresses = (account.identities.mapNotNull { it.email } + account.email).map { it.lowercase() }.toSet()
+        fun add(address: String?, personal: String?) {
+            val email = address?.lowercase()?.takeIf { it.isNotBlank() && it !in ownAddresses } ?: return
+            if (NoReplyAddress.isNoReply(email)) return
+            val current = counts[email]
+            counts[email] = (current?.first?.takeIf { it.isNotBlank() } ?: personal.orEmpty()) to
+                ((current?.second ?: 0) + 1)
+        }
+
+        account.inboxFolderId?.let { folderId ->
+            readFolder(account, folderId, since) { message ->
+                message.fromAddresses.firstOrNull()?.let { add(it.address, it.personal) }
+            }
+        }
+        account.sentFolderId?.let { folderId ->
+            readFolder(account, folderId, since) { message ->
+                message.toAddresses.forEach { add(it.address, it.personal) }
+            }
+        }
+    }
+
+    private fun readFolder(
+        account: LegacyAccount,
+        folderId: Long,
+        since: Long,
+        block: (MessageDetailsAccessor) -> Unit,
+    ) {
+        messageListRepository.getMessages(
+            accountId = account.id,
+            selection = "${MessageColumns.FOLDER_ID} = ? AND ${MessageColumns.DATE} >= ?",
+            selectionArgs = arrayOf(folderId.toString(), since.toString()),
+            sortOrder = "${MessageColumns.DATE} DESC, ${MessageColumns.ID} DESC LIMIT $MAX_MESSAGES_PER_ACCOUNT",
+        ) { message -> block(message) }
     }
 
     override fun openMessage(context: Context, key: String) {

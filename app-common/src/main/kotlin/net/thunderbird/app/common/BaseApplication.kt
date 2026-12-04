@@ -17,6 +17,7 @@ import com.fsck.k9.ui.autocalendar.AutoCalendarScheduler
 import com.fsck.k9.ui.base.AppLanguageManager
 import com.fsck.k9.ui.base.extensions.currentLocale
 import com.fsck.k9.ui.briefing.DailyBriefingScheduler
+import com.fsck.k9.ui.focus.FocusScheduler
 import com.fsck.k9.ui.report.WeeklyReportScheduler
 import com.fsck.k9.ui.rule.MailRuleScheduler
 import com.fsck.k9.ui.tasks.TasksScheduler
@@ -35,6 +36,7 @@ import net.thunderbird.components.core.logging.file.FileLogSink
 import net.thunderbird.core.ui.theme.manager.ThemeManager
 import net.thunderbird.feature.diagnostics.DiagnosticsErrorKind
 import net.thunderbird.feature.diagnostics.DiagnosticsRecorder
+import net.thunderbird.feature.widget.mandai.MandaiWidgetFocusObserver
 import net.thunderbird.feature.widget.mandai.MandaiWidgetScheduler
 import net.thunderbird.feature.widget.mandai.MandaiWidgetUpdateListener
 import net.thunderbird.legacy.logging.Log
@@ -60,6 +62,8 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
     private val dailyBriefingScheduler: DailyBriefingScheduler by inject()
     private val weeklyReportScheduler: WeeklyReportScheduler by inject()
     private val mailRuleScheduler: MailRuleScheduler by inject()
+    private val focusScheduler: FocusScheduler by inject()
+    private val mandaiWidgetFocusObserver: MandaiWidgetFocusObserver by inject()
     private val workManagerConfigurationProvider: WorkManagerConfigurationProvider by inject()
     protected val logger: Logger by inject()
     private val syncDebugFileLogSink: FileLogSink by inject(named("syncDebug"))
@@ -95,6 +99,8 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         mailRuleScheduler.start(appCoroutineScope)
         tasksScheduler.start(appCoroutineScope)
         dailyBriefingScheduler.start(appCoroutineScope)
+        focusScheduler.startTicks()
+        mandaiWidgetFocusObserver.start(appCoroutineScope)
         weeklyReportScheduler.start(appCoroutineScope)
 
         messagingListenerProvider.listeners.forEach { listener ->

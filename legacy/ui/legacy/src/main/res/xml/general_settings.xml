@@ -638,4 +638,9 @@
         android:key="mandai_backup"
         android:title="@string/ai_backup_settings_title"/>
 
+    <Preference
+        android:icon="@drawable/ic_ai_sparkle"
+        android:key="focus_mode"
+        android:title="@string/focus_drawer_item"/>
+
 </PreferenceScreen>

@@ -13,4 +13,6 @@
     <string name="mandai_widget_empty">Nada para hoje</string>
     <string name="mandai_widget_task_due">Prazo %1$s</string>
     <string name="mandai_widget_disabled">O widget do MandAI está desligado.</string>
+    <string name="mandai_widget_focus_until">Modo foco até %1$s</string>
+    <string name="mandai_widget_focus_manual">Modo foco ligado</string>
 </resources>

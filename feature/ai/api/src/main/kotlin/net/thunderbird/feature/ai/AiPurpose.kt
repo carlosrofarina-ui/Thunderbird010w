@@ -61,6 +61,9 @@ enum class AiPurpose(val isAutomatic: Boolean) {
     /** Dictating and running the spoken commands of the AssistAI. */
     Voice(isAutomatic = false),
 
+    /** Deciding whether a new message is urgent enough to break through the focus mode. */
+    Focus(isAutomatic = true),
+
     /** Any call that did not identify its purpose. */
     General(isAutomatic = false),
 }

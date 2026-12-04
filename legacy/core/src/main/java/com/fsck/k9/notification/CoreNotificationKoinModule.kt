@@ -18,6 +18,7 @@ val coreNotificationModule = module {
             sendFailedNotificationController = get(),
             newMailNotificationController = get(),
             logger = get(),
+            focusGate = getOrNull() ?: FocusNotificationGate.None,
         )
     }
     single { NotificationManagerCompat.from(get()) }

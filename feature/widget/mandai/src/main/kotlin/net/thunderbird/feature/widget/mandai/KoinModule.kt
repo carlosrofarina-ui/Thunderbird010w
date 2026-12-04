@@ -19,6 +19,7 @@ val featureWidgetMandaiModule = module {
             updater = get(),
         )
     }
+    single { MandaiWidgetFocusObserver(updater = get(), focusStore = get()) }
     single {
         MandaiWidgetScheduler(
             workManager = get(),

@@ -46,11 +46,17 @@ import net.thunderbird.feature.ai.internal.compose.LocalDateTimeProvider
 import net.thunderbird.feature.ai.internal.copilot.CopilotAskViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotViewModel
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusConfigStore
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusStore
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusUrgencyClassifier
+import net.thunderbird.feature.ai.internal.focus.FocusConfigStore
+import net.thunderbird.feature.ai.internal.focus.FocusViewModel
 import net.thunderbird.feature.ai.internal.meeting.DefaultAiMeetingExtractor
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultDailyBriefingNavigation
+import net.thunderbird.feature.ai.internal.navigation.DefaultFocusNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultMandaiBackupNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultWeeklyReportNavigation
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
@@ -120,12 +126,16 @@ import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
+import net.thunderbird.feature.ai.navigation.FocusNavigation
 import net.thunderbird.feature.ai.navigation.MandaiBackupNavigation
 import net.thunderbird.feature.ai.navigation.WeeklyReportNavigation
 import net.thunderbird.feature.ai.report.WeeklyReportAvailability
 import net.thunderbird.feature.ai.report.WeeklyReportSettingsRepository
 import net.thunderbird.feature.ai.search.AiSearchAssistant
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
+import net.thunderbird.feature.focus.FocusController
+import net.thunderbird.feature.focus.FocusStore
+import net.thunderbird.feature.focus.FocusUrgencyClassifier
 import net.thunderbird.feature.mail.message.rule.MailRuleStore
 import net.thunderbird.feature.mail.message.rule.RuleEngine
 import net.thunderbird.feature.mail.message.rule.RuleHistoryStore
@@ -170,6 +180,7 @@ val featureAiModule = module {
             signatureStore = get(),
             signatureAccountSource = get(),
             subscriptionHistoryStore = get(),
+            focusStore = get(),
             weeklyReportSettingsRepository = get(),
             cipher = get(),
             serializer = get(),
@@ -213,6 +224,16 @@ val featureAiModule = module {
     single<AutoCalendarNavigation> { DefaultAutoCalendarNavigation() }
     single<DailyBriefingNavigation> { DefaultDailyBriefingNavigation() }
     single<MandaiBackupNavigation> { DefaultMandaiBackupNavigation() }
+    single<FocusNavigation> { DefaultFocusNavigation() }
+    viewModel {
+        FocusViewModel(
+            store = get(),
+            controller = get(),
+            actions = get(),
+            mailbox = get(),
+            context = get(),
+        )
+    }
     single<BriefingClock> { DefaultBriefingClock() }
     single<WeeklyReportConfigStore> { DefaultWeeklyReportConfigStore(provider = get()) }
     single<WeeklyReportSettingsRepository> { DefaultWeeklyReportSettingsRepository(configStore = get()) }
@@ -445,6 +466,18 @@ val featureAiModule = module {
             textGenerator = get(),
             deviceLanguageProvider = get(),
             backgroundDispatcher = Dispatchers.Default,
+        )
+    }
+
+    single<FocusConfigStore> { DefaultFocusConfigStore(provider = get()) }
+    single<FocusStore> { DefaultFocusStore(configStore = get()) }
+    single { FocusController(store = get()) }
+    single<FocusUrgencyClassifier> {
+        DefaultFocusUrgencyClassifier(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
         )
     }
 

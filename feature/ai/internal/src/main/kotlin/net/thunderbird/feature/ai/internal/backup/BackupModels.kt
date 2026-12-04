@@ -46,6 +46,7 @@ internal data class BackupPayload(
     val mailRules: List<MailRuleBackup>? = null,
     val signatureCatalogs: List<SignatureCatalogBackup>? = null,
     val cancelledSubscriptions: List<CancelledSubscriptionBackup>? = null,
+    val focus: FocusBackup? = null,
     val weeklyReport: WeeklyReportBackup? = null,
 )
 
@@ -166,6 +167,7 @@ internal enum class BackupSection {
     MailRules,
     Signatures,
     SubscriptionHistory,
+    Focus,
     WeeklyReport,
 }
 

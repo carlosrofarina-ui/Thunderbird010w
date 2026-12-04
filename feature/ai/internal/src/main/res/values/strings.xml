@@ -288,6 +288,7 @@
     <string name="ai_internal_usage_purpose_signature">Signatures</string>
     <string name="ai_internal_usage_purpose_report">Weekly report</string>
     <string name="ai_internal_usage_purpose_voice">Voice commands</string>
+    <string name="ai_internal_usage_purpose_focus">Focus mode</string>
     <string name="ai_internal_usage_purpose_connection_test">Connection test</string>
     <string name="ai_internal_usage_purpose_general">Other</string>
 
@@ -431,6 +432,33 @@
         <item quantity="one">%1$d task due</item>
         <item quantity="other">%1$d tasks due</item>
     </plurals>
+    <string name="ai_internal_focus_title">Focus mode</string>
+    <string name="ai_internal_focus_status_title">Focus</string>
+    <string name="ai_internal_focus_inactive">Focus mode is off. Pick how long to hold new-mail notifications.</string>
+    <string name="ai_internal_focus_active_until">Focus mode is on until %1$s.</string>
+    <string name="ai_internal_focus_active_manual">Focus mode is on until you turn it off.</string>
+    <string name="ai_internal_focus_held_count">E-mails held so far: %1$d</string>
+    <string name="ai_internal_focus_turn_off">Turn off focus mode</string>
+    <string name="ai_internal_focus_dnd_on">Android Do Not Disturb is on. MandAI only reads this state and never changes it.</string>
+    <string name="ai_internal_focus_duration_30m">30 minutes</string>
+    <string name="ai_internal_focus_duration_1h">1 hour</string>
+    <string name="ai_internal_focus_duration_2h">2 hours</string>
+    <string name="ai_internal_focus_duration_tomorrow">Until tomorrow 8:00</string>
+    <string name="ai_internal_focus_duration_off">Until I turn it off</string>
+    <string name="ai_internal_focus_schedule_title">Schedule</string>
+    <string name="ai_internal_focus_schedule_enabled">Turn on automatically</string>
+    <string name="ai_internal_focus_schedule_from">From %1$s</string>
+    <string name="ai_internal_focus_schedule_to">Until %1$s</string>
+    <string name="ai_internal_focus_vip_title">VIP senders</string>
+    <string name="ai_internal_focus_vip_text">Mail from these addresses always notifies, even in focus mode.</string>
+    <string name="ai_internal_focus_vip_hint">E-mail address</string>
+    <string name="ai_internal_focus_vip_add">Add</string>
+    <string name="ai_internal_focus_vip_remove">Remove</string>
+    <string name="ai_internal_focus_vip_suggestions">People you write with most</string>
+    <string name="ai_internal_focus_privacy">With AI on and your consent for the account, only the sender, subject and a short snippet of each held e-mail are sent to the provider to spot urgent ones. Without AI, only VIPs get through. Appointment and follow-up reminders always notify.</string>
+    <string name="ai_internal_focus_quick_on">Turn on focus mode</string>
+    <string name="ai_internal_focus_quick_off">Turn off focus mode</string>
+    <string name="ai_internal_backup_section_focus">Focus mode (VIPs and schedule)</string>
     <string name="ai_internal_weekly_title">Your week</string>
     <string name="ai_internal_weekly_loading">Counting your week…</string>
     <string name="ai_internal_weekly_failed">Could not read your messages. Try again later.</string>

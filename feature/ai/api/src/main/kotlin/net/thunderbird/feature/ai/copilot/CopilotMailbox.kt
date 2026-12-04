@@ -30,10 +30,21 @@ data class CopilotNewsletterSender(
 )
 
 /**
+ * A person the user exchanges e-mail with: how many received messages came from them plus how many sent messages
+ * went to them, in the last 30 days.
+ */
+data class FrequentCorrespondent(
+    val email: String,
+    val name: String,
+    val count: Int,
+)
+
+/**
  * Gives the Copilot hub access to the mailbox. Implemented by the mail app, which owns the message storage.
  *
  * Lookups read local data only and never contact a server or an AI provider.
  */
+@Suppress("TooManyFunctions")
 interface CopilotMailbox {
     suspend fun findImportantUnread(limit: Int): List<CopilotMessage>
 
@@ -64,6 +75,12 @@ interface CopilotMailbox {
      * @return `false` if the message has no unsubscribe link.
      */
     suspend fun unsubscribe(context: Context, key: String): Boolean
+
+    /**
+     * The people the user exchanges the most e-mail with (received from, plus sent to), most frequent first,
+     * leaving out the user's own addresses and automated senders. Empty when the mailbox can't tell.
+     */
+    suspend fun findFrequentCorrespondents(limit: Int): List<FrequentCorrespondent> = emptyList()
 
     fun openMessage(context: Context, key: String)
 

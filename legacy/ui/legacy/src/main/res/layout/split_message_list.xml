@@ -48,6 +48,39 @@
                 android:layout_height="wrap_content"
                 />
 
+            <LinearLayout
+                android:id="@+id/focus_banner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="?attr/colorSecondaryContainer"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="8dp"
+                android:visibility="gone"
+                >
+
+                <TextView
+                    android:id="@+id/focus_banner_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:paddingTop="8dp"
+                    android:paddingBottom="8dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSecondaryContainer"
+                    />
+
+                <Button
+                    android:id="@+id/focus_banner_off"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/focus_indicator_turn_off"
+                    />
+
+            </LinearLayout>
+
         </com.google.android.material.appbar.AppBarLayout>
 
         <FrameLayout

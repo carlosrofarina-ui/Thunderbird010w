@@ -79,4 +79,9 @@ enum class AiFeature {
      * Dictate into the AssistAI and the composer, and run the spoken action commands.
      */
     Voice,
+
+    /**
+     * Decide whether a new message is urgent while the focus mode holds notifications.
+     */
+    Focus,
 }

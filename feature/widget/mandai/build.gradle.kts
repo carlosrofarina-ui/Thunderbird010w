@@ -19,6 +19,7 @@ dependencies {
     implementation(projects.core.featureflag)
     implementation(projects.feature.account.api)
     implementation(projects.feature.ai.api)
+    implementation(projects.feature.focus.api)
     implementation(projects.feature.launcher)
     implementation(projects.feature.mail.message.autocalendar.api)
 

@@ -70,6 +70,7 @@ internal fun MandaiWidgetContent(
     snapshot: MandaiWidgetSnapshot,
     greeting: Greeting,
     today: LocalDate,
+    focusLabel: String? = null,
 ) {
     val context = LocalContext.current
     val expanded = LocalSize.current.height >= ExpandedThreshold
@@ -85,6 +86,7 @@ internal fun MandaiWidgetContent(
                 snapshot = snapshot,
                 greeting = greeting,
                 today = today,
+                focusLabel = focusLabel,
             )
             if (snapshot.hasBriefingLine) {
                 Spacer(GlanceModifier.height(4.dp))
@@ -100,12 +102,14 @@ internal fun MandaiWidgetContent(
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun Header(
     context: Context,
     snapshot: MandaiWidgetSnapshot,
     greeting: Greeting,
     today: LocalDate,
+    focusLabel: String?,
 ) {
     Row(
         modifier = GlanceModifier.fillMaxWidth().clickable(openInboxAction(context)),
@@ -129,6 +133,17 @@ private fun Header(
                 ),
                 maxLines = 1,
             )
+            if (focusLabel != null) {
+                Text(
+                    text = focusLabel,
+                    style = TextStyle(
+                        color = BrandCyan,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                    ),
+                    maxLines = 1,
+                )
+            }
         }
         Spacer(GlanceModifier.width(8.dp))
         Column(horizontalAlignment = Alignment.Horizontal.End) {

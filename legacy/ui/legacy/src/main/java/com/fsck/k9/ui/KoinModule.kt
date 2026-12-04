@@ -7,7 +7,15 @@ import app.k9mail.core.ui.compose.common.window.FoldableStateObserver
 import app.k9mail.legacy.mailstore.MessageStoreManager
 import app.k9mail.legacy.message.controller.MessagingControllerMailChecker
 import com.fsck.k9.controller.MessagingController
+import com.fsck.k9.notification.FocusNotificationGate
+import com.fsck.k9.notification.NotificationController
 import com.fsck.k9.notification.NotificationExtraActionProvider
+import com.fsck.k9.ui.focus.DefaultFocusActions
+import com.fsck.k9.ui.focus.DefaultFocusNotificationGate
+import com.fsck.k9.ui.focus.FocusBanner
+import com.fsck.k9.ui.focus.FocusEndWorker
+import com.fsck.k9.ui.focus.FocusExitNotifier
+import com.fsck.k9.ui.focus.FocusScheduler
 import com.fsck.k9.ui.autocalendar.AiBillExtractorAdapter
 import com.fsck.k9.ui.autocalendar.AiMeetingExtractorAdapter
 import com.fsck.k9.ui.autocalendar.AutoCalendarNotifications
@@ -61,6 +69,10 @@ import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarMailbox
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarProcessor
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarScanner
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import net.thunderbird.feature.focus.FocusActions
 import net.thunderbird.feature.mail.message.autocalendar.BillExtractor
 import net.thunderbird.feature.mail.message.autocalendar.BillMessageSource
 import net.thunderbird.feature.mail.message.autocalendar.MeetingExtractor
@@ -190,6 +202,35 @@ val uiModule = module {
     }
     single<NotificationExtraActionProvider> {
         AiSummaryNotificationActionProvider(context = get(), featureFlagProvider = get(), summarizer = get())
+    }
+    single { FocusScheduler(workManager = get(), featureFlagProvider = get()) }
+    single {
+        FocusExitNotifier(
+            context = get(),
+            notificationManager = get(),
+            resourceProvider = get(),
+            controller = get(),
+        )
+    }
+    single {
+        FocusBanner(featureFlagProvider = get(), store = get(), controller = get(), actions = get())
+    }
+    single<FocusActions> {
+        DefaultFocusActions(controller = get(), scheduler = get(), exitNotifier = get())
+    }
+    single<FocusNotificationGate> {
+        DefaultFocusNotificationGate(
+            featureFlagProvider = get(),
+            controller = get(),
+            store = get(),
+            classifier = get(),
+            exitNotifier = get(),
+            notificationController = lazy { get<NotificationController>() },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        )
+    }
+    factory { (parameters: WorkerParameters) ->
+        FocusEndWorker(context = get(), parameters = parameters, exitNotifier = get())
     }
     single { SendLaterScheduler(scheduledSendStore = get(), workManager = get()) }
     factory { (parameters: WorkerParameters) ->
