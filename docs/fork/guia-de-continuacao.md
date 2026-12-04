@@ -555,6 +555,7 @@ Plano em [`docs/plans/90.md`](../plans/90.md). Flag `focus_mode` (desligada por 
 - Limitações: o menu lateral não ganhou botão (o acesso rápido é o AssistAI, o tile e Configurações); o fim de um bloco
   de agenda só some do widget no próximo redesenho; a faixa pode se sobrepor ao banner global de notificações.
   Testes novos em `:feature:focus:api` e `:feature:ai:internal`.
+
 ### Relatório semanal "Sua semana" (PR-91)
 
 Plano em [`docs/plans/91.md`](../plans/91.md). Flag `weekly_report` (desligada por padrão, ligada no debug), item "Sua

@@ -87,6 +87,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 private val BubbleShape = RoundedCornerShape(24.dp)
 
+@Suppress("LongMethod")
 @Composable
 internal fun CopilotScreen(
     onBack: () -> Unit,

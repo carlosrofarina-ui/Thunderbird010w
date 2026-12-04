@@ -11,10 +11,10 @@ import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
 import net.thunderbird.feature.ai.internal.settings.AiSettings
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
-import net.thunderbird.feature.focus.FocusState
-import net.thunderbird.feature.focus.FocusStore
 import net.thunderbird.feature.ai.report.WeeklyReportSettings
 import net.thunderbird.feature.ai.report.WeeklyReportSettingsRepository
+import net.thunderbird.feature.focus.FocusState
+import net.thunderbird.feature.focus.FocusStore
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCandidate
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntries
