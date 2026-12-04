@@ -526,6 +526,36 @@ Plano em [`docs/plans/86.md`](../plans/86.md). Flag `signature_manager` (desliga
   só por domínio, não por contato; a sugestão por IA não guarda histórico. Testes em
   `:feature:mail:message:signature:api`, `:feature:mail:message:signature:internal` e `:feature:ai:internal`.
 
+### Modo foco (PR-90)
+
+Plano em [`docs/plans/90.md`](../plans/90.md). Flag `focus_mode` (desligada por padrão, ligada no debug).
+
+- `feature/focus/api` (puro, com testes): `FocusDuration`, `FocusSchedule` (bloco que cruza a meia-noite pertence ao dia
+  em que começou), `FocusPolicy` (VIP por endereço normalizado, sem `+tag`), `FocusController` (decide sempre contra o
+  relógio, então o foco nunca dura além do prazo mesmo com o worker atrasado) e `FocusStore`. Estado único em JSON no
+  `ConfigStore` com backend exclusivo `focus_mode` (`ai/internal/focus/FocusConfigStore.kt`).
+- Ponto único no legado: `K9NotificationStrategy.shouldNotifyForMessage` consulta o gancho opcional
+  `FocusNotificationGate` (legacy/core), depois de todos os filtros normais. `DefaultFocusNotificationGate`
+  (legacy/ui) retém, registra no estado e pede à IA a urgência em segundo plano (`DefaultFocusUrgencyClassifier`,
+  `AiPurpose.Focus`, automática, então respeita o teto do PR-80; só remetente, assunto e 200 caracteres; sem IA, chave,
+  consentimento ou no teto, só VIP passa). Urgente: a notificação normal é criada depois. Ler/apagar a mensagem
+  chega por `NotificationController.removeNewMailNotification` e tira a mensagem da contagem.
+- Lembretes da agenda automática, tarefas, briefing e follow-up usam canais próprios e não passam pelo gate.
+- Saída: `FocusExitNotifier` posta uma única notificação "Durante o foco: N e-mails (X importantes)" que abre a caixa
+  de entrada. Quem dispara: `FocusEndWorker` (um trabalho no horário do fim, mais um periódico de 15 min para o fim
+  da agenda), o botão de desligar e, preguiçosamente, o próprio gate.
+- Acionamento: tile do Quick Settings (`FocusTileService`, toque liga com a última duração), botão no AssistAI
+  (`FocusQuickButton`), item "Modo foco" em Configurações e tela completa (`FeatureLauncherTarget.FocusMode`) com
+  duração, agenda, VIPs e sugestões (`CopilotMailbox.findFrequentCorrespondents`: remetentes da Caixa de entrada e
+  destinatários dos Enviados, 30 dias).
+- Indicadores: faixa abaixo da barra da lista (`FocusBanner`, nos dois layouts `message_list` e
+  `split_message_list`) e linha no cabeçalho do widget do PR-85 (`MandaiWidgetFocusObserver` redesenha ao ligar/desligar).
+- Não Perturbar: só leitura de `currentInterruptionFilter` (`DoNotDisturb.isOn`), sem permissão e sem alterar nada.
+- Backup (PR-78): campo opcional `focus` (VIPs, agenda, última duração); sessão ativa e retidos nunca entram.
+- Limitações: o menu lateral não ganhou botão (o acesso rápido é o AssistAI, o tile e Configurações); o fim de um bloco
+  de agenda só some do widget no próximo redesenho; a faixa pode se sobrepor ao banner global de notificações.
+  Testes novos em `:feature:focus:api` e `:feature:ai:internal`.
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em
