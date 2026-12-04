@@ -32,4 +32,5 @@
     <string name="weekly_report_channel_description">A weekly look at how your email went</string>
     <string name="weekly_report_notification_title">Your week in email</string>
     <string name="weekly_report_notification_text">See what you received, sent and answered this week.</string>
+    <string name="weekly_report_settings_title">Your week</string>
 </resources>

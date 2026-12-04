@@ -465,4 +465,5 @@
     <string name="ai_internal_weekly_notification_description">Receba uma notificação que abre esta tela, no dia e horário que você escolher.</string>
     <string name="ai_internal_weekly_notification_turn_on">Ligar notificação</string>
     <string name="ai_internal_weekly_notification_turn_off">Desligar notificação</string>
+    <string name="ai_internal_weekly_shortcut_description">Veja como foi o seu e-mail nesta semana</string>
 </resources>

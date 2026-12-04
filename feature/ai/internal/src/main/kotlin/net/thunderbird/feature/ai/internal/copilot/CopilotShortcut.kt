@@ -10,4 +10,5 @@ internal enum class CopilotShortcut(val isAvailable: Boolean) {
     Unsubscribe(isAvailable = true),
     ReadReceipts(isAvailable = true),
     Tasks(isAvailable = true),
+    Weekly(isAvailable = true),
 }

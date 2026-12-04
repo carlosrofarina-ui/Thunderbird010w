@@ -32,4 +32,5 @@
     <string name="weekly_report_channel_description">Um resumo semanal de como foi o seu e-mail</string>
     <string name="weekly_report_notification_title">Sua semana no e-mail</string>
     <string name="weekly_report_notification_text">Veja o que você recebeu, enviou e respondeu nesta semana.</string>
+    <string name="weekly_report_settings_title">Sua semana</string>
 </resources>

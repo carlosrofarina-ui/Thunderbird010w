@@ -465,4 +465,5 @@
     <string name="ai_internal_weekly_notification_description">Get a notification that opens this screen, at the day and time you choose.</string>
     <string name="ai_internal_weekly_notification_turn_on">Turn on notification</string>
     <string name="ai_internal_weekly_notification_turn_off">Turn off notification</string>
+    <string name="ai_internal_weekly_shortcut_description">See how your email went this week</string>
 </resources>
