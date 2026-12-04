@@ -1,5 +1,6 @@
 package com.fsck.k9.ui.focus
 
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -36,7 +37,9 @@ class FocusScheduler(
             stopTicks()
             return
         }
-        val request = PeriodicWorkRequestBuilder<FocusEndWorker>(TICK_MINUTES, TimeUnit.MINUTES).build()
+        val request = PeriodicWorkRequestBuilder<FocusEndWorker>(TICK_MINUTES, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+            .build()
         workManager.enqueueUniquePeriodicWork(TICK_WORK_NAME, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
