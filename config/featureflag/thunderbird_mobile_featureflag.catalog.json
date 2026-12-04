@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-01.14",
+  "version": "2026-12-04.15",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -268,6 +268,11 @@
       "key": "signature_manager",
       "default": false,
       "description": "Lets each account keep named signatures, pick one per context, match recipient domains and get an optional AI suggestion in the composer."
+    },
+    {
+      "key": "focus_mode",
+      "default": false,
+      "description": "Focus mode: holds new-mail notifications for a chosen time, letting through VIP senders, AI-detected urgent mail and timed reminders, with a summary when it ends."
     }
   ],
   "overrides": {
@@ -309,7 +314,8 @@
         "ai_attachments": true,
         "ai_voice": true,
         "home_widget": true,
-        "signature_manager": true
+        "signature_manager": true,
+        "focus_mode": true
       },
       "daily": {
         "display_in_app_notifications": true,
