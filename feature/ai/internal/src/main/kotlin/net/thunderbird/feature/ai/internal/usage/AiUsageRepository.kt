@@ -15,6 +15,9 @@ internal interface AiUsageRepository {
 
     suspend fun clear()
 
+    /** Every stored call, oldest first. Read-only; the weekly report sums them by week. */
+    suspend fun entries(): List<AiUsageEntry> = emptyList()
+
     suspend fun warnedMonth(): String?
 
     suspend fun markWarnedMonth(month: String)
@@ -65,6 +68,8 @@ internal class DefaultAiUsageRepository(
             byDay = byDay,
         )
     }
+
+    override suspend fun entries(): List<AiUsageEntry> = decode(configStore.config.first().recordsJson)
 
     override suspend fun clear() {
         configStore.update { current ->

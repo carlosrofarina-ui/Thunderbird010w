@@ -177,6 +177,12 @@ interface MessageStore {
     fun findMessageLocation(messageIdHeader: String): LocalMessageLocation?
 
     /**
+     * Read-only rows for the weekly report: messages dated in `[fromMillis, toMillis)`, without subject or body.
+     * Stores that cannot answer return an empty list.
+     */
+    fun getWeeklyMessageRows(fromMillis: Long, toMillis: Long): List<WeeklyMessageRowData> = emptyList()
+
+    /**
      * Return the size of this message store in bytes.
      */
     fun getSize(): Long
@@ -376,3 +382,15 @@ interface MessageStore {
 }
 
 data class LocalMessageLocation(val folderId: Long, val serverId: String)
+
+/**
+ * One message as the weekly report needs it.
+ *
+ * @property parentArrivalMillis for a sent message that answers a received one: when that one arrived.
+ */
+data class WeeklyMessageRowData(
+    val isSent: Boolean,
+    val dateMillis: Long,
+    val senderAddress: String,
+    val parentArrivalMillis: Long?,
+)

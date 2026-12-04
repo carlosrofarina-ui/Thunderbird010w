@@ -64,6 +64,9 @@ import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestContract.ItemPhase
+import net.thunderbird.feature.ai.internal.report.WeeklyReportContent
+import net.thunderbird.feature.ai.internal.report.WeeklyReportContract
+import net.thunderbird.feature.ai.internal.report.WeeklyReportViewModel
 import net.thunderbird.feature.ai.internal.task.TaskListContract
 import net.thunderbird.feature.ai.internal.task.TaskListViewModel
 import net.thunderbird.feature.ai.internal.task.TasksContent
@@ -77,6 +80,7 @@ import net.thunderbird.feature.ai.internal.voice.VoiceCommand
 import net.thunderbird.feature.ai.internal.voice.VoiceInputButton
 import net.thunderbird.feature.ai.internal.voice.VoiceSpeaker
 import net.thunderbird.feature.ai.internal.voice.VoiceTestTags
+import net.thunderbird.feature.ai.report.WeeklyReportAvailability
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -90,6 +94,7 @@ internal fun CopilotScreen(
     askViewModel: CopilotAskContract.ViewModel = koinViewModel<CopilotAskViewModel>(),
     mailbox: CopilotMailbox = koinInject(),
     availability: AiFeatureAvailability = koinInject(),
+    weeklyReportAvailability: WeeklyReportAvailability = koinInject(),
     voiceSpeaker: VoiceSpeaker = koinInject(),
 ) {
     val context = LocalContext.current
@@ -146,6 +151,7 @@ internal fun CopilotScreen(
             state = state.value,
             askState = askState.value,
             showTasks = availability.isAvailable(AiFeature.Tasks),
+            showWeekly = weeklyReportAvailability.isEnabled(),
             onOpenMessage = { mailbox.openMessage(context, it) },
             onShortcutClick = { dispatch(CopilotContract.Event.OnShortcutClick(it)) },
             onEvent = { dispatch(it) },
@@ -221,6 +227,7 @@ internal fun CopilotContent(
     onOpenMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
     showTasks: Boolean = true,
+    showWeekly: Boolean = true,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -241,6 +248,7 @@ internal fun CopilotContent(
 
         CopilotShortcut.entries
             .filter { showTasks || it != CopilotShortcut.Tasks }
+            .filter { showWeekly || it != CopilotShortcut.Weekly }
             .forEach { shortcut ->
                 CopilotShortcutChip(shortcut = shortcut, onClick = { onShortcutClick(shortcut) })
             }
@@ -275,6 +283,7 @@ private fun CopilotBody(
     state: CopilotContract.State,
     askState: CopilotAskContract.State,
     showTasks: Boolean,
+    showWeekly: Boolean,
     onOpenMessage: (String) -> Unit,
     onShortcutClick: (CopilotShortcut) -> Unit,
     onEvent: (CopilotContract.Event) -> Unit,
@@ -286,6 +295,7 @@ private fun CopilotBody(
             onShortcutClick = onShortcutClick,
             onOpenMessage = onOpenMessage,
             showTasks = showTasks,
+            showWeekly = showWeekly,
             modifier = modifier,
         )
 
@@ -293,8 +303,25 @@ private fun CopilotBody(
 
         CopilotShortcut.Tasks -> TasksPanel(onOpenMessage = onOpenMessage, modifier = modifier)
 
+        CopilotShortcut.Weekly -> WeeklyReportPanel(modifier = modifier)
+
         else -> CopilotMessageList(state = state, onEvent = onEvent, modifier = modifier)
     }
+}
+
+@Composable
+private fun WeeklyReportPanel(
+    modifier: Modifier = Modifier,
+    viewModel: WeeklyReportContract.ViewModel = koinViewModel<WeeklyReportViewModel>(),
+) {
+    val (state, dispatch) = viewModel.observe { }
+    WeeklyReportContent(
+        state = state.value,
+        onSelectAccount = { dispatch(WeeklyReportContract.Event.OnSelectAccount(it)) },
+        onGenerateInsight = { dispatch(WeeklyReportContract.Event.OnGenerateInsight) },
+        onEvent = { dispatch(it) },
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -690,6 +717,7 @@ internal val CopilotShortcut.titleRes: Int
         CopilotShortcut.Unsubscribe -> R.string.ai_internal_copilot_unsubscribe
         CopilotShortcut.ReadReceipts -> R.string.ai_internal_copilot_read_receipts
         CopilotShortcut.Tasks -> R.string.ai_internal_tasks_title
+        CopilotShortcut.Weekly -> R.string.ai_internal_weekly_title
     }
 
 private val CopilotShortcut.descriptionRes: Int
@@ -699,6 +727,7 @@ private val CopilotShortcut.descriptionRes: Int
         CopilotShortcut.Unsubscribe -> R.string.ai_internal_copilot_unsubscribe_description
         CopilotShortcut.ReadReceipts -> R.string.ai_internal_copilot_read_receipts_description
         CopilotShortcut.Tasks -> R.string.ai_internal_tasks_description
+        CopilotShortcut.Weekly -> R.string.ai_internal_weekly_shortcut_description
     }
 
 private val CopilotShortcut.icon: ImageVector
@@ -708,6 +737,7 @@ private val CopilotShortcut.icon: ImageVector
         CopilotShortcut.Unsubscribe -> Icons.Outlined.Close
         CopilotShortcut.ReadReceipts -> Icons.Outlined.MarkEmailRead
         CopilotShortcut.Tasks -> Icons.Outlined.Check
+        CopilotShortcut.Weekly -> Icons.Outlined.AllInbox
     }
 
 internal object CopilotTestTags {

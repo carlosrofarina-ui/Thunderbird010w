@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
+import net.thunderbird.feature.ai.report.WeeklyReportSettings
+import net.thunderbird.feature.ai.report.WeeklyReportSettingsRepository
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStore
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarSettings
@@ -400,3 +402,19 @@ internal fun sampleCancelledSubscription() = CancelledSubscription(
     address = "news@loja.com",
     cancelledAtMillis = 9L,
 )
+
+internal class FakeWeeklyReportSettingsRepository : WeeklyReportSettingsRepository {
+    private val state = MutableStateFlow(WeeklyReportSettings())
+
+    var current: WeeklyReportSettings
+        get() = state.value
+        set(value) {
+            state.value = value
+        }
+
+    override val settings: Flow<WeeklyReportSettings> = state
+
+    override suspend fun save(settings: WeeklyReportSettings) {
+        state.value = settings
+    }
+}

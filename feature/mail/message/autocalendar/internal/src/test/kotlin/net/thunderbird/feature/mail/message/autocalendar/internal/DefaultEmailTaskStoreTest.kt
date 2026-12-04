@@ -25,7 +25,12 @@ class DefaultEmailTaskStoreTest {
                 override fun provide(id: ConfigId): ConfigBackend = backend
             },
         ),
+        clock = { NOW },
     )
+
+    private companion object {
+        const val NOW = 1_000L
+    }
 
     private fun task(
         description: String,
@@ -77,6 +82,46 @@ class DefaultEmailTaskStoreTest {
         testSubject.updateStatus(stored.id, EmailTaskStatus.Done)
 
         assertThat(testSubject.get(stored.id)?.status).isEqualTo(EmailTaskStatus.Done)
+    }
+
+    @Test
+    fun `should record when a task is completed and clear it on reopening`() = runTest {
+        val stored = task("Pagar boleto")
+        testSubject.putAll(listOf(stored))
+
+        testSubject.updateStatus(stored.id, EmailTaskStatus.Done)
+        assertThat(testSubject.get(stored.id)?.completedAtMillis).isEqualTo(NOW)
+
+        testSubject.updateStatus(stored.id, EmailTaskStatus.Open)
+        assertThat(testSubject.get(stored.id)?.completedAtMillis).isNull()
+    }
+
+    @Test
+    fun `should keep the completion time when the same task is found again`() = runTest {
+        val stored = task("Pagar boleto")
+        testSubject.putAll(listOf(stored))
+        testSubject.updateStatus(stored.id, EmailTaskStatus.Done)
+
+        testSubject.putAll(listOf(stored))
+
+        assertThat(testSubject.get(stored.id)?.completedAtMillis).isEqualTo(NOW)
+    }
+
+    @Test
+    fun `should read tasks stored before the completion time existed`() {
+        val raw = """[{"id":"a","account":"x","message":"m","description":"d","status":"Done","created":5}]"""
+
+        val tasks = EmailTaskCodec.decode(raw)
+
+        assertThat(tasks.single().completedAtMillis).isNull()
+    }
+
+    @Test
+    fun `should round trip the completion time`() {
+        val done = task("Enviar").copy(status = EmailTaskStatus.Done, completedAtMillis = 42L)
+
+        assertThat(EmailTaskCodec.decode(EmailTaskCodec.encode(listOf(done))).single().completedAtMillis)
+            .isEqualTo(42L)
     }
 
     @Test

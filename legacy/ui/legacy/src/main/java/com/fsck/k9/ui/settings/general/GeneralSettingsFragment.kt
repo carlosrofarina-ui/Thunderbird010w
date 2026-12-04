@@ -102,6 +102,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         initializeDiagnostics()
         initializeSubscriptions()
         initializeSignatures()
+        initializeWeeklyReport()
         initializeMandaiBackup()
 
         val listener = Preference.OnPreferenceChangeListener { _, newValue ->
@@ -256,6 +257,22 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun initializeWeeklyReport() {
+        val preference = findPreference<Preference>(PREFERENCE_WEEKLY_REPORT) ?: return
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.WEEKLY_REPORT).isEnabled()) {
+            preference.remove()
+            return
+        }
+
+        preference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            FeatureLauncherActivity.launch(
+                context = requireContext(),
+                target = FeatureLauncherTarget.WeeklyReport,
+            )
+            true
+        }
+    }
+
     private fun initializeMandaiBackup() {
         val preference = findPreference<Preference>(PREFERENCE_MANDAI_BACKUP) ?: return
         if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.MANDAI_BACKUP).isEnabled()) {
@@ -331,6 +348,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         private const val PREFERENCE_DIAGNOSTICS = "diagnostics"
         private const val PREFERENCE_SUBSCRIPTIONS = "subscriptions"
         private const val PREFERENCE_SIGNATURES = "signatures"
+        private const val PREFERENCE_WEEKLY_REPORT = "weekly_report"
         private const val PREFERENCE_MANDAI_BACKUP = "mandai_backup"
         const val DEFAULT_SYNC_FILENAME = "thunderbird-sync-logs"
 

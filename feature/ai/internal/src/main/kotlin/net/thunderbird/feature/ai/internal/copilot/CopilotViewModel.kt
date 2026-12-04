@@ -67,6 +67,9 @@ internal class CopilotViewModel(
 
                 // The task list loads itself; the hub only has to open it.
                 CopilotShortcut.Tasks -> updateState { it.copy(isLoading = false) }
+
+                // The weekly report loads itself, too.
+                CopilotShortcut.Weekly -> updateState { it.copy(isLoading = false) }
             }
         }
     }
