@@ -1,5 +1,6 @@
 package com.fsck.k9.storage.messages
 
+import android.database.Cursor
 import app.k9mail.legacy.mailstore.WeeklyMessageRowData
 import com.fsck.k9.mail.Address
 import com.fsck.k9.mailstore.LockableDatabase
@@ -47,7 +48,7 @@ WHERE ts >= ? AND ts < ?
                                 isSent = cursor.getInt(0) == 1,
                                 dateMillis = cursor.getLong(1),
                                 senderAddress = firstAddress(cursor.getString(2)),
-                                parentArrivalMillis = cursor.takeUnless { it.isNull(PARENT_ARRIVAL_COLUMN) }?.getLong(PARENT_ARRIVAL_COLUMN),
+                                parentArrivalMillis = cursor.getLongOrNull(PARENT_ARRIVAL_COLUMN),
                             ),
                         )
                     }
@@ -55,6 +56,8 @@ WHERE ts >= ? AND ts < ?
             }
         }
     }
+
+    private fun Cursor.getLongOrNull(column: Int): Long? = if (isNull(column)) null else getLong(column)
 
     private fun firstAddress(senderList: String?): String {
         if (senderList.isNullOrEmpty()) return ""
