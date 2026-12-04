@@ -130,7 +130,7 @@ class WeeklyReportCalculatorTest {
         val report = build(unanswered = mapOf("acc1" to 2, "acc2" to 1))
 
         assertThat(report.total.unanswered).isEqualTo(3)
-        assertThat(report.perAccount.keys).containsExactly("acc1", "acc2")
+        assertThat(report.perAccount.keys.toList()).containsExactly("acc1", "acc2")
     }
 
     @Test

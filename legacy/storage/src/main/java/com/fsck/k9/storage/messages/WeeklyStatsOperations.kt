@@ -47,7 +47,7 @@ WHERE ts >= ? AND ts < ?
                                 isSent = cursor.getInt(0) == 1,
                                 dateMillis = cursor.getLong(1),
                                 senderAddress = firstAddress(cursor.getString(2)),
-                                parentArrivalMillis = if (cursor.isNull(PARENT_ARRIVAL_COLUMN)) null else cursor.getLong(PARENT_ARRIVAL_COLUMN),
+                                parentArrivalMillis = cursor.takeUnless { it.isNull(PARENT_ARRIVAL_COLUMN) }?.getLong(PARENT_ARRIVAL_COLUMN),
                             ),
                         )
                     }
