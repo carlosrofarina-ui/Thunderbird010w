@@ -31,3 +31,4 @@
 :feature:mail:message:rule:api:testDebugUnitTest
 :feature:mail:message:rule:internal:testDebugUnitTest
 :feature:widget:mandai:testDebugUnitTest
+:feature:focus:api:testDebugUnitTest

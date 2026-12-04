@@ -161,6 +161,7 @@ include(
     ":feature:mail:message:subscription:internal",
     ":feature:mail:message:autocalendar:api",
     ":feature:mail:message:autocalendar:internal",
+    ":feature:focus:api",
     ":feature:mail:message:rule:api",
     ":feature:mail:message:rule:internal",
     ":feature:mail:message:invite:api",
