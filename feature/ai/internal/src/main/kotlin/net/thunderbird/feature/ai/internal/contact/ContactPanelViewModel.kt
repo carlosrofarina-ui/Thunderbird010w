@@ -80,7 +80,8 @@ internal class ContactPanelViewModel(
                 val others = focus.vips.filterNot { FocusPolicy.normalizeAddress(it) == wanted }.toSet()
                 focus.copy(vips = if (isVipIn(focus.vips)) others else others + wanted)
             }
-            updateState { it.copy(isVip = isVipIn(focusStore.get().vips)) }
+            val isVip = isVipIn(focusStore.get().vips)
+            updateState { it.copy(isVip = isVip) }
         }
     }
 
@@ -90,16 +91,20 @@ internal class ContactPanelViewModel(
             val data = mailSource.load(address, ContactStatsCalculator.windowStart(now))
             rows = data.rows
             val today = Instant.ofEpochMilli(now).atZone(clock.zoneId()).toLocalDate()
+            val tasks = ContactLinks.tasksFor(address, taskStore.getAll())
+            val upcoming = ContactLinks.upcomingFor(address, entryStore.getAll(), today)
+            val summary = summaryCache.get(address)
+            val isVip = if (isFocusEnabled()) isVipIn(focusStore.get().vips) else null
             updateState {
                 it.copy(
                     isLoading = false,
                     loadFailed = false,
                     stats = ContactStatsCalculator.build(now, data.rows, data.overdueFollowUps),
-                    tasks = ContactLinks.tasksFor(address, taskStore.getAll()),
-                    upcoming = ContactLinks.upcomingFor(address, entryStore.getAll(), today),
+                    tasks = tasks,
+                    upcoming = upcoming,
                     canSummarize = availability.isAssistantAvailable() && data.rows.isNotEmpty(),
-                    summary = summaryCache.get(address),
-                    isVip = if (isFocusEnabled()) isVipIn(focusStore.get().vips) else null,
+                    summary = summary,
+                    isVip = isVip,
                 )
             }
         }

@@ -83,10 +83,8 @@ internal class ContactPanelContentTest : ComposeTest() {
     @Test
     fun `a saved summary shows its text and a refresh button`() {
         val events = mutableListOf<Event>()
-        show(
-            State(isLoading = false, stats = stats, canSummarize = true, summary = ContactSummary("Parceira antiga", 5)),
-            events,
-        )
+        val saved = ContactSummary("Parceira antiga", 5)
+        show(State(isLoading = false, stats = stats, canSummarize = true, summary = saved), events)
 
         onNodeWithTag(ContactPanelTestTags.SUMMARY).assertIsDisplayed()
         onNodeWithTag(ContactPanelTestTags.SUMMARIZE).assertDoesNotExist()

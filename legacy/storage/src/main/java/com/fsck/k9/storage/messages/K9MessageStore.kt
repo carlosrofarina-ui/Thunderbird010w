@@ -1,5 +1,6 @@
 package com.fsck.k9.storage.messages
 
+import app.k9mail.legacy.mailstore.ContactMessageRowData
 import app.k9mail.legacy.mailstore.CreateFolderInfo
 import app.k9mail.legacy.mailstore.FolderMapper
 import app.k9mail.legacy.mailstore.LocalMessageLocation
@@ -7,7 +8,6 @@ import app.k9mail.legacy.mailstore.MessageMapper
 import app.k9mail.legacy.mailstore.MessageStore
 import app.k9mail.legacy.mailstore.MoreMessages
 import app.k9mail.legacy.mailstore.SaveMessageData
-import app.k9mail.legacy.mailstore.ContactMessageRowData
 import app.k9mail.legacy.mailstore.WeeklyMessageRowData
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.Header

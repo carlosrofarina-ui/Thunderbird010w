@@ -27,7 +27,9 @@ data class ContactTarget(val address: String, val displayName: String, val accou
 fun ContactPanelHost(target: ContactTarget, context: Context, onDismiss: () -> Unit) {
     val logoProvider = koinInject<SenderLogoProvider>()
     val logo by produceState<android.graphics.Bitmap?>(initialValue = null, target.address) {
-        value = withContext(Dispatchers.IO) { runCatching { logoProvider.loadLogo(target.address, LOGO_SIZE) }.getOrNull() }
+        value = withContext(Dispatchers.IO) {
+            runCatching { logoProvider.loadLogo(target.address, LOGO_SIZE) }.getOrNull()
+        }
     }
     koinInject<AiContactPanel>().Content(
         address = target.address,
@@ -40,7 +42,12 @@ fun ContactPanelHost(target: ContactTarget, context: Context, onDismiss: () -> U
         },
         onSearch = {
             onDismiss()
-            MessageHomeActivity.actionDisplaySearch(context, searchFor(target.address), noThreading = true, newTask = false)
+            MessageHomeActivity.actionDisplaySearch(
+                context = context,
+                search = searchFor(target.address),
+                noThreading = true,
+                newTask = false,
+            )
         },
         onAddToContacts = {
             onDismiss()

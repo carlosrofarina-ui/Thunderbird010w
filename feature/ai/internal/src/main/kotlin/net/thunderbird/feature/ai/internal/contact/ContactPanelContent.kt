@@ -19,8 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -188,7 +188,8 @@ private fun SummaryCard(state: State, zoneId: ZoneId, onEvent: (Event) -> Unit) 
         val summary = state.summary
         when {
             state.isSummaryLoading -> {
-                TextBodyMedium(text = state.draft.ifBlank { stringResource(R.string.ai_internal_contact_summary_loading) })
+                val loading = stringResource(R.string.ai_internal_contact_summary_loading)
+                TextBodyMedium(text = state.draft.ifBlank { loading })
             }
 
             summary != null -> {

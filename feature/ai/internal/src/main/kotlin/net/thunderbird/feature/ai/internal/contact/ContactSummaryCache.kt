@@ -1,6 +1,8 @@
 package net.thunderbird.feature.ai.internal.contact
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import net.thunderbird.core.configstore.BaseConfigStore
 import net.thunderbird.core.configstore.Config
 import net.thunderbird.core.configstore.ConfigDefinition
@@ -24,15 +26,16 @@ internal interface ContactSummaryCache {
 
 internal class InMemoryContactSummaryCache(private val maxEntries: Int = MAX_ENTRIES) : ContactSummaryCache {
     private val entries = LinkedHashMap<String, ContactSummary>()
+    private val mutex = Mutex()
 
-    @Synchronized
-    override suspend fun get(address: String): ContactSummary? = entries[address.key()]
+    override suspend fun get(address: String): ContactSummary? = mutex.withLock { entries[address.key()] }
 
-    @Synchronized
     override suspend fun put(address: String, summary: ContactSummary) {
-        entries.remove(address.key())
-        entries[address.key()] = summary
-        while (entries.size > maxEntries) entries.remove(entries.keys.first())
+        mutex.withLock {
+            entries.remove(address.key())
+            entries[address.key()] = summary
+            while (entries.size > maxEntries) entries.remove(entries.keys.first())
+        }
     }
 }
 

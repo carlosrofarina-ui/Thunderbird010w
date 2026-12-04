@@ -17,7 +17,12 @@ import org.junit.Test
 class ContactLinksTest {
     private val today = LocalDate.of(2026, 12, 4)
 
-    private fun task(id: String, sender: String, status: EmailTaskStatus = EmailTaskStatus.Open, due: LocalDate? = null) =
+    private fun task(
+        id: String,
+        sender: String,
+        status: EmailTaskStatus = EmailTaskStatus.Open,
+        due: LocalDate? = null,
+    ) =
         EmailTask(id, "acc", id, "d$id", due, sender, "s", status, 0)
 
     private fun entry(id: String, sender: String, due: LocalDate, status: AutoCalendarEntryStatus) = AutoCalendarEntry(
