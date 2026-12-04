@@ -24,6 +24,7 @@ import net.thunderbird.feature.ai.navigation.AutoCalendarRoute
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
 import net.thunderbird.feature.ai.navigation.MandaiBackupNavigation
+import net.thunderbird.feature.ai.navigation.WeeklyReportNavigation
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsNavigation
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.diagnostics.navigation.DiagnosticsNavigation
@@ -57,6 +58,7 @@ fun FeatureLauncherNavHost(
     copilotNavigation: CopilotNavigation = koinInject(),
     autoCalendarNavigation: AutoCalendarNavigation = koinInject(),
     dailyBriefingNavigation: DailyBriefingNavigation = koinInject(),
+    weeklyReportNavigation: WeeklyReportNavigation = koinInject(),
     diagnosticsNavigation: DiagnosticsNavigation = koinInject(),
     mandaiBackupNavigation: MandaiBackupNavigation = koinInject(),
     subscriptionsNavigation: SubscriptionsNavigation = koinInject(),
@@ -198,6 +200,12 @@ fun FeatureLauncherNavHost(
         )
 
         dailyBriefingNavigation.registerRoutes(
+            navGraphBuilder = this,
+            onBack = onBack,
+            onFinish = { onBack() },
+        )
+
+        weeklyReportNavigation.registerRoutes(
             navGraphBuilder = this,
             onBack = onBack,
             onFinish = { onBack() },

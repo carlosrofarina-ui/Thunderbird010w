@@ -10,9 +10,11 @@ interface WeeklyMailSource {
 }
 
 /**
+ * @property accountNames display names by account id, for the screen only; they never go to the AI.
  * @property unansweredByAccount sent messages with an overdue follow-up reminder that nobody answered (PR-69).
  */
 data class WeeklyMailData(
     val rows: List<WeeklyMessageRow>,
     val unansweredByAccount: Map<String, Int>,
+    val accountNames: Map<String, String> = emptyMap(),
 )

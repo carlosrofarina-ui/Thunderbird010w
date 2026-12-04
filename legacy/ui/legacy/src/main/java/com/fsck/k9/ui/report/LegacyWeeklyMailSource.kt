@@ -26,10 +26,12 @@ class LegacyWeeklyMailSource(
             val now = System.currentTimeMillis()
             val rows = mutableListOf<WeeklyMessageRow>()
             val unanswered = mutableMapOf<String, Int>()
+            val names = mutableMapOf<String, String>()
             val overdue = followUpReminderStore.getAll().filter { it.dueMillis <= now }
 
             accountManager.findAll().forEach { account ->
                 val accountId = account.id.toString()
+                names[accountId] = account.profile.name.orEmpty()
                 try {
                     val store = messageStoreManager.getMessageStore(account.id)
                     store.getWeeklyMessageRows(previous.startMillis, current.endMillis).mapTo(rows) { row ->
@@ -49,6 +51,6 @@ class LegacyWeeklyMailSource(
                     // The account has no usable store; leave it out of the report.
                 }
             }
-            WeeklyMailData(rows = rows, unansweredByAccount = unanswered)
+            WeeklyMailData(rows = rows, unansweredByAccount = unanswered, accountNames = names)
         }
 }
