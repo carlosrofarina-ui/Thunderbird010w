@@ -2,7 +2,6 @@ package net.thunderbird.feature.ai.internal.compose
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,12 +20,14 @@ import net.thunderbird.components.ui.bolt.atom.button.ButtonFilled
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
-import net.thunderbird.components.ui.bolt.molecule.input.TextInput
+import net.thunderbird.components.ui.bolt.atom.textfield.TextFieldOutlined
 import net.thunderbird.components.ui.bolt.organism.AlertDialog
 import net.thunderbird.components.ui.bolt.organism.ModalBottomSheet
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.core.ui.contract.mvi.observe
 import net.thunderbird.feature.ai.AiComposeAssistant
+import net.thunderbird.feature.ai.AiFeature
+import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Effect
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Event
@@ -37,6 +38,8 @@ import net.thunderbird.feature.ai.internal.compose.AiComposeContract.State
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.Target
 import net.thunderbird.feature.ai.internal.compose.AiComposeContract.TranslationLanguage
 import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
+import net.thunderbird.feature.ai.internal.voice.VoiceInputButton
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 private val MAX_DRAFT_HEIGHT = 320.dp
@@ -57,10 +60,13 @@ internal class DefaultAiComposeAssistant : AiComposeAssistant {
             }
         }
 
+        val showMicrophone = koinInject<AiFeatureAvailability>().isAvailable(AiFeature.Voice)
+
         ModalBottomSheet(onDismissRequest = { dispatch(Event.OnDismiss) }) {
             AiComposeContent(
                 state = state.value,
                 target = Target(accountId = accountId, originalMessage = originalMessage),
+                showMicrophone = showMicrophone,
                 onEvent = { dispatch(it) },
             )
         }
@@ -73,6 +79,7 @@ internal fun AiComposeContent(
     target: Target,
     onEvent: (Event) -> Unit,
     modifier: Modifier = Modifier,
+    showMicrophone: Boolean = false,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -84,7 +91,12 @@ internal fun AiComposeContent(
         TextTitleMedium(text = stringResource(R.string.ai_internal_compose_title))
         when {
             !state.isConfigured -> TextBodyMedium(text = stringResource(R.string.ai_internal_compose_not_configured))
-            state.phase == Phase.Input -> AiComposeInput(state = state, target = target, onEvent = onEvent)
+            state.phase == Phase.Input -> AiComposeInput(
+                state = state,
+                target = target,
+                showMicrophone = showMicrophone,
+                onEvent = onEvent,
+            )
             else -> AiComposeDraft(state = state, onEvent = onEvent)
         }
     }
@@ -106,6 +118,7 @@ internal fun AiComposeContent(
 private fun AiComposeInput(
     state: State,
     target: Target,
+    showMicrophone: Boolean,
     onEvent: (Event) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -113,13 +126,25 @@ private fun AiComposeInput(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
         modifier = modifier.fillMaxWidth(),
     ) {
-        TextInput(
-            onTextChange = { onEvent(Event.OnInstructionChange(it)) },
-            text = state.instruction,
+        // The dictated text only fills the field: the user reviews it and taps the generate button.
+        TextFieldOutlined(
+            value = state.instruction,
+            onValueChange = { onEvent(Event.OnInstructionChange(it)) },
             label = stringResource(R.string.ai_internal_compose_instruction),
             isSingleLine = false,
-            contentPadding = PaddingValues(),
-            modifier = Modifier.testTag(AiComposeTestTags.INSTRUCTION),
+            trailingIcon = if (showMicrophone) {
+                {
+                    VoiceInputButton(
+                        enabled = state.phase == Phase.Input,
+                        onText = { onEvent(Event.OnInstructionChange(appendDictation(state.instruction, it))) },
+                    )
+                }
+            } else {
+                null
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag(AiComposeTestTags.INSTRUCTION),
         )
         ButtonFilled(
             text = stringResource(R.string.ai_internal_compose_generate),
@@ -300,6 +325,10 @@ private fun AiComposeLanguagePicker(
         )
     }
 }
+
+/** Appends dictated text to what the user already typed, separated by a single space. */
+internal fun appendDictation(current: String, dictated: String): String =
+    if (current.isBlank()) dictated else current.trimEnd() + " " + dictated
 
 internal object AiComposeTestTags {
     const val INSTRUCTION = "AiComposeInstruction"
