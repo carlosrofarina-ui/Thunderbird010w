@@ -136,7 +136,27 @@ private fun Body(state: State, stats: ContactStats, zoneId: ZoneId, onEvent: (Ev
             TextBodyMedium(text = "• ${entry.candidate.dueDate} ${entry.candidate.issuer.ifBlank { entry.subject }}")
         }
     }
+    state.isVip?.let { VipRow(it, onEvent) }
     if (state.canSummarize || state.summary != null) SummaryCard(state, zoneId, onEvent)
+}
+
+@Composable
+private fun VipRow(isVip: Boolean, onEvent: (Event) -> Unit) {
+    SectionCard(stringResource(R.string.ai_internal_contact_vip_title)) {
+        TextBodyMedium(
+            text = stringResource(
+                if (isVip) R.string.ai_internal_contact_vip_yes else R.string.ai_internal_contact_vip_no,
+            ),
+            modifier = Modifier.testTag(ContactPanelTestTags.VIP),
+        )
+        ButtonOutlined(
+            text = stringResource(
+                if (isVip) R.string.ai_internal_contact_vip_remove else R.string.ai_internal_contact_vip_add,
+            ),
+            onClick = { onEvent(Event.OnToggleVip) },
+            modifier = Modifier.testTag(ContactPanelTestTags.VIP_TOGGLE),
+        )
+    }
 }
 
 @Composable

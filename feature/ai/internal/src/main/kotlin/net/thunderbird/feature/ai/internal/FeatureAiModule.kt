@@ -8,6 +8,8 @@ import net.thunderbird.feature.ai.AiBillExtractor
 import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMeetingExtractor
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.ai.AiMessageSummary
 import net.thunderbird.feature.ai.contact.AiContactPanel
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
@@ -265,6 +267,10 @@ val featureAiModule = module {
             taskStore = get(),
             entryStore = get(),
             summaryCache = get(),
+            focusStore = get(),
+            isFocusEnabled = {
+                get<FeatureFlagProvider>().provide(GeneratedFeatureFlagKey.FOCUS_MODE).isEnabled()
+            },
             textGenerator = get(),
             availability = get(),
             consentRepository = get(),

@@ -107,6 +107,24 @@ internal class ContactPanelContentTest : ComposeTest() {
     }
 
     @Test
+    fun `vip row shows the state and the toggle button`() {
+        val events = mutableListOf<Event>()
+        show(State(isLoading = false, stats = stats, isVip = false), events)
+
+        onNodeWithTag(ContactPanelTestTags.VIP).assertIsDisplayed()
+        onNodeWithTag(ContactPanelTestTags.VIP_TOGGLE).performClick()
+
+        assertThat(events).containsExactly(Event.OnToggleVip)
+    }
+
+    @Test
+    fun `no vip row when focus mode is off`() {
+        show(State(isLoading = false, stats = stats, isVip = null))
+
+        onNodeWithTag(ContactPanelTestTags.VIP).assertDoesNotExist()
+    }
+
+    @Test
     fun `quick actions call back`() {
         val actions = mutableListOf<String>()
         show(State(isLoading = false, stats = stats), actions = actions)

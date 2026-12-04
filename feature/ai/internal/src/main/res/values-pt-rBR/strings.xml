@@ -526,4 +526,9 @@
     <string name="ai_internal_contact_duration_minutes">%1$d min</string>
     <string name="ai_internal_contact_duration_hours">%1$d h</string>
     <string name="ai_internal_contact_duration_days">%1$d d</string>
+    <string name="ai_internal_contact_vip_title">Modo foco</string>
+    <string name="ai_internal_contact_vip_yes">VIP: os e-mails dele sempre passam pelo modo foco.</string>
+    <string name="ai_internal_contact_vip_no">Não é VIP: as notificações dele ficam retidas enquanto o modo foco está ligado.</string>
+    <string name="ai_internal_contact_vip_add">Marcar como VIP</string>
+    <string name="ai_internal_contact_vip_remove">Remover dos VIPs</string>
 </resources>

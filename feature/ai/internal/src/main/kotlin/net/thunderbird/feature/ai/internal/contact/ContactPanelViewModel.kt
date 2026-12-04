@@ -17,6 +17,8 @@ import net.thunderbird.feature.ai.internal.briefing.BriefingClock
 import net.thunderbird.feature.ai.internal.contact.ContactPanelContract.Event
 import net.thunderbird.feature.ai.internal.contact.ContactPanelContract.State
 import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
+import net.thunderbird.feature.focus.FocusPolicy
+import net.thunderbird.feature.focus.FocusStore
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStore
 import net.thunderbird.feature.mail.message.autocalendar.EmailTaskStore
 
@@ -31,6 +33,8 @@ internal class ContactPanelViewModel(
     private val taskStore: EmailTaskStore,
     private val entryStore: AutoCalendarEntryStore,
     private val summaryCache: ContactSummaryCache,
+    private val focusStore: FocusStore,
+    private val isFocusEnabled: () -> Boolean,
     private val textGenerator: AiTextGenerator,
     private val availability: AiFeatureAvailability,
     private val consentRepository: AiConsentRepository,
@@ -54,10 +58,29 @@ internal class ContactPanelViewModel(
 
             Event.OnRefresh -> generate()
 
+            Event.OnToggleVip -> toggleVip()
+
             Event.OnGrantConsent -> viewModelScope.launch(failureHandler) {
                 rows.map { it.accountId }.toSet().forEach { consentRepository.grantConsent(it) }
                 generate()
             }
+        }
+    }
+
+    private fun isVipIn(vips: Set<String>): Boolean {
+        val wanted = FocusPolicy.normalizeAddress(address)
+        return vips.any { FocusPolicy.normalizeAddress(it) == wanted }
+    }
+
+    private fun toggleVip() {
+        if (state.value.isVip == null) return
+        viewModelScope.launch(failureHandler) {
+            val wanted = FocusPolicy.normalizeAddress(address)
+            focusStore.update { focus ->
+                val others = focus.vips.filterNot { FocusPolicy.normalizeAddress(it) == wanted }.toSet()
+                focus.copy(vips = if (isVipIn(focus.vips)) others else others + wanted)
+            }
+            updateState { it.copy(isVip = isVipIn(focusStore.get().vips)) }
         }
     }
 
@@ -76,6 +99,7 @@ internal class ContactPanelViewModel(
                     upcoming = ContactLinks.upcomingFor(address, entryStore.getAll(), today),
                     canSummarize = availability.isAssistantAvailable() && data.rows.isNotEmpty(),
                     summary = summaryCache.get(address),
+                    isVip = if (isFocusEnabled()) isVipIn(focusStore.get().vips) else null,
                 )
             }
         }

@@ -603,8 +603,8 @@ avatar do remetente na leitura abre o painel "Contato"; com a flag desligada o a
   (50 contatos, texto em claro no aparelho, como o resto dos dados locais); falha não apaga o resumo anterior.
 - Ações: escrever (mailto na conta da mensagem), buscar (Remetente/Para/Cc/Cco contém o endereço) e adicionar aos
   contatos (`ContactsContract.Intents.Insert`, sem permissão).
-- Fora deste PR: VIP do modo foco (a branch do PR-90 ainda não está em `develop`) e o avatar da lista (o toque ali
-  alterna a seleção).
+- VIP do modo foco (PR-90): linha "Modo foco" com botão marcar/remover, via `FocusStore`; só com a flag `focus_mode`
+  ligada. Fora do PR: o avatar da lista (o toque ali alterna a seleção).
 - Testes novos em `:feature:ai:api`, `:feature:ai:internal` e `:legacy:storage` (`ContactStatsOperationsTest`,
   acrescentado ao `fork-test-tasks.txt`).
 

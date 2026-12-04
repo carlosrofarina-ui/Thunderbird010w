@@ -12,6 +12,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -28,6 +30,8 @@ import net.thunderbird.feature.ai.internal.FakeAiFeatureAvailability
 import net.thunderbird.feature.ai.internal.briefing.BriefingClock
 import net.thunderbird.feature.ai.internal.contact.ContactPanelContract.Event
 import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
+import net.thunderbird.feature.focus.FocusState
+import net.thunderbird.feature.focus.FocusStore
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStore
 import net.thunderbird.feature.mail.message.autocalendar.EmailTask
@@ -50,6 +54,8 @@ class ContactPanelViewModelTest {
         EmailTask("2", "a", "m2", "Outra", null, "banana@x.com", "x", EmailTaskStatus.Open, 0),
     )
     private var loadFails = false
+    private var focusEnabled = true
+    private val focusStore = FakeFocusStore(FocusState(vips = setOf("ana@x.com")))
 
     @BeforeTest
     fun setUp() = mainDispatcher.setUp()
@@ -68,6 +74,8 @@ class ContactPanelViewModelTest {
         taskStore = FakeTasks(),
         entryStore = FakeEntries(),
         summaryCache = cache,
+        focusStore = focusStore,
+        isFocusEnabled = { focusEnabled },
         textGenerator = generator,
         availability = FakeAiFeatureAvailability(assistant),
         consentRepository = consent,
@@ -155,6 +163,41 @@ class ContactPanelViewModelTest {
     }
 
     @Test
+    fun `vip status comes from the focus mode list, ignoring case and plus tags`() = runTest {
+        focusStore.update { it.copy(vips = setOf("ana@x.com")) }
+
+        assertThat(subject().state.value.isVip).isEqualTo(true)
+    }
+
+    @Test
+    fun `not in the list is not vip`() = runTest {
+        focusStore.update { it.copy(vips = setOf("bob@x.com")) }
+
+        assertThat(subject().state.value.isVip).isEqualTo(false)
+    }
+
+    @Test
+    fun `with focus mode off there is no vip information`() = runTest {
+        focusEnabled = false
+
+        assertThat(subject().state.value.isVip).isNull()
+    }
+
+    @Test
+    fun `toggling adds and removes the contact from the list`() = runTest {
+        focusStore.update { it.copy(vips = emptySet()) }
+        val vm = subject()
+
+        vm.event(Event.OnToggleVip)
+        assertThat(focusStore.get().vips).isEqualTo(setOf("ana@x.com"))
+        assertThat(vm.state.value.isVip).isEqualTo(true)
+
+        vm.event(Event.OnToggleVip)
+        assertThat(focusStore.get().vips).isEqualTo(emptySet())
+        assertThat(vm.state.value.isVip).isEqualTo(false)
+    }
+
+    @Test
     fun `no history means no summary to ask for`() = runTest {
         rows = emptyList()
         val vm = subject()
@@ -169,6 +212,15 @@ class ContactPanelViewModelTest {
     @Test
     fun `the summary is not offered when the assistant is off`() = runTest {
         assertThat(subject(assistant = false).state.value.canSummarize).isFalse()
+    }
+
+    private class FakeFocusStore(initial: FocusState) : FocusStore {
+        private val flow = MutableStateFlow(initial)
+        override val state: StateFlow<FocusState> = flow
+        override suspend fun get() = flow.value
+        override suspend fun update(transform: (FocusState) -> FocusState) {
+            flow.value = transform(flow.value)
+        }
     }
 
     private inner class FakeTasks : EmailTaskStore {

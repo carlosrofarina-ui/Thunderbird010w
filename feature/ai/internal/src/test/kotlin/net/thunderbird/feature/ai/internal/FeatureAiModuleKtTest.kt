@@ -64,6 +64,7 @@ class FeatureAiModuleKtTest : KoinTest {
                 WeeklyMailSource::class,
                 ContactMailSource::class,
                 String::class,
+                Function0::class,
                 SubscriptionHistoryStore::class,
             ),
         )

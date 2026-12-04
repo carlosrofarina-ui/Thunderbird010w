@@ -23,6 +23,8 @@ internal interface ContactPanelContract {
         val isSummaryLoading: Boolean = false,
         val summaryError: AiError? = null,
         val needsConsent: Boolean = false,
+        /** Whether the contact is a VIP of the focus mode; `null` when the focus mode is off. */
+        val isVip: Boolean? = null,
     )
 
     sealed interface Event {
@@ -31,6 +33,9 @@ internal interface ContactPanelContract {
 
         /** Generates the summary again, replacing the saved one only if it succeeds. */
         data object OnRefresh : Event
+
+        /** Adds or removes the contact from the VIP list of the focus mode. */
+        data object OnToggleVip : Event
 
         /** The user agreed to send subjects and previews of this contact for the accounts involved. */
         data object OnGrantConsent : Event

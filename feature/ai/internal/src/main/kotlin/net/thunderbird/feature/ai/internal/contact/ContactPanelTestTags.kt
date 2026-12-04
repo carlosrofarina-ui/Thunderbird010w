@@ -11,6 +11,8 @@ internal object ContactPanelTestTags {
     const val SUMMARY = "ContactSummary"
     const val CONSENT = "ContactConsent"
     const val CONSENT_ALLOW = "ContactConsentAllow"
+    const val VIP = "ContactVip"
+    const val VIP_TOGGLE = "ContactVipToggle"
     const val COMPOSE = "ContactCompose"
     const val SEARCH = "ContactSearch"
     const val ADD = "ContactAdd"

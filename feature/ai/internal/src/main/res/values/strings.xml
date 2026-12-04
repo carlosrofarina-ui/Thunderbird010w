@@ -526,4 +526,9 @@
     <string name="ai_internal_contact_duration_minutes">%1$d min</string>
     <string name="ai_internal_contact_duration_hours">%1$d h</string>
     <string name="ai_internal_contact_duration_days">%1$d d</string>
+    <string name="ai_internal_contact_vip_title">Focus mode</string>
+    <string name="ai_internal_contact_vip_yes">VIP: its emails always get through the focus mode.</string>
+    <string name="ai_internal_contact_vip_no">Not a VIP: its notifications are held while the focus mode is on.</string>
+    <string name="ai_internal_contact_vip_add">Mark as VIP</string>
+    <string name="ai_internal_contact_vip_remove">Remove from VIPs</string>
 </resources>
