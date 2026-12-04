@@ -16,7 +16,7 @@ import kotlinx.collections.immutable.toImmutableList
 import net.thunderbird.components.ui.bolt.atom.DropdownMenuBox
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.atom.button.ButtonText
-import net.thunderbird.components.ui.bolt.atom.text.TextBodySmall
+import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 import net.thunderbird.feature.mail.message.signature.SignatureChip
 import net.thunderbird.feature.mail.message.signature.SignatureChipState
@@ -50,7 +50,8 @@ internal class DefaultSignatureChip : SignatureChip {
                 .padding(horizontal = BoltTheme.spacings.default, vertical = BoltTheme.spacings.half)
                 .testTag(SignatureChipTestTags.CHIP),
         ) {
-            TextBodySmall(
+            TextBodyMedium(
+                color = BoltTheme.colors.onSurfaceVariant,
                 text = if (state.isAiSuggested) {
                     stringResource(R.string.signature_internal_chip_label, current) + " (" +
                         stringResource(R.string.signature_internal_chip_ai_suggested) + ")"
