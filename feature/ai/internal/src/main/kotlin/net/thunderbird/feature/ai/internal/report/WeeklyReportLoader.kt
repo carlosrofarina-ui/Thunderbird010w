@@ -16,6 +16,11 @@ internal data class LoadedWeeklyReport(
     val accountNames: Map<String, String>,
 )
 
+/** What the screen needs from the loader; a seam for tests. */
+internal fun interface WeeklyReportLoading {
+    suspend fun load(nowMillis: Long, zoneId: ZoneId): LoadedWeeklyReport
+}
+
 /** Gathers the local sources of the weekly report and hands them to [WeeklyReportCalculator]. */
 internal class WeeklyReportLoader(
     private val mailSource: WeeklyMailSource,
@@ -23,8 +28,8 @@ internal class WeeklyReportLoader(
     private val subscriptionHistory: SubscriptionHistoryStore,
     private val ruleHistory: RuleHistoryStore,
     private val usageRepository: AiUsageRepository,
-) {
-    suspend fun load(nowMillis: Long, zoneId: ZoneId): LoadedWeeklyReport {
+) : WeeklyReportLoading {
+    override suspend fun load(nowMillis: Long, zoneId: ZoneId): LoadedWeeklyReport {
         val window = WeeklyWindows.current(nowMillis, zoneId)
         val previous = WeeklyWindows.previous(window, zoneId)
         val mail = mailSource.load(window, previous)

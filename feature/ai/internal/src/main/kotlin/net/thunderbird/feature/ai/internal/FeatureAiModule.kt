@@ -51,11 +51,19 @@ import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigatio
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultDailyBriefingNavigation
+import net.thunderbird.feature.ai.internal.navigation.DefaultWeeklyReportNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultMandaiBackupNavigation
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
 import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
 import net.thunderbird.feature.ai.internal.quickreply.QuickReplyCache
+import net.thunderbird.feature.ai.internal.report.DefaultWeeklyReportAvailability
+import net.thunderbird.feature.ai.internal.report.DefaultWeeklyReportConfigStore
+import net.thunderbird.feature.ai.internal.report.DefaultWeeklyReportSettingsRepository
+import net.thunderbird.feature.ai.internal.report.WeeklyReportConfigStore
+import net.thunderbird.feature.ai.internal.report.WeeklyReportLoader
+import net.thunderbird.feature.ai.internal.report.WeeklyReportLoading
+import net.thunderbird.feature.ai.internal.report.WeeklyReportViewModel
 import net.thunderbird.feature.ai.internal.rule.AiRuleInterpreter
 import net.thunderbird.feature.ai.internal.rule.AiRulesViewModel
 import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleInterpreter
@@ -113,6 +121,9 @@ import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
 import net.thunderbird.feature.ai.navigation.MandaiBackupNavigation
+import net.thunderbird.feature.ai.navigation.WeeklyReportNavigation
+import net.thunderbird.feature.ai.report.WeeklyReportAvailability
+import net.thunderbird.feature.ai.report.WeeklyReportSettingsRepository
 import net.thunderbird.feature.ai.search.AiSearchAssistant
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
 import net.thunderbird.feature.mail.message.rule.MailRuleStore
@@ -202,6 +213,29 @@ val featureAiModule = module {
     single<DailyBriefingNavigation> { DefaultDailyBriefingNavigation() }
     single<MandaiBackupNavigation> { DefaultMandaiBackupNavigation() }
     single<BriefingClock> { DefaultBriefingClock() }
+    single<WeeklyReportConfigStore> { DefaultWeeklyReportConfigStore(provider = get()) }
+    single<WeeklyReportSettingsRepository> { DefaultWeeklyReportSettingsRepository(configStore = get()) }
+    single<WeeklyReportAvailability> { DefaultWeeklyReportAvailability(featureFlagProvider = get()) }
+    single<WeeklyReportNavigation> { DefaultWeeklyReportNavigation() }
+    single<WeeklyReportLoading> {
+        WeeklyReportLoader(
+            mailSource = get(),
+            taskStore = get(),
+            subscriptionHistory = get(),
+            ruleHistory = get(),
+            usageRepository = get(),
+        )
+    }
+    viewModel {
+        WeeklyReportViewModel(
+            loader = get(),
+            textGenerator = get(),
+            availability = get(),
+            consentRepository = get(),
+            clock = get(),
+            settingsRepository = get(),
+        )
+    }
     viewModel {
         BriefingViewModel(
             entryStore = get(),
