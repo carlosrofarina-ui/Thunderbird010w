@@ -55,8 +55,11 @@ class WeeklyReportCalculatorTest {
     fun `counts received and sent per account and in total`() {
         val report = build(
             rows = listOf(
-                received(1), received(2), received(2, account = "acc2"),
-                sent(3, null), sent(3, null, account = "acc2"),
+                received(1),
+                received(2),
+                received(2, account = "acc2"),
+                sent(3, null),
+                sent(3, null, account = "acc2"),
             ),
         )
 
@@ -84,8 +87,15 @@ class WeeklyReportCalculatorTest {
 
     @Test
     fun `top senders merge case and keep five by count then address`() {
-        val rows = listOf("B@x.com" to 3, "b@X.com" to 1, "a@x.com" to 4, "c@x.com" to 1, "d@x.com" to 1,
-            "e@x.com" to 1, "f@x.com" to 1)
+        val rows = listOf(
+            "B@x.com" to 3,
+            "b@X.com" to 1,
+            "a@x.com" to 4,
+            "c@x.com" to 1,
+            "d@x.com" to 1,
+            "e@x.com" to 1,
+            "f@x.com" to 1,
+        )
             .flatMap { (s, n) -> List(n) { received(2, sender = s) } }
 
         val top = build(rows = rows).total.topSenders

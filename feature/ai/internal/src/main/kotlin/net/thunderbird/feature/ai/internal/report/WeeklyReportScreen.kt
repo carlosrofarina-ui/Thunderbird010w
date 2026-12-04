@@ -25,7 +25,6 @@ import net.thunderbird.components.ui.bolt.atom.button.ButtonFilledTonal
 import net.thunderbird.components.ui.bolt.atom.button.ButtonOutlined
 import net.thunderbird.components.ui.bolt.atom.card.CardOutlined
 import net.thunderbird.components.ui.bolt.atom.text.TextBodyMedium
-import net.thunderbird.components.ui.bolt.atom.text.TextDisplaySmall
 import net.thunderbird.components.ui.bolt.atom.text.TextTitleMedium
 import net.thunderbird.components.ui.bolt.organism.TopAppBarWithBackButton
 import net.thunderbird.components.ui.bolt.template.Scaffold
@@ -34,21 +33,9 @@ import net.thunderbird.core.ui.contract.mvi.observe
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.report.WeeklyReportContract.Event
 import net.thunderbird.feature.ai.internal.ui.aiErrorMessage
-import net.thunderbird.feature.ai.report.WeeklyAccountMetrics
 import net.thunderbird.feature.ai.report.WeeklyReport
 import net.thunderbird.feature.ai.report.WeeklyReportSettings
 import org.koin.compose.viewmodel.koinViewModel
-
-internal object WeeklyReportTestTags {
-    const val LIST = "WeeklyReportList"
-    const val EMPTY = "WeeklyReportEmpty"
-    const val RECEIVED = "WeeklyReportReceived"
-    const val SENT = "WeeklyReportSent"
-    const val CHART = "WeeklyReportChart"
-    const val INSIGHT = "WeeklyReportInsight"
-    const val GENERATE = "WeeklyReportGenerate"
-    const val TOGGLE = "WeeklyReportToggle"
-}
 
 @Composable
 internal fun WeeklyReportScreen(
@@ -156,7 +143,7 @@ private fun AccountChip(text: String, selected: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, content: @Composable () -> Unit) {
     CardOutlined(modifier = Modifier.fillMaxWidth()) {
         Column(
             verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.half),
@@ -165,119 +152,6 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
             TextTitleMedium(text = title)
             content()
         }
-    }
-}
-
-@Composable
-private fun MailCard(report: WeeklyReport, metrics: WeeklyAccountMetrics, showComparison: Boolean) {
-    SectionCard(stringResource(R.string.ai_internal_weekly_mail_title)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(BoltTheme.spacings.quadruple)) {
-            BigNumber(
-                label = stringResource(R.string.ai_internal_weekly_received),
-                value = metrics.received,
-                previous = report.previousTotal.received.takeIf { showComparison },
-                tag = WeeklyReportTestTags.RECEIVED,
-            )
-            BigNumber(
-                label = stringResource(R.string.ai_internal_weekly_sent),
-                value = metrics.sent,
-                previous = report.previousTotal.sent.takeIf { showComparison },
-                tag = WeeklyReportTestTags.SENT,
-            )
-        }
-    }
-}
-
-@Composable
-private fun BigNumber(label: String, value: Int, previous: Int?, tag: String) {
-    Column(modifier = Modifier.testTag(tag)) {
-        TextDisplaySmall(text = value.toString())
-        TextBodyMedium(text = label)
-        if (previous != null) {
-            TextBodyMedium(
-                text = stringResource(R.string.ai_internal_weekly_vs_previous, signed(value - previous)),
-                color = BoltTheme.colors.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-private fun signed(delta: Int): String = if (delta > 0) "+$delta" else delta.toString()
-
-@Composable
-private fun ChartCard(metrics: WeeklyAccountMetrics) {
-    val labels = DayOfWeek.entries.map { it.getDisplayName(TextStyle.NARROW, Locale.getDefault()) }
-    SectionCard(stringResource(R.string.ai_internal_weekly_chart_title)) {
-        WeeklyBarChart(
-            values = metrics.receivedPerDay,
-            labels = labels,
-            modifier = Modifier.fillMaxWidth().testTag(WeeklyReportTestTags.CHART),
-        )
-    }
-}
-
-@Composable
-private fun SendersCard(metrics: WeeklyAccountMetrics) {
-    SectionCard(stringResource(R.string.ai_internal_weekly_senders_title)) {
-        if (metrics.topSenders.isEmpty()) {
-            TextBodyMedium(text = stringResource(R.string.ai_internal_weekly_senders_none))
-        }
-        metrics.topSenders.forEach { sender ->
-            TextBodyMedium(text = stringResource(R.string.ai_internal_weekly_sender_line, sender.address, sender.count))
-        }
-    }
-}
-
-@Composable
-private fun ResponseCard(metrics: WeeklyAccountMetrics) {
-    SectionCard(stringResource(R.string.ai_internal_weekly_response_title)) {
-        val average = metrics.averageResponseMillis
-        TextBodyMedium(
-            text = if (average == null) {
-                stringResource(R.string.ai_internal_weekly_response_none)
-            } else {
-                durationText(average)
-            },
-        )
-        TextBodyMedium(text = stringResource(R.string.ai_internal_weekly_unanswered, metrics.unanswered))
-    }
-}
-
-@Composable
-private fun durationText(millis: Long): String {
-    val minutes = millis / MILLIS_PER_MINUTE
-    val hours = minutes / MINUTES_PER_HOUR
-    val rest = minutes % MINUTES_PER_HOUR
-    return when {
-        hours == 0L -> stringResource(R.string.ai_internal_weekly_duration_minutes, minutes)
-        rest == 0L -> stringResource(R.string.ai_internal_weekly_duration_hours, hours)
-        else -> stringResource(R.string.ai_internal_weekly_duration_hours_minutes, hours, rest)
-    }
-}
-
-private const val MILLIS_PER_MINUTE = 60_000L
-private const val MINUTES_PER_HOUR = 60L
-
-@Composable
-private fun ActivityCard(report: WeeklyReport) {
-    SectionCard(stringResource(R.string.ai_internal_weekly_activity_title)) {
-        TextBodyMedium(
-            text = stringResource(
-                R.string.ai_internal_weekly_tasks_line,
-                report.tasksCreated,
-                report.tasksCompleted,
-                signed(report.tasksCreated - report.previousTasksCreated),
-            ),
-        )
-        TextBodyMedium(text = stringResource(R.string.ai_internal_weekly_newsletters_line, report.newslettersCancelled))
-        TextBodyMedium(text = stringResource(R.string.ai_internal_weekly_rules_line, report.rulesApplied))
-        TextBodyMedium(
-            text = stringResource(
-                R.string.ai_internal_weekly_ai_line,
-                String.format(Locale.US, "%.2f", report.aiCostUsd),
-                String.format(Locale.US, "%.2f", report.previousAiCostUsd),
-            ),
-        )
     }
 }
 

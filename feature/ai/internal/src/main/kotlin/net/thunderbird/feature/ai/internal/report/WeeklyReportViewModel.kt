@@ -48,9 +48,13 @@ internal class WeeklyReportViewModel(
     override fun event(event: Event) {
         when (event) {
             is Event.OnSelectAccount -> updateState { it.copy(selectedAccountId = event.accountId) }
+
             Event.OnGenerateInsight -> generateInsight()
+
             is Event.OnToggleNotification -> saveSettings { it.copy(enabled = event.enabled) }
+
             is Event.OnSelectDay -> saveSettings { it.copy(dayOfWeek = event.dayOfWeek) }
+
             is Event.OnShiftHour -> saveSettings {
                 it.copy(hour = Math.floorMod(it.hour + event.delta, HOURS_PER_DAY))
             }
@@ -105,7 +109,9 @@ internal class WeeklyReportViewModel(
     private fun handle(result: AiTextResult) {
         when (result) {
             is AiTextResult.Delta -> updateState { it.copy(insight = it.insight + result.text) }
+
             AiTextResult.Completed -> updateState { it.copy(isInsightLoading = false) }
+
             is AiTextResult.Failed -> updateState {
                 it.copy(insight = "", isInsightLoading = false, insightError = result.error)
             }

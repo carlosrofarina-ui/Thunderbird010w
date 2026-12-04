@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import kotlinx.collections.immutable.ImmutableList
 import net.thunderbird.components.ui.bolt.atom.text.TextLabelSmall
 import net.thunderbird.components.ui.bolt.theme.BoltTheme
 
@@ -22,8 +23,8 @@ import net.thunderbird.components.ui.bolt.theme.BoltTheme
  */
 @Composable
 internal fun WeeklyBarChart(
-    values: List<Int>,
-    labels: List<String>,
+    values: ImmutableList<Int>,
+    labels: ImmutableList<String>,
     modifier: Modifier = Modifier,
 ) {
     val barColor = BoltTheme.colors.primary

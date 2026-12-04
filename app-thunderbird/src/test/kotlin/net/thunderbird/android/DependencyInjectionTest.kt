@@ -20,9 +20,9 @@ import com.fsck.k9.message.html.DisplayHtml
 import com.fsck.k9.message.html.DisplayHtmlFactory
 import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
 import com.fsck.k9.ui.briefing.DailyBriefingWorker
-import com.fsck.k9.ui.report.WeeklyReportWorker
 import com.fsck.k9.ui.followup.FollowUpWorker
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
+import com.fsck.k9.ui.report.WeeklyReportWorker
 import com.fsck.k9.ui.rule.MailRuleWorker
 import com.fsck.k9.ui.sendlater.SendLaterWorker
 import com.fsck.k9.ui.snooze.SnoozeWorker

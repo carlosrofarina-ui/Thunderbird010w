@@ -58,10 +58,12 @@ internal class DefaultEmailTaskStore(
         updateAll { task ->
             when {
                 task.id != id -> task
+
                 status == EmailTaskStatus.Done -> task.copy(
                     status = status,
                     completedAtMillis = task.completedAtMillis ?: clock(),
                 )
+
                 else -> task.copy(status = status, completedAtMillis = null)
             }
         }

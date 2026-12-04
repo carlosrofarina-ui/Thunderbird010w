@@ -51,8 +51,8 @@ import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigatio
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultDailyBriefingNavigation
-import net.thunderbird.feature.ai.internal.navigation.DefaultWeeklyReportNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultMandaiBackupNavigation
+import net.thunderbird.feature.ai.internal.navigation.DefaultWeeklyReportNavigation
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
 import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache

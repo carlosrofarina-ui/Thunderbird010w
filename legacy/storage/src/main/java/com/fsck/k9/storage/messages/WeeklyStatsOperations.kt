@@ -47,7 +47,7 @@ WHERE ts >= ? AND ts < ?
                                 isSent = cursor.getInt(0) == 1,
                                 dateMillis = cursor.getLong(1),
                                 senderAddress = firstAddress(cursor.getString(2)),
-                                parentArrivalMillis = if (cursor.isNull(3)) null else cursor.getLong(3),
+                                parentArrivalMillis = if (cursor.isNull(PARENT_ARRIVAL_COLUMN)) null else cursor.getLong(PARENT_ARRIVAL_COLUMN),
                             ),
                         )
                     }
@@ -61,3 +61,5 @@ WHERE ts >= ? AND ts < ?
         return Address.unpack(senderList).firstOrNull()?.address.orEmpty()
     }
 }
+
+private const val PARENT_ARRIVAL_COLUMN = 3
