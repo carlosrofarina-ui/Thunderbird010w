@@ -56,8 +56,7 @@ internal class MandaiWidget : GlanceAppWidget(), KoinComponent {
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
-    @Suppress("SwallowedException")
+    @Suppress("TooGenericExceptionCaught", "SwallowedException")
     private suspend fun focusLabel(context: Context, now: Instant): String? {
         if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.FOCUS_MODE).isEnabled()) return null
         return try {
