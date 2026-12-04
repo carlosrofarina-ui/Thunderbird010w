@@ -69,6 +69,8 @@ import com.fsck.k9.ui.R
 import com.fsck.k9.ui.base.extensions.withArguments
 import com.fsck.k9.ui.choosefolder.ChooseFolderActivity
 import com.fsck.k9.ui.choosefolder.ChooseFolderResultContract
+import com.fsck.k9.ui.contact.ContactPanelHost
+import com.fsck.k9.ui.contact.ContactTarget
 import com.fsck.k9.ui.helper.SizeFormatter
 import com.fsck.k9.ui.messagedetails.MessageDetailsFragment
 import com.fsck.k9.ui.messagesource.MessageSourceActivity
@@ -227,6 +229,7 @@ class MessageViewFragment :
     private var isActive: Boolean = false
 
     private val attachmentListBottomSheetState = MutableStateFlow(persistentListOf<AttachmentListItemModel>())
+    private val contactPanelState = MutableStateFlow<ContactTarget?>(null)
 
     private val interactionSettings: InteractionSettings
         get() = generalSettingsManager.getConfig().interaction
@@ -296,6 +299,7 @@ class MessageViewFragment :
             setContent {
                 themeProvider.WithTheme {
                     val attachments by attachmentListBottomSheetState.collectAsState()
+                    val contactTarget by contactPanelState.collectAsState()
                     val (stateHolder, dispatch) = messageReaderViewModel.observe { effect ->
                         when (effect) {
                             Effect.TriggerOnReplyAllListener -> onReplyAll()
@@ -331,6 +335,12 @@ class MessageViewFragment :
                                 },
                             )
                         }
+
+                        contactTarget != null -> ContactPanelHost(
+                            target = contactTarget!!,
+                            context = requireContext(),
+                            onDismiss = { contactPanelState.update { null } },
+                        )
 
                         state.showReaderActionsBottomSheet -> messageReaderBottomSheetContent.Content(
                             actions = state.messageReaderActions,
@@ -948,6 +958,12 @@ class MessageViewFragment :
             val messageDetailsFragment = MessageDetailsFragment.create(messageReference)
             messageDetailsFragment.cryptoResult = messageCryptoPresenter.cryptoResultAnnotation
             messageDetailsFragment.show(parentFragmentManager, "message_details")
+        }
+
+        override fun onContactClick(address: String, displayName: String): Boolean {
+            if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.CONTACT_PANEL).isEnabled()) return false
+            contactPanelState.update { ContactTarget(address, displayName, messageReference.accountId.toString()) }
+            return true
         }
 
         override fun onMenuItemClick(itemId: Int) {

@@ -61,6 +61,7 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
     private BottomBaselineTextView subjectView;
     private ImageView starView;
     private ImageView contactPictureView;
+    private Address fromAddress;
     private MaterialTextView fromView;
     private ImageView cryptoStatusIcon;
     private RecipientNamesView recipientNamesView;
@@ -121,6 +122,7 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
         TooltipCompat.setTooltipText(menuOverflowView, menuOverflowDescription);
 
         findViewById(R.id.participants_container).setOnClickListener(this);
+        contactPictureView.setOnClickListener(this);
 
         attachmentSummaryContainer = findViewById(R.id.attachment_summary_container);
         attachmentSummaryContainer.setOnClickListener(this);
@@ -140,8 +142,21 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
             showOverflowMenu(view);
         } else if (id == R.id.participants_container) {
             messageHeaderClickListener.onParticipantsContainerClick();
+        } else if (id == R.id.contact_picture) {
+            openContactPanelOrDetails();
         } else if (id == R.id.view_all_attachments || id == R.id.attachment_summary_container) {
             messageHeaderClickListener.onViewAllAttachmentsClick();
+        }
+    }
+
+    private void openContactPanelOrDetails() {
+        boolean handled = false;
+        if (fromAddress != null && fromAddress.getAddress() != null) {
+            String name = fromAddress.getPersonal() != null ? fromAddress.getPersonal() : "";
+            handled = messageHeaderClickListener.onContactClick(fromAddress.getAddress(), name);
+        }
+        if (!handled) {
+            messageHeaderClickListener.onParticipantsContainerClick();
         }
     }
 
@@ -225,7 +240,7 @@ public class MessageHeader extends LinearLayout implements OnClickListener, OnLo
             accountNameView.setVisibility(View.GONE);
         }
 
-        Address fromAddress = null;
+        fromAddress = null;
         Address[] fromAddresses = message.getFrom();
         if (fromAddresses.length > 0) {
             fromAddress = fromAddresses[0];
