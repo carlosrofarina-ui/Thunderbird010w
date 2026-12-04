@@ -170,6 +170,7 @@ val featureAiModule = module {
             signatureStore = get(),
             signatureAccountSource = get(),
             subscriptionHistoryStore = get(),
+            weeklyReportSettingsRepository = get(),
             cipher = get(),
             serializer = get(),
         )

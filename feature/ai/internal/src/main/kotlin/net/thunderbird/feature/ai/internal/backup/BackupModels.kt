@@ -46,6 +46,7 @@ internal data class BackupPayload(
     val mailRules: List<MailRuleBackup>? = null,
     val signatureCatalogs: List<SignatureCatalogBackup>? = null,
     val cancelledSubscriptions: List<CancelledSubscriptionBackup>? = null,
+    val weeklyReport: WeeklyReportBackup? = null,
 )
 
 @Serializable
@@ -139,6 +140,14 @@ internal data class FollowUpBackup(
 )
 
 @Serializable
+internal data class WeeklyReportBackup(
+    val enabled: Boolean,
+    val dayOfWeek: Int,
+    val hour: Int,
+    val minute: Int,
+)
+
+@Serializable
 internal data class BriefingBackup(
     val enabled: Boolean,
     val hour: Int,
@@ -157,6 +166,7 @@ internal enum class BackupSection {
     MailRules,
     Signatures,
     SubscriptionHistory,
+    WeeklyReport,
 }
 
 internal data class BackupPreviewSection(

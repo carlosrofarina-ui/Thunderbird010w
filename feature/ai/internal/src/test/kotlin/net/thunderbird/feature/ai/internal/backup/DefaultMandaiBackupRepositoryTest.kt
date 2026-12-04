@@ -1,6 +1,7 @@
 package net.thunderbird.feature.ai.internal.backup
 
 import assertk.assertThat
+import assertk.assertions.contains
 import assertk.assertions.containsExactly
 import assertk.assertions.doesNotContain
 import assertk.assertions.hasSize
@@ -19,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
 import net.thunderbird.feature.ai.internal.FakeAiSettingsRepository
 import net.thunderbird.feature.ai.internal.settings.AiSettings
+import net.thunderbird.feature.ai.report.WeeklyReportSettings
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCandidate
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
@@ -191,6 +193,43 @@ class DefaultMandaiBackupRepositoryTest {
         assertThat(fixture.briefing.saved.last()).isEqualTo(
             net.thunderbird.feature.ai.briefing.DailyBriefingSettings(enabled = false, hour = 8, minute = 15),
         )
+    }
+
+    @Test
+    fun `should restore the weekly report settings and show the section`() = runTest {
+        val fixture = Fixture()
+        val payload = samplePayloadWithoutSecrets().copy(
+            weeklyReport = WeeklyReportBackup(enabled = false, dayOfWeek = 5, hour = 18, minute = 30),
+        )
+
+        val preview = fixture.testSubject.readBackup(plainEnvelope(payload), null) as BackupReadResult.Success
+        fixture.testSubject.restore(payload)
+
+        assertThat(preview.preview.sections.map { it.section }).contains(BackupSection.WeeklyReport)
+        assertThat(fixture.weeklyReport.current)
+            .isEqualTo(WeeklyReportSettings(enabled = false, dayOfWeek = 5, hour = 18, minute = 30))
+    }
+
+    @Test
+    fun `should keep the installed weekly report settings when the backup is older`() = runTest {
+        val fixture = Fixture()
+        fixture.weeklyReport.current = WeeklyReportSettings(dayOfWeek = 3)
+
+        fixture.testSubject.restore(samplePayloadWithoutSecrets())
+
+        assertThat(fixture.weeklyReport.current.dayOfWeek).isEqualTo(3)
+    }
+
+    @Test
+    fun `should refuse a backup with an impossible notification day`() = runTest {
+        val fixture = Fixture()
+        val payload = samplePayloadWithoutSecrets().copy(
+            weeklyReport = WeeklyReportBackup(enabled = true, dayOfWeek = 9, hour = 8, minute = 0),
+        )
+
+        val result = fixture.testSubject.readBackup(plainEnvelope(payload), null)
+
+        assertThat(result).isEqualTo(BackupReadResult.Failure(BackupFailure.InvalidFile))
     }
 
     @Test
@@ -376,6 +415,7 @@ class DefaultMandaiBackupRepositoryTest {
         val templates = FakeReplyTemplateStore(initial = listOf(oldTemplate()))
         val followUps = FakeFollowUpReminderStore(initial = listOf(oldFollowUp()))
         val briefing = FakeDailyBriefingSettingsRepository()
+        val weeklyReport = FakeWeeklyReportSettingsRepository()
         val mailRules = FakeMailRuleStore(initial = listOf(sampleMailRule(id = "old-rule")))
         val signatures = FakeSignatureStore(
             initial = mapOf(FakeSignatureAccountSource.ACCOUNT_ID to sampleSignatureCatalog()),
@@ -394,6 +434,7 @@ class DefaultMandaiBackupRepositoryTest {
             signatureStore = signatures,
             signatureAccountSource = FakeSignatureAccountSource(),
             subscriptionHistoryStore = subscriptions,
+            weeklyReportSettingsRepository = weeklyReport,
             cipher = Pbkdf2AesGcmBackupCipher(),
             serializer = MandaiBackupSerializer(),
             ioDispatcher = Dispatchers.Unconfined,
