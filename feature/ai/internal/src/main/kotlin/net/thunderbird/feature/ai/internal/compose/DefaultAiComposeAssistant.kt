@@ -98,6 +98,7 @@ internal fun AiComposeContent(
                 showMicrophone = showMicrophone,
                 onEvent = onEvent,
             )
+
             else -> AiComposeDraft(state = state, onEvent = onEvent)
         }
     }
