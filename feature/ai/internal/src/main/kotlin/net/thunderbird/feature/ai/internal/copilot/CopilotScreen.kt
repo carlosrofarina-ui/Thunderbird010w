@@ -64,6 +64,7 @@ import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
 import net.thunderbird.feature.ai.internal.R
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestContract.ItemPhase
+import net.thunderbird.feature.ai.internal.focus.FocusQuickButton
 import net.thunderbird.feature.ai.internal.task.TaskListContract
 import net.thunderbird.feature.ai.internal.task.TaskListViewModel
 import net.thunderbird.feature.ai.internal.task.TasksContent
@@ -77,7 +78,6 @@ import net.thunderbird.feature.ai.internal.voice.VoiceCommand
 import net.thunderbird.feature.ai.internal.voice.VoiceInputButton
 import net.thunderbird.feature.ai.internal.voice.VoiceSpeaker
 import net.thunderbird.feature.ai.internal.voice.VoiceTestTags
-import net.thunderbird.feature.ai.internal.focus.FocusQuickButton
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 

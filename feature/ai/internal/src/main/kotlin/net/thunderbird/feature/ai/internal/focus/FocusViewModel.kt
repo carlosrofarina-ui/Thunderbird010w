@@ -31,8 +31,8 @@ internal data class FocusUiState(
     val vipError: Boolean = false,
 )
 
-internal @Suppress("TooManyFunctions")
-class FocusViewModel(
+@Suppress("TooManyFunctions")
+internal class FocusViewModel(
     private val store: FocusStore,
     private val controller: FocusController,
     private val actions: FocusActions,
