@@ -17,6 +17,7 @@ val notificationModule = module {
             contactRepository = get(),
             generalSettingsManager = get(),
             accountManager = get(),
+            focusGate = getOrNull() ?: FocusNotificationGate.None,
         )
     }
 }

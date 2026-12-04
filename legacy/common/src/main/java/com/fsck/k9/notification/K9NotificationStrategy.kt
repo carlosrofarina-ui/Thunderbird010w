@@ -23,6 +23,7 @@ class K9NotificationStrategy(
     private val contactRepository: ContactRepository,
     private val generalSettingsManager: GeneralSettingsManager,
     private val accountManager: LegacyAccountManager,
+    private val focusGate: FocusNotificationGate = FocusNotificationGate.None,
 ) : NotificationStrategy {
 
     @Suppress("ReturnCount")
@@ -80,6 +81,11 @@ class K9NotificationStrategy(
             !contactRepository.hasAnyContactFor(message.from.asList().mapNotNull { it.address.toEmailAddressOrNull() })
         ) {
             Log.v(TAG, "No notification: Message is not from a known contact")
+            return false
+        }
+
+        if (focusGate.shouldHold(accountId, message)) {
+            Log.v(TAG, "No notification: Held by the focus mode")
             return false
         }
 
