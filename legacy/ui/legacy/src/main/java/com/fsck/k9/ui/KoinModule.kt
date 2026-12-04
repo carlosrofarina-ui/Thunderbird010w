@@ -18,6 +18,9 @@ import com.fsck.k9.ui.autocalendar.LegacyBillMessageSource
 import com.fsck.k9.ui.briefing.DailyBriefingScheduler
 import com.fsck.k9.ui.briefing.DailyBriefingWorker
 import com.fsck.k9.ui.copilot.LegacyCopilotMailbox
+import com.fsck.k9.ui.report.LegacyWeeklyMailSource
+import com.fsck.k9.ui.report.WeeklyReportScheduler
+import com.fsck.k9.ui.report.WeeklyReportWorker
 import com.fsck.k9.ui.tasks.AiTaskExtractorAdapter
 import com.fsck.k9.ui.tasks.LegacyTaskMailbox
 import com.fsck.k9.ui.tasks.TasksNotifications
@@ -52,6 +55,7 @@ import net.thunderbird.core.common.inject.getList
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
+import net.thunderbird.feature.ai.report.WeeklyMailSource
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryActions
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarMailbox
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
@@ -205,6 +209,30 @@ val uiModule = module {
     }
     factory { (parameters: WorkerParameters) ->
         DailyBriefingWorker(
+            context = get(),
+            parameters = parameters,
+            availability = get(),
+            settingsRepository = get(),
+            notificationResourceProvider = get(),
+            notificationManager = get(),
+        )
+    }
+    single<WeeklyMailSource> {
+        LegacyWeeklyMailSource(
+            accountManager = get(),
+            messageStoreManager = get(),
+            followUpReminderStore = get(),
+        )
+    }
+    single {
+        WeeklyReportScheduler(
+            workManager = get(),
+            settingsRepository = get(),
+            availability = get(),
+        )
+    }
+    factory { (parameters: WorkerParameters) ->
+        WeeklyReportWorker(
             context = get(),
             parameters = parameters,
             availability = get(),

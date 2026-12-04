@@ -28,4 +28,8 @@
     <string name="daily_briefing_channel_description">Seus compromissos, tarefas e e-mails importantes do dia</string>
     <string name="daily_briefing_notification_title">Briefing do dia</string>
     <string name="daily_briefing_notification_text">Seus compromissos, tarefas, follow-ups e e-mails importantes não lidos de hoje.</string>
+    <string name="weekly_report_channel_name">Sua semana</string>
+    <string name="weekly_report_channel_description">Um resumo semanal de como foi o seu e-mail</string>
+    <string name="weekly_report_notification_title">Sua semana no e-mail</string>
+    <string name="weekly_report_notification_text">Veja o que você recebeu, enviou e respondeu nesta semana.</string>
 </resources>
