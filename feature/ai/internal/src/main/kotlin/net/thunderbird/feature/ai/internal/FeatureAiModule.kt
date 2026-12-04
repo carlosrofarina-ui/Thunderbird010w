@@ -51,6 +51,7 @@ import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigatio
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultDailyBriefingNavigation
+import net.thunderbird.feature.ai.internal.navigation.DefaultFocusNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultMandaiBackupNavigation
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
@@ -62,6 +63,7 @@ import net.thunderbird.feature.ai.internal.focus.DefaultFocusConfigStore
 import net.thunderbird.feature.ai.internal.focus.DefaultFocusStore
 import net.thunderbird.feature.ai.internal.focus.DefaultFocusUrgencyClassifier
 import net.thunderbird.feature.ai.internal.focus.FocusConfigStore
+import net.thunderbird.feature.ai.internal.focus.FocusViewModel
 import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleInterpreter
 import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleSemanticClassifier
 import net.thunderbird.feature.ai.internal.search.AiSearchViewModel
@@ -116,6 +118,7 @@ import net.thunderbird.feature.ai.navigation.AiSettingsNavigation
 import net.thunderbird.feature.ai.navigation.AutoCalendarNavigation
 import net.thunderbird.feature.ai.navigation.CopilotNavigation
 import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
+import net.thunderbird.feature.ai.navigation.FocusNavigation
 import net.thunderbird.feature.ai.navigation.MandaiBackupNavigation
 import net.thunderbird.feature.ai.search.AiSearchAssistant
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
@@ -208,6 +211,16 @@ val featureAiModule = module {
     single<AutoCalendarNavigation> { DefaultAutoCalendarNavigation() }
     single<DailyBriefingNavigation> { DefaultDailyBriefingNavigation() }
     single<MandaiBackupNavigation> { DefaultMandaiBackupNavigation() }
+    single<FocusNavigation> { DefaultFocusNavigation() }
+    viewModel {
+        FocusViewModel(
+            store = get(),
+            controller = get(),
+            actions = get(),
+            mailbox = get(),
+            context = get(),
+        )
+    }
     single<BriefingClock> { DefaultBriefingClock() }
     viewModel {
         BriefingViewModel(

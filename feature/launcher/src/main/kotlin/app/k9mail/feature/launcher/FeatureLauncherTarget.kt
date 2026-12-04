@@ -13,6 +13,7 @@ import net.thunderbird.feature.ai.navigation.AiSettingsRoute
 import net.thunderbird.feature.ai.navigation.AutoCalendarRoute
 import net.thunderbird.feature.ai.navigation.CopilotRoute
 import net.thunderbird.feature.ai.navigation.DailyBriefingRoute
+import net.thunderbird.feature.ai.navigation.FocusRoute
 import net.thunderbird.feature.ai.navigation.MandaiBackupRoute
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.diagnostics.navigation.DiagnosticsRoute
@@ -108,6 +109,8 @@ sealed class FeatureLauncherTarget(
     data object DailyBriefing : FeatureLauncherTarget(deepLinkUri = DailyBriefingRoute.route().toUri())
 
     data object Diagnostics : FeatureLauncherTarget(deepLinkUri = DiagnosticsRoute.route().toUri())
+
+    data object FocusMode : FeatureLauncherTarget(deepLinkUri = FocusRoute.route().toUri())
 
     data object MandaiBackup : FeatureLauncherTarget(deepLinkUri = MandaiBackupRoute.route().toUri())
 
