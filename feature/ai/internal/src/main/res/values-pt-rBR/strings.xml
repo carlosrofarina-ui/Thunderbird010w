@@ -286,6 +286,7 @@
     <string name="ai_internal_usage_purpose_search">Busca</string>
     <string name="ai_internal_usage_purpose_voice">Comandos de voz</string>
     <string name="ai_internal_usage_purpose_phishing">Verificação de phishing</string>
+    <string name="ai_internal_usage_purpose_report">Relatório semanal</string>
     <string name="ai_internal_usage_purpose_signature">Assinaturas</string>
     <string name="ai_internal_usage_purpose_connection_test">Teste de conexão</string>
     <string name="ai_internal_usage_purpose_general">Outras</string>
