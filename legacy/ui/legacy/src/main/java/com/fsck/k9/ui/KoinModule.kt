@@ -25,6 +25,7 @@ import com.fsck.k9.ui.autocalendar.LegacyAutoCalendarMailbox
 import com.fsck.k9.ui.autocalendar.LegacyBillMessageSource
 import com.fsck.k9.ui.briefing.DailyBriefingScheduler
 import com.fsck.k9.ui.briefing.DailyBriefingWorker
+import com.fsck.k9.ui.contact.LegacyContactMailSource
 import com.fsck.k9.ui.copilot.LegacyCopilotMailbox
 import com.fsck.k9.ui.report.LegacyWeeklyMailSource
 import com.fsck.k9.ui.report.WeeklyReportScheduler
@@ -62,6 +63,7 @@ import com.fsck.k9.ui.signature.LegacySignatureAccountSource
 import net.thunderbird.core.common.inject.getList
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
+import net.thunderbird.feature.ai.contact.ContactMailSource
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.report.WeeklyMailSource
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryActions
@@ -256,6 +258,13 @@ val uiModule = module {
             settingsRepository = get(),
             notificationResourceProvider = get(),
             notificationManager = get(),
+        )
+    }
+    single<ContactMailSource> {
+        LegacyContactMailSource(
+            accountManager = get(),
+            messageStoreManager = get(),
+            followUpReminderStore = get(),
         )
     }
     single<WeeklyMailSource> {

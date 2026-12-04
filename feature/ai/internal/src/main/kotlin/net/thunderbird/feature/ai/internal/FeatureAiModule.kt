@@ -4,6 +4,8 @@ import java.time.LocalDateTime
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
+import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 import net.thunderbird.feature.ai.AiBillExtractor
 import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
@@ -15,6 +17,7 @@ import net.thunderbird.feature.ai.AiTaskExtractor
 import net.thunderbird.feature.ai.AiTextGenerator
 import net.thunderbird.feature.ai.attachment.AiAttachmentSummary
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
+import net.thunderbird.feature.ai.contact.AiContactPanel
 import net.thunderbird.feature.ai.internal.attachment.AiAttachmentViewModel
 import net.thunderbird.feature.ai.internal.attachment.AndroidPdfTextReader
 import net.thunderbird.feature.ai.internal.attachment.AttachmentTextExtractor
@@ -43,6 +46,12 @@ import net.thunderbird.feature.ai.internal.client.OpenAiCompatibleChatClient
 import net.thunderbird.feature.ai.internal.compose.AiComposeViewModel
 import net.thunderbird.feature.ai.internal.compose.DefaultAiComposeAssistant
 import net.thunderbird.feature.ai.internal.compose.LocalDateTimeProvider
+import net.thunderbird.feature.ai.internal.contact.ConfigContactSummaryCache
+import net.thunderbird.feature.ai.internal.contact.ContactPanelViewModel
+import net.thunderbird.feature.ai.internal.contact.ContactSummaryCache
+import net.thunderbird.feature.ai.internal.contact.ContactSummaryConfigStore
+import net.thunderbird.feature.ai.internal.contact.DefaultAiContactPanel
+import net.thunderbird.feature.ai.internal.contact.DefaultContactSummaryConfigStore
 import net.thunderbird.feature.ai.internal.copilot.CopilotAskViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotViewModel
@@ -246,6 +255,26 @@ val featureAiModule = module {
             subscriptionHistory = get(),
             ruleHistory = get(),
             usageRepository = get(),
+        )
+    }
+    single<ContactSummaryConfigStore> { DefaultContactSummaryConfigStore(provider = get()) }
+    single<ContactSummaryCache> { ConfigContactSummaryCache(store = get()) }
+    single<AiContactPanel> { DefaultAiContactPanel() }
+    viewModel { (address: String) ->
+        ContactPanelViewModel(
+            address = address,
+            mailSource = get(),
+            taskStore = get(),
+            entryStore = get(),
+            summaryCache = get(),
+            focusStore = get(),
+            isFocusEnabled = {
+                get<FeatureFlagProvider>().provide(GeneratedFeatureFlagKey.FOCUS_MODE).isEnabled()
+            },
+            textGenerator = get(),
+            availability = get(),
+            consentRepository = get(),
+            clock = get(),
         )
     }
     viewModel {

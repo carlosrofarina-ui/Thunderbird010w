@@ -55,6 +55,9 @@ enum class AiPurpose(val isAutomatic: Boolean) {
     /** The highlights paragraph of the weekly report. It receives only totals and sender names. */
     Report(isAutomatic = true),
 
+    /** The relationship summary of the contact panel. It receives only subjects and short previews. */
+    Contact(isAutomatic = false),
+
     /** The connection test in the AI settings. */
     ConnectionTest(isAutomatic = false),
 

@@ -183,6 +183,13 @@ interface MessageStore {
     fun getWeeklyMessageRows(fromMillis: Long, toMillis: Long): List<WeeklyMessageRowData> = emptyList()
 
     /**
+     * Read-only rows for the contact panel: messages exchanged with [address] since [sinceMillis] and the newest older
+     * one. Subject and a short stored preview are included, never the body. Stores that cannot answer return an empty
+     * list.
+     */
+    fun getContactMessageRows(address: String, sinceMillis: Long): List<ContactMessageRowData> = emptyList()
+
+    /**
      * Return the size of this message store in bytes.
      */
     fun getSize(): Long
@@ -393,4 +400,20 @@ data class WeeklyMessageRowData(
     val dateMillis: Long,
     val senderAddress: String,
     val parentArrivalMillis: Long?,
+)
+
+/**
+ * A message exchanged with one contact, for the contact panel.
+ *
+ * @property parentDateMillis for a message that answers one from the other side of the conversation: when that one
+ * was received (or sent).
+ */
+data class ContactMessageRowData(
+    val isSent: Boolean,
+    val dateMillis: Long,
+    val threadKey: String,
+    val messageIdHeader: String?,
+    val parentDateMillis: Long?,
+    val subject: String,
+    val snippet: String,
 )

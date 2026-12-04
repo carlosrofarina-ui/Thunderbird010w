@@ -584,6 +584,30 @@ semana" em Configurações e atalho no AssistAI.
 - Testes novos em `:feature:ai:api`, `:feature:ai:internal`, `:feature:mail:message:autocalendar:internal` e
   `:legacy:storage` (`WeeklyStatsOperationsTest`, acrescentado ao `fork-test-tasks.txt`).
 
+### Contatos com contexto (PR-92)
+
+Plano em [`docs/plans/92.md`](../plans/92.md). Flag `contact_panel` (desligada por padrão, ligada no debug). Tocar no
+avatar do remetente na leitura abre o painel "Contato"; com a flag desligada o avatar continua abrindo os detalhes.
+
+- Cálculo local e puro em `feature/ai/api/contact`: `ContactStatsCalculator` (janela de 90 dias, último contato, tempo
+  médio de resposta dos dois lados, conversas aguardando ele/eu) e a fonte `ContactMailSource`. `ContactLinks`
+  (`feature/ai/internal/contact`) liga tarefas (PR-73) e compromissos da agenda automática ao contato pelo endereço
+  inteiro, sem confundir `ana@x.com` com `banana@x.com`.
+- Dados: consulta só de leitura `ContactStatsOperations` (`legacy/storage`), exposta por
+  `MessageStore.getContactMessageRows` (padrão vazio). Recebidas por remetente, enviadas por Para/Cc/Cco; devolve
+  assunto e a prévia de texto que o cliente já guardou (160 caracteres), nunca o corpo. Follow-ups vencidos (PR-69) de
+  mensagens enviadas ao contato, em `LegacyContactMailSource`.
+- Resumo de IA (`AiPurpose.Contact`, manual, conta no teto do PR-80): só ao tocar em "Resumir histórico" ou
+  "Atualizar". Vão assuntos e trechos das 8 últimas conversas de contas com consentimento, no máximo 12.000
+  caracteres; sem consentimento o painel oferece "Permitir e resumir". Cache por endereço no backend `ai_contact_summary`
+  (50 contatos, texto em claro no aparelho, como o resto dos dados locais); falha não apaga o resumo anterior.
+- Ações: escrever (mailto na conta da mensagem), buscar (Remetente/Para/Cc/Cco contém o endereço) e adicionar aos
+  contatos (`ContactsContract.Intents.Insert`, sem permissão).
+- VIP do modo foco (PR-90): linha "Modo foco" com botão marcar/remover, via `FocusStore`; só com a flag `focus_mode`
+  ligada. Fora do PR: o avatar da lista (o toque ali alterna a seleção).
+- Testes novos em `:feature:ai:api`, `:feature:ai:internal` e `:legacy:storage` (`ContactStatsOperationsTest`,
+  acrescentado ao `fork-test-tasks.txt`).
+
 ### MandAI Web (W1 a W8)
 
 Cliente de e-mail web com IA, na pasta `web/` (Node 22, TypeScript, Fastify, React/Vite, SQLite). Plano em

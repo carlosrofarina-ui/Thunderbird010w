@@ -5,6 +5,7 @@ import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
+import net.thunderbird.feature.ai.contact.ContactMailSource
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.report.WeeklyMailSource
 import net.thunderbird.feature.ai.telegram.TelegramScheduler
@@ -61,6 +62,9 @@ class FeatureAiModuleKtTest : KoinTest {
                 FocusActions::class,
                 ZoneId::class,
                 WeeklyMailSource::class,
+                ContactMailSource::class,
+                String::class,
+                Function0::class,
                 SubscriptionHistoryStore::class,
             ),
         )

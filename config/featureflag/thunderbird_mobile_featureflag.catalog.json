@@ -1,6 +1,6 @@
 {
   "$schema": "thunderbird_mobile_featureflag.schema.json",
-  "version": "2026-12-04.15",
+  "version": "2026-12-04.16",
   "flags": [
     {
       "key": "archive_marks_as_read",
@@ -278,6 +278,11 @@
       "key": "weekly_report",
       "default": false,
       "description": "Shows the weekly 'Your week' email report with charts, an optional AI highlights paragraph and a weekly notification."
+    },
+    {
+      "key": "contact_panel",
+      "default": false,
+      "description": "Opens a 'Contact' panel from the sender avatar in the message view with the history, tasks and appointments with that person, an optional AI relationship summary and quick actions."
     }
   ],
   "overrides": {
@@ -321,7 +326,8 @@
         "home_widget": true,
         "signature_manager": true,
         "focus_mode": true,
-        "weekly_report": true
+        "weekly_report": true,
+        "contact_panel": true
       },
       "daily": {
         "display_in_app_notifications": true,
