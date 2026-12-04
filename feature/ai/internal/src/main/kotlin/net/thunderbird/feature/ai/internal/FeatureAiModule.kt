@@ -58,6 +58,10 @@ import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
 import net.thunderbird.feature.ai.internal.quickreply.QuickReplyCache
 import net.thunderbird.feature.ai.internal.rule.AiRuleInterpreter
 import net.thunderbird.feature.ai.internal.rule.AiRulesViewModel
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusConfigStore
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusStore
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusUrgencyClassifier
+import net.thunderbird.feature.ai.internal.focus.FocusConfigStore
 import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleInterpreter
 import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleSemanticClassifier
 import net.thunderbird.feature.ai.internal.search.AiSearchViewModel
@@ -121,6 +125,9 @@ import net.thunderbird.feature.mail.message.rule.RuleHistoryStore
 import net.thunderbird.feature.mail.message.rule.RuleSemanticClassifier
 import net.thunderbird.feature.mail.message.signature.SignatureAiSuggester
 import okhttp3.OkHttpClient
+import net.thunderbird.feature.focus.FocusController
+import net.thunderbird.feature.focus.FocusStore
+import net.thunderbird.feature.focus.FocusUrgencyClassifier
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
@@ -410,6 +417,18 @@ val featureAiModule = module {
             textGenerator = get(),
             deviceLanguageProvider = get(),
             backgroundDispatcher = Dispatchers.Default,
+        )
+    }
+
+    single<FocusConfigStore> { DefaultFocusConfigStore(provider = get()) }
+    single<FocusStore> { DefaultFocusStore(configStore = get()) }
+    single { FocusController(store = get()) }
+    single<FocusUrgencyClassifier> {
+        DefaultFocusUrgencyClassifier(
+            availability = get(),
+            settingsRepository = get(),
+            consentRepository = get(),
+            textGenerator = get(),
         )
     }
 
