@@ -555,6 +555,33 @@ Plano em [`docs/plans/90.md`](../plans/90.md). Flag `focus_mode` (desligada por 
 - Limitações: o menu lateral não ganhou botão (o acesso rápido é o AssistAI, o tile e Configurações); o fim de um bloco
   de agenda só some do widget no próximo redesenho; a faixa pode se sobrepor ao banner global de notificações.
   Testes novos em `:feature:focus:api` e `:feature:ai:internal`.
+### Relatório semanal "Sua semana" (PR-91)
+
+Plano em [`docs/plans/91.md`](../plans/91.md). Flag `weekly_report` (desligada por padrão, ligada no debug), item "Sua
+semana" em Configurações e atalho no AssistAI.
+
+- Cálculo local e puro em `feature/ai/api/report`: `WeeklyWindows` (segunda a domingo por dias locais),
+  `WeeklyReportCalculator` (recebidos/enviados por conta e total, top 5 remetentes sem diferenciar caixa, recebidos por
+  dia, tempo médio de resposta, comparação com a semana anterior) e `WeeklyReportSchedule` (próxima notificação).
+- Dados: consulta só de leitura `WeeklyStatsOperations` (`legacy/storage`) sobre `messages`/`folders`/`threads`, exposta
+  por `MessageStore.getWeeklyMessageRows` (com valor padrão vazio). Recebidas são datadas pela chegada
+  (`internal_date`), enviadas pela `date`; lixeira, spam, rascunhos, saída, apagadas e placeholders ficam de fora. O
+  tempo de resposta usa o pai direto na thread; sem pai recebido, a resposta não entra na média.
+- Sem resposta: follow-ups vencidos (PR-69) sem `hasReplyTo`, em `LegacyWeeklyMailSource`.
+- Tarefas ganharam `completedAtMillis` (campo aditivo no JSON); tarefas concluídas antes deste PR não contam como
+  concluídas na semana. Assinaturas canceladas (PR-81), regras aplicadas e não desfeitas (PR-83) e o gasto de IA
+  (PR-80, `AiUsageRepository.entries()`) vêm dos históricos que já existem.
+- Tela em `feature/ai/internal/report` (MVI, gráfico `WeeklyBarChart` em `Canvas` com as cores do tema Bolt). O
+  parágrafo de IA só é gerado ao tocar em "Gerar destaques", com `AiPurpose.Report` (automática: o teto do PR-80 em 100%
+  bloqueia). Vão só números e endereços dos 5 maiores remetentes de contas com consentimento; nunca assunto nem corpo.
+- Notificação: `WeeklyReportScheduler`/`WeeklyReportWorker` (`com.fsck.k9.ui.report`, nome único `weekly_report`),
+  período de 7 dias, `setRequiresBatteryNotLow(true)`, padrão segunda às 8h, desligável na própria tela. Não renomeie o
+  worker. Backend de configuração exclusivo `ai_weekly_report`; as configurações entram no backup do PR-78
+  (`weeklyReport`, opcional em backups antigos).
+- Limitações: a comparação com a semana anterior só aparece no total (não por conta); o nome da conta vem do perfil.
+  O desempenho da consulta em caixas muito grandes só foi analisado, não medido.
+- Testes novos em `:feature:ai:api`, `:feature:ai:internal`, `:feature:mail:message:autocalendar:internal` e
+  `:legacy:storage` (`WeeklyStatsOperationsTest`, acrescentado ao `fork-test-tasks.txt`).
 
 ### MandAI Web (W1 a W8)
 

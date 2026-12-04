@@ -41,6 +41,7 @@ internal class DefaultEmailTaskConfigStore(
 
 internal class DefaultEmailTaskStore(
     private val configStore: EmailTaskConfigStore,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) : EmailTaskStore {
 
     override suspend fun getAll(): List<EmailTask> = configStore.config.first().tasks
@@ -54,7 +55,18 @@ internal class DefaultEmailTaskStore(
     }
 
     override suspend fun updateStatus(id: String, status: EmailTaskStatus) {
-        updateAll { task -> if (task.id == id) task.copy(status = status) else task }
+        updateAll { task ->
+            when {
+                task.id != id -> task
+
+                status == EmailTaskStatus.Done -> task.copy(
+                    status = status,
+                    completedAtMillis = task.completedAtMillis ?: clock(),
+                )
+
+                else -> task.copy(status = status, completedAtMillis = null)
+            }
+        }
     }
 
     override suspend fun markNotified(ids: Collection<String>, dueDate: LocalDate) {
@@ -90,6 +102,7 @@ internal object EmailTaskCodec {
     private const val STATUS = "status"
     private const val CREATED = "created"
     private const val NOTIFIED = "notified"
+    private const val COMPLETED = "completed"
 
     fun encode(tasks: List<EmailTask>): String = buildJsonArray {
         tasks.forEach { task ->
@@ -105,6 +118,7 @@ internal object EmailTaskCodec {
                     put(STATUS, JsonPrimitive(task.status.name))
                     put(CREATED, JsonPrimitive(task.createdAtMillis))
                     task.notifiedForDueDate?.let { put(NOTIFIED, JsonPrimitive(it.toString())) }
+                    task.completedAtMillis?.let { put(COMPLETED, JsonPrimitive(it)) }
                 },
             )
         }
@@ -136,6 +150,7 @@ internal object EmailTaskCodec {
             status = status,
             createdAtMillis = created,
             notifiedForDueDate = text(NOTIFIED)?.let(::parseDate),
+            completedAtMillis = this[COMPLETED]?.jsonPrimitive?.longOrNull,
         )
     }
 

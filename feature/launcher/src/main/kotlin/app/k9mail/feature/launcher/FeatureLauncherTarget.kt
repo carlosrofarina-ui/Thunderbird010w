@@ -15,6 +15,7 @@ import net.thunderbird.feature.ai.navigation.CopilotRoute
 import net.thunderbird.feature.ai.navigation.DailyBriefingRoute
 import net.thunderbird.feature.ai.navigation.FocusRoute
 import net.thunderbird.feature.ai.navigation.MandaiBackupRoute
+import net.thunderbird.feature.ai.navigation.WeeklyReportRoute
 import net.thunderbird.feature.debug.settings.navigation.SecretDebugSettingsRoute
 import net.thunderbird.feature.diagnostics.navigation.DiagnosticsRoute
 import net.thunderbird.feature.funding.api.FundingRoute
@@ -107,6 +108,8 @@ sealed class FeatureLauncherTarget(
     data object Copilot : FeatureLauncherTarget(deepLinkUri = CopilotRoute.route().toUri())
 
     data object DailyBriefing : FeatureLauncherTarget(deepLinkUri = DailyBriefingRoute.route().toUri())
+
+    data object WeeklyReport : FeatureLauncherTarget(deepLinkUri = WeeklyReportRoute.route().toUri())
 
     data object Diagnostics : FeatureLauncherTarget(deepLinkUri = DiagnosticsRoute.route().toUri())
 

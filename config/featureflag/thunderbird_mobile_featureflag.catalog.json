@@ -273,6 +273,11 @@
       "key": "focus_mode",
       "default": false,
       "description": "Focus mode: holds new-mail notifications for a chosen time, letting through VIP senders, AI-detected urgent mail and timed reminders, with a summary when it ends."
+    },
+    {
+      "key": "weekly_report",
+      "default": false,
+      "description": "Shows the weekly 'Your week' email report with charts, an optional AI highlights paragraph and a weekly notification."
     }
   ],
   "overrides": {
@@ -315,7 +320,8 @@
         "ai_voice": true,
         "home_widget": true,
         "signature_manager": true,
-        "focus_mode": true
+        "focus_mode": true,
+        "weekly_report": true
       },
       "daily": {
         "display_in_app_notifications": true,

@@ -32,3 +32,4 @@
 :feature:mail:message:rule:internal:testDebugUnitTest
 :feature:widget:mandai:testDebugUnitTest
 :feature:focus:api:testDebugUnitTest
+:legacy:storage:testDebugUnitTest --tests *WeeklyStatsOperationsTest

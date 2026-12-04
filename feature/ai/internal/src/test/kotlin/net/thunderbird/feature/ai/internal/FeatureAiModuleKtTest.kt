@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
+import net.thunderbird.feature.ai.report.WeeklyMailSource
 import net.thunderbird.feature.ai.telegram.TelegramScheduler
 import net.thunderbird.feature.focus.FocusActions
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryActions
@@ -22,6 +23,7 @@ import net.thunderbird.feature.mail.message.rule.MailRuleStore
 import net.thunderbird.feature.mail.message.rule.RuleEngine
 import net.thunderbird.feature.mail.message.rule.RuleHistoryStore
 import net.thunderbird.feature.mail.message.rule.RuleSemanticClassifier
+import net.thunderbird.feature.mail.message.subscription.SubscriptionHistoryStore
 import okhttp3.OkHttpClient
 import org.junit.Test
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -58,6 +60,8 @@ class FeatureAiModuleKtTest : KoinTest {
                 RuleSemanticClassifier::class,
                 FocusActions::class,
                 ZoneId::class,
+                WeeklyMailSource::class,
+                SubscriptionHistoryStore::class,
             ),
         )
     }

@@ -102,6 +102,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         initializeDiagnostics()
         initializeSubscriptions()
         initializeSignatures()
+        initializeWeeklyReport()
         initializeMandaiBackup()
         initializeFocusMode()
 
@@ -258,8 +259,24 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
     }
 
     private fun initializeFocusMode() {
-        val preference = findPreference<Preference>(PREFERENCE_FOCUS_MODE) ?: return
-        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.FOCUS_MODE).isEnabled()) {
+        initializeFeaturePreference(
+            key = PREFERENCE_FOCUS_MODE,
+            flag = GeneratedFeatureFlagKey.FOCUS_MODE,
+            target = FeatureLauncherTarget.FocusMode,
+        )
+    }
+
+    private fun initializeWeeklyReport() {
+        initializeFeaturePreference(
+            key = PREFERENCE_WEEKLY_REPORT,
+            flag = GeneratedFeatureFlagKey.WEEKLY_REPORT,
+            target = FeatureLauncherTarget.WeeklyReport,
+        )
+    }
+
+    private fun initializeFeaturePreference(key: String, flag: GeneratedFeatureFlagKey, target: FeatureLauncherTarget) {
+        val preference = findPreference<Preference>(key) ?: return
+        if (!featureFlagProvider.provide(flag).isEnabled()) {
             preference.remove()
             return
         }
@@ -267,7 +284,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         preference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
             FeatureLauncherActivity.launch(
                 context = requireContext(),
-                target = FeatureLauncherTarget.FocusMode,
+                target = target,
             )
             true
         }
@@ -348,6 +365,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         private const val PREFERENCE_DIAGNOSTICS = "diagnostics"
         private const val PREFERENCE_SUBSCRIPTIONS = "subscriptions"
         private const val PREFERENCE_SIGNATURES = "signatures"
+        private const val PREFERENCE_WEEKLY_REPORT = "weekly_report"
         private const val PREFERENCE_MANDAI_BACKUP = "mandai_backup"
         private const val PREFERENCE_FOCUS_MODE = "focus_mode"
         const val DEFAULT_SYNC_FILENAME = "thunderbird-sync-logs"

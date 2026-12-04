@@ -52,6 +52,9 @@ enum class AiPurpose(val isAutomatic: Boolean) {
     /** Picking one of the user's signatures when no rule matches the recipient. */
     Signature(isAutomatic = true),
 
+    /** The highlights paragraph of the weekly report. It receives only totals and sender names. */
+    Report(isAutomatic = true),
+
     /** The connection test in the AI settings. */
     ConnectionTest(isAutomatic = false),
 

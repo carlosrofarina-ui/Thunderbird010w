@@ -16,6 +16,7 @@ enum class EmailTaskStatus {
  * @param dueDate `null` when the message gives no deadline.
  * @param sender Who sent the message, for the task list.
  * @param notifiedForDueDate The due date the user was already warned about. A new due date warns again.
+ * @param completedAtMillis When the task was marked done; `null` while open or for tasks finished before this existed.
  */
 data class EmailTask(
     val id: String,
@@ -28,6 +29,7 @@ data class EmailTask(
     val status: EmailTaskStatus,
     val createdAtMillis: Long,
     val notifiedForDueDate: LocalDate? = null,
+    val completedAtMillis: Long? = null,
 )
 
 /** Pure rules of the task list: stable keys, merging of repeated findings, ordering and the size limit. */
@@ -66,6 +68,7 @@ object EmailTasks {
     private fun mergeOne(old: EmailTask, new: EmailTask): EmailTask = new.copy(
         status = if (old.status == EmailTaskStatus.Done) EmailTaskStatus.Done else new.status,
         createdAtMillis = old.createdAtMillis,
+        completedAtMillis = old.completedAtMillis,
         notifiedForDueDate = old.notifiedForDueDate.takeIf { new.dueDate == old.dueDate },
     )
 

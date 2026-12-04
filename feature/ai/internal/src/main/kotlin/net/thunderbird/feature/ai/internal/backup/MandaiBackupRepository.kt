@@ -13,6 +13,8 @@ import net.thunderbird.feature.ai.internal.settings.AiSettings
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
 import net.thunderbird.feature.focus.FocusState
 import net.thunderbird.feature.focus.FocusStore
+import net.thunderbird.feature.ai.report.WeeklyReportSettings
+import net.thunderbird.feature.ai.report.WeeklyReportSettingsRepository
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCandidate
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntries
@@ -70,6 +72,7 @@ internal class DefaultMandaiBackupRepository(
     private val signatureStore: SignatureStore,
     private val signatureAccountSource: SignatureAccountSource,
     private val subscriptionHistoryStore: SubscriptionHistoryStore,
+    private val weeklyReportSettingsRepository: WeeklyReportSettingsRepository,
     private val cipher: BackupCipher,
     private val serializer: MandaiBackupSerializer,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -151,6 +154,7 @@ internal class DefaultMandaiBackupRepository(
             payload.signatureCatalogs?.forEach { signatureStore.saveCatalog(it.accountId, it.toCatalog()) }
             payload.cancelledSubscriptions?.let { restoreSubscriptionHistory(it) }
             restoreFocus(payload.focus)
+            payload.weeklyReport?.let { weeklyReportSettingsRepository.save(it.toSettings()) }
         }
     }
 
@@ -175,6 +179,7 @@ internal class DefaultMandaiBackupRepository(
         val autoCalendar = autoCalendarSettingsRepository.settings.first()
         val taskSettings = taskSettingsRepository.settings.first()
         val briefing = briefingSettingsRepository.settings.first()
+        val weeklyReport = weeklyReportSettingsRepository.settings.first()
 
         return BackupPayload(
             ai = ai.toBackup(),
@@ -194,6 +199,12 @@ internal class DefaultMandaiBackupRepository(
             signatureCatalogs = collectSignatureCatalogs(),
             cancelledSubscriptions = subscriptionHistoryStore.all().map { it.toBackup() },
             focus = focusStore?.get()?.toBackup(),
+            weeklyReport = WeeklyReportBackup(
+                enabled = weeklyReport.enabled,
+                dayOfWeek = weeklyReport.dayOfWeek,
+                hour = weeklyReport.hour,
+                minute = weeklyReport.minute,
+            ),
         )
     }
 
@@ -276,6 +287,9 @@ internal class DefaultMandaiBackupRepository(
                 add(BackupPreviewSection(BackupSection.SubscriptionHistory, it.size))
             }
             payload.focus?.let { add(BackupPreviewSection(BackupSection.Focus, it.vips.size)) }
+            if (payload.weeklyReport != null) {
+                add(BackupPreviewSection(BackupSection.WeeklyReport, itemCount = 1))
+            }
         }
         return BackupPreview(sections = sections, hasSecrets = payload.secrets != null)
     }
@@ -294,7 +308,14 @@ internal class DefaultMandaiBackupRepository(
         payload.mailRules?.forEach { it.toRule() }
         payload.signatureCatalogs?.forEach { it.toCatalog() }
         payload.cancelledSubscriptions?.forEach { it.validate() }
+        payload.weeklyReport?.toSettings()
         payload.focus?.let { it.applyTo(FocusState()) ?: throw InvalidBackupContentException() }
+    }
+
+    private fun WeeklyReportBackup.toSettings(): WeeklyReportSettings {
+        val settings = WeeklyReportSettings(enabled = enabled, dayOfWeek = dayOfWeek, hour = hour, minute = minute)
+        if (!settings.isValid) throw BackupException(BackupFailure.InvalidFile)
+        return settings
     }
 
     private fun BackupEnvelope.toEncryptedBackup(): EncryptedBackup = EncryptedBackup(

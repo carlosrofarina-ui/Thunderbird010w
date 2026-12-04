@@ -28,4 +28,9 @@
     <string name="daily_briefing_channel_description">Your meetings, tasks and important emails of the day</string>
     <string name="daily_briefing_notification_title">Daily briefing</string>
     <string name="daily_briefing_notification_text">Your meetings, tasks, follow-ups and important unread emails for today.</string>
+    <string name="weekly_report_channel_name">Your week</string>
+    <string name="weekly_report_channel_description">A weekly look at how your email went</string>
+    <string name="weekly_report_notification_title">Your week in email</string>
+    <string name="weekly_report_notification_text">See what you received, sent and answered this week.</string>
+    <string name="weekly_report_settings_title">Your week</string>
 </resources>

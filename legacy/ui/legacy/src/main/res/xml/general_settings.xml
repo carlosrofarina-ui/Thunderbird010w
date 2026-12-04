@@ -630,6 +630,10 @@
         android:title="@string/signature_settings_title"/>
 
     <Preference
+        android:key="weekly_report"
+        android:title="@string/weekly_report_settings_title"/>
+
+    <Preference
         android:icon="@drawable/ic_ai_sparkle"
         android:key="mandai_backup"
         android:title="@string/ai_backup_settings_title"/>
