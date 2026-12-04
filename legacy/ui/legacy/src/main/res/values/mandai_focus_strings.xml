@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_channel_name">Focus mode summary</string>
+    <string name="focus_channel_description">A single notification when focus mode ends, with the e-mails received meanwhile.</string>
+    <string name="focus_exit_notification_title">Focus mode ended</string>
+    <plurals name="focus_exit_text">
+        <item quantity="one">During focus: %1$d e-mail (%2$s)</item>
+        <item quantity="other">During focus: %1$d e-mails (%2$s)</item>
+    </plurals>
+    <plurals name="focus_exit_text_plain">
+        <item quantity="one">During focus: %1$d e-mail</item>
+        <item quantity="other">During focus: %1$d e-mails</item>
+    </plurals>
+    <plurals name="focus_exit_important">
+        <item quantity="one">%1$d important</item>
+        <item quantity="other">%1$d important</item>
+    </plurals>
+    <string name="focus_tile_label">Focus mode</string>
+    <string name="focus_tile_subtitle_until">Until %1$s</string>
+    <string name="focus_tile_subtitle_off">Off</string>
+    <string name="focus_tile_subtitle_manual">Until turned off</string>
+    <string name="focus_indicator_until">Focus mode until %1$s</string>
+    <string name="focus_indicator_manual">Focus mode on</string>
+    <string name="focus_indicator_turn_off">Turn off</string>
+    <string name="focus_indicator_dnd">Do Not Disturb is on</string>
+    <string name="focus_drawer_item">Focus mode</string>
+</resources>

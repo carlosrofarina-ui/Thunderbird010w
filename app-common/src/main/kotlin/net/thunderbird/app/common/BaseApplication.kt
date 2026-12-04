@@ -17,6 +17,7 @@ import com.fsck.k9.ui.autocalendar.AutoCalendarScheduler
 import com.fsck.k9.ui.base.AppLanguageManager
 import com.fsck.k9.ui.base.extensions.currentLocale
 import com.fsck.k9.ui.briefing.DailyBriefingScheduler
+import com.fsck.k9.ui.focus.FocusScheduler
 import com.fsck.k9.ui.rule.MailRuleScheduler
 import com.fsck.k9.ui.tasks.TasksScheduler
 import java.util.Locale
@@ -58,6 +59,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
     private val tasksScheduler: TasksScheduler by inject()
     private val dailyBriefingScheduler: DailyBriefingScheduler by inject()
     private val mailRuleScheduler: MailRuleScheduler by inject()
+    private val focusScheduler: FocusScheduler by inject()
     private val workManagerConfigurationProvider: WorkManagerConfigurationProvider by inject()
     protected val logger: Logger by inject()
     private val syncDebugFileLogSink: FileLogSink by inject(named("syncDebug"))
@@ -93,6 +95,7 @@ abstract class BaseApplication : Application(), WorkManagerConfiguration.Provide
         mailRuleScheduler.start(appCoroutineScope)
         tasksScheduler.start(appCoroutineScope)
         dailyBriefingScheduler.start(appCoroutineScope)
+        focusScheduler.startTicks()
 
         messagingListenerProvider.listeners.forEach { listener ->
             messagingController.addListener(listener)

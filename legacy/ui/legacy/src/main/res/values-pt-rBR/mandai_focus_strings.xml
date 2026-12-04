@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_channel_name">Resumo do Modo foco</string>
+    <string name="focus_channel_description">Uma única notificação ao sair do Modo foco, com os e-mails recebidos nesse período.</string>
+    <string name="focus_exit_notification_title">Modo foco encerrado</string>
+    <plurals name="focus_exit_text">
+        <item quantity="one">Durante o foco: %1$d e-mail (%2$s)</item>
+        <item quantity="other">Durante o foco: %1$d e-mails (%2$s)</item>
+    </plurals>
+    <plurals name="focus_exit_text_plain">
+        <item quantity="one">Durante o foco: %1$d e-mail</item>
+        <item quantity="other">Durante o foco: %1$d e-mails</item>
+    </plurals>
+    <plurals name="focus_exit_important">
+        <item quantity="one">%1$d importante</item>
+        <item quantity="other">%1$d importantes</item>
+    </plurals>
+    <string name="focus_tile_label">Modo foco</string>
+    <string name="focus_tile_subtitle_until">Até %1$s</string>
+    <string name="focus_tile_subtitle_off">Desligado</string>
+    <string name="focus_tile_subtitle_manual">Até desativar</string>
+    <string name="focus_indicator_until">Modo foco até %1$s</string>
+    <string name="focus_indicator_manual">Modo foco ligado</string>
+    <string name="focus_indicator_turn_off">Desligar</string>
+    <string name="focus_indicator_dnd">Não perturbe está ligado</string>
+    <string name="focus_drawer_item">Modo foco</string>
+</resources>

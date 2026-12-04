@@ -20,6 +20,7 @@ import com.fsck.k9.message.html.DisplayHtml
 import com.fsck.k9.message.html.DisplayHtmlFactory
 import com.fsck.k9.ui.autocalendar.AutoCalendarWorker
 import com.fsck.k9.ui.briefing.DailyBriefingWorker
+import com.fsck.k9.ui.focus.FocusEndWorker
 import com.fsck.k9.ui.followup.FollowUpWorker
 import com.fsck.k9.ui.helper.DisplayHtmlUiFactory
 import com.fsck.k9.ui.rule.MailRuleWorker
@@ -87,6 +88,7 @@ class DependencyInjectionTest {
                 definition<MailRuleWorker>(WorkerParameters::class),
                 definition<TasksWorker>(WorkerParameters::class),
                 definition<DailyBriefingWorker>(WorkerParameters::class),
+                definition<FocusEndWorker>(WorkerParameters::class),
                 definition<MandaiWidgetRefreshWorker>(WorkerParameters::class),
                 definition<OpenPgpApiManager>(LifecycleOwner::class),
                 definition<SetupArchiveFolderDialogContract.ViewModel>(SetupArchiveFolderDialogContract.State::class),
