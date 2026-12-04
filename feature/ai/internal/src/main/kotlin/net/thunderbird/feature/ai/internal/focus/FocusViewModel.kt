@@ -37,7 +37,6 @@ internal class FocusViewModel(
     private val actions: FocusActions,
     private val mailbox: CopilotMailbox,
     private val context: Context,
-    private val clock: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     private val mutableState = MutableStateFlow(FocusUiState())
@@ -50,7 +49,7 @@ internal class FocusViewModel(
 
     fun refresh() {
         viewModelScope.launch {
-            val now = clock()
+            val now = System.currentTimeMillis()
             val focus = store.get()
             val end = controller.effectiveEndMillis(now)
             val active = end != FocusController.NOT_ACTIVE

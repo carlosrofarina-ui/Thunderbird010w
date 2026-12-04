@@ -1,11 +1,13 @@
 package net.thunderbird.feature.ai.internal
 
 import android.content.Context
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineDispatcher
 import net.thunderbird.core.configstore.backend.ConfigBackendProvider
 import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.telegram.TelegramScheduler
+import net.thunderbird.feature.focus.FocusActions
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryActions
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStore
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarNotifier
@@ -54,6 +56,8 @@ class FeatureAiModuleKtTest : KoinTest {
                 RuleHistoryStore::class,
                 RuleEngine::class,
                 RuleSemanticClassifier::class,
+                FocusActions::class,
+                ZoneId::class,
             ),
         )
     }
