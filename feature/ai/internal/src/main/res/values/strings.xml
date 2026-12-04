@@ -240,6 +240,9 @@
     <string name="ai_internal_backup_section_reply_templates">Reply templates</string>
     <string name="ai_internal_backup_section_follow_ups">Follow-ups</string>
     <string name="ai_internal_backup_section_briefing">Daily briefing</string>
+    <string name="ai_internal_backup_section_mail_rules">Automatic rules</string>
+    <string name="ai_internal_backup_section_signatures">Signatures</string>
+    <string name="ai_internal_backup_section_subscription_history">Unsubscribed senders</string>
     <string name="ai_internal_backup_section_count">%1$s: %2$d</string>
     <string name="ai_internal_backup_error_password_too_short">Use a password with at least 8 characters</string>
     <string name="ai_internal_backup_error_secrets_without_password">Set a password to include the API key and tokens</string>

@@ -1,5 +1,6 @@
 package com.fsck.k9.ui.rule
 
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.onEach
 import net.thunderbird.feature.ai.AiFeature
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.mail.message.rule.MailRuleStore
+import net.thunderbird.feature.mail.message.rule.RuleScanPlan
 
 /**
  * Keeps the periodic [MailRuleWorker] scheduled while the feature is available and at least one rule is active.
@@ -32,7 +34,9 @@ class MailRuleScheduler(
 
     private fun apply(enabled: Boolean) {
         if (enabled) {
-            val request = PeriodicWorkRequestBuilder<MailRuleWorker>(INTERVAL_MINUTES, TimeUnit.MINUTES).build()
+            val request = PeriodicWorkRequestBuilder<MailRuleWorker>(RuleScanPlan.INTERVAL_MINUTES, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+                .build()
             // UPDATE keeps the running schedule when only unrelated settings change.
             workManager.enqueueUniquePeriodicWork(
                 MailRuleWorker.WORK_NAME,
@@ -42,9 +46,5 @@ class MailRuleScheduler(
         } else {
             workManager.cancelUniqueWork(MailRuleWorker.WORK_NAME)
         }
-    }
-
-    private companion object {
-        const val INTERVAL_MINUTES = 15L
     }
 }

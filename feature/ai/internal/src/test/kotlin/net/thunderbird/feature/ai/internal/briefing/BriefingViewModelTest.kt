@@ -28,6 +28,7 @@ import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.copilot.CopilotNewsletterSender
 import net.thunderbird.feature.ai.internal.FakeAiFeatureAvailability
 import net.thunderbird.feature.ai.internal.briefing.BriefingContract.Event
+import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCandidate
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
@@ -52,6 +53,7 @@ class BriefingViewModelTest {
     private val followUpStore = FakeBriefingFollowUpStore(listOf(reminder()))
     private val taskStore = FakeBriefingTaskStore(listOf(task()))
     private val textGenerator = FakeBriefingTextGenerator()
+    private val consent = FakeBriefingConsent()
 
     @BeforeTest
     fun setUp() {
@@ -114,6 +116,35 @@ class BriefingViewModelTest {
     }
 
     @Test
+    fun `should not send anything when no account has consent but still show the briefing`() = runTest {
+        consent.allowed = emptySet()
+
+        val testSubject = createTestSubject()
+
+        assertThat(testSubject.state.value.content.meetings).hasSize(1)
+        assertThat(testSubject.state.value.content.tasks).hasSize(1)
+        assertThat(testSubject.state.value.summary).isEqualTo("")
+        assertThat(testSubject.state.value.isSummaryLoading).isFalse()
+        assertThat(textGenerator.requests).hasSize(0)
+    }
+
+    @Test
+    fun `should send only the items of accounts with consent`() = runTest {
+        followUpStore.reminders = listOf(
+            reminder(),
+            reminder().copy(key = "other", accountId = "other", subject = "Segredo"),
+        )
+        consent.allowed = setOf("account")
+
+        createTestSubject()
+
+        assertThat(textGenerator.requests).hasSize(1)
+        val sent = textGenerator.requests.single().content.orEmpty()
+        assertThat(sent.contains("Proposta")).isTrue()
+        assertThat(sent.contains("Segredo")).isFalse()
+    }
+
+    @Test
     fun `should ask for the summary again on retry`() = runTest {
         textGenerator.results = listOf(AiTextResult.Failed(AiError.Network))
         val testSubject = createTestSubject()
@@ -132,6 +163,7 @@ class BriefingViewModelTest {
         taskStore = taskStore,
         textGenerator = textGenerator,
         availability = availability,
+        consentRepository = consent,
         clock = FakeBriefingClock(nowMillis = now.toEpochMilli(), zoneId = ZoneOffset.UTC),
     )
 
@@ -168,6 +200,15 @@ class BriefingViewModelTest {
         status = EmailTaskStatus.Open,
         createdAtMillis = 0,
     )
+}
+
+private class FakeBriefingConsent : AiConsentRepository {
+    /** `null` means every account has consent. */
+    var allowed: Set<String>? = null
+
+    override suspend fun hasConsent(accountId: String): Boolean = allowed?.contains(accountId) ?: true
+
+    override suspend fun grantConsent(accountId: String) = Unit
 }
 
 private class FakeBriefingClock(

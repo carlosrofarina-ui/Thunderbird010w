@@ -20,6 +20,7 @@ dependencies {
     implementation(projects.feature.mail.message.replytemplate.api)
     implementation(projects.feature.mail.message.followup.api)
     implementation(projects.feature.mail.message.signature.api)
+    implementation(projects.feature.mail.message.subscription.api)
 
     implementation(projects.core.configstore.api)
     implementation(projects.core.featureflag)

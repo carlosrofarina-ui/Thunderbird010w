@@ -1,5 +1,8 @@
 package net.thunderbird.feature.widget.mandai
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
+import android.content.Context
 import androidx.work.WorkerParameters
 import net.thunderbird.app.common.widget.MandaiWidgetRefreshWorker
 import org.koin.dsl.module
@@ -20,6 +23,12 @@ val featureWidgetMandaiModule = module {
         MandaiWidgetScheduler(
             workManager = get(),
             featureFlagProvider = get(),
+            instanceCount = {
+                val context: Context = get()
+                AppWidgetManager.getInstance(context)
+                    .getAppWidgetIds(ComponentName(context, MandaiWidgetReceiver::class.java))
+                    .size
+            },
         )
     }
     factory { (parameters: WorkerParameters) ->

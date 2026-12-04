@@ -15,6 +15,7 @@ import net.thunderbird.feature.ai.copilot.CopilotMailbox
 import net.thunderbird.feature.ai.copilot.CopilotMessage
 import net.thunderbird.feature.ai.internal.briefing.BriefingContract.Event
 import net.thunderbird.feature.ai.internal.briefing.BriefingContract.State
+import net.thunderbird.feature.ai.internal.summary.AiConsentRepository
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntry
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntryStore
 import net.thunderbird.feature.mail.message.autocalendar.EmailTask
@@ -25,6 +26,8 @@ import net.thunderbird.feature.mail.message.followup.FollowUpReminderStore
 /**
  * Collects the data of the briefing and asks the AI for the short summary when the assistant is available. Any
  * failure leaves the briefing without the summary instead of breaking the screen.
+ *
+ * The screen shows everything, but the AI only receives the items of accounts the user agreed to send to the provider.
  */
 internal class BriefingViewModel(
     private val entryStore: AutoCalendarEntryStore,
@@ -33,6 +36,7 @@ internal class BriefingViewModel(
     private val taskStore: EmailTaskStore,
     private val textGenerator: AiTextGenerator,
     private val availability: AiFeatureAvailability,
+    private val consentRepository: AiConsentRepository,
     private val clock: BriefingClock,
 ) : BriefingContract.ViewModel(initialState = State()) {
 
@@ -82,11 +86,15 @@ internal class BriefingViewModel(
 
     private fun summarizeIfPossible(content: BriefingContent) {
         if (content.isEmpty || !availability.isAvailable(AiFeature.Briefing)) return
-        val prompt = BriefingSummaryPrompt.content(content) ?: return
 
         summaryJob?.cancel()
         updateState { it.copy(summary = "", isSummaryLoading = true, summaryFailed = false) }
         summaryJob = viewModelScope.launch(failureHandler) {
+            val prompt = BriefingSummaryPrompt.content(consentedPart(content))
+            if (prompt == null) {
+                updateState { it.copy(isSummaryLoading = false) }
+                return@launch
+            }
             textGenerator.generate(
                 AiTextRequest(
                     instruction = BriefingSummaryPrompt.INSTRUCTION,
@@ -105,6 +113,23 @@ internal class BriefingViewModel(
                 }
             }
         }
+    }
+
+    /** Keeps only the items whose account has the AI consent. */
+    private suspend fun consentedPart(content: BriefingContent): BriefingContent {
+        val accountIds = buildSet {
+            content.meetings.forEach { add(it.candidate.accountUuid) }
+            content.tasks.forEach { add(it.accountUuid) }
+            content.overdueFollowUps.forEach { add(it.accountId) }
+            content.importantUnread.forEach { add(it.accountId) }
+        }
+        val consented = accountIds.filter { consentRepository.hasConsent(it) }.toSet()
+        return BriefingContent(
+            meetings = content.meetings.filter { it.candidate.accountUuid in consented },
+            importantUnread = content.importantUnread.filter { it.accountId in consented },
+            overdueFollowUps = content.overdueFollowUps.filter { it.accountId in consented },
+            tasks = content.tasks.filter { it.accountUuid in consented },
+        )
     }
 
     private data class BriefingData(
