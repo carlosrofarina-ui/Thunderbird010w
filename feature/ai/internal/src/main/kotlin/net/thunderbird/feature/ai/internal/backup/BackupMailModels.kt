@@ -94,17 +94,8 @@ internal fun MailRuleBackup.toRule(): MailRule {
         hasAttachment = hasAttachment,
         semanticCategory = semanticCategory,
     )
-    if (id.isBlank() || !conditions.isUsable) throw InvalidBackupContentException()
-    val ruleAction = when (actionType) {
-        BackupActionTypes.MOVE -> RuleAction.MoveToFolder(
-            actionFolder?.takeIf { it.isNotBlank() } ?: throw InvalidBackupContentException(),
-        )
-
-        BackupActionTypes.MARK_AS_READ -> RuleAction.MarkAsRead
-        BackupActionTypes.STAR -> RuleAction.Star
-        BackupActionTypes.ARCHIVE -> RuleAction.Archive
-        else -> throw InvalidBackupContentException()
-    }
+    val ruleAction = toAction()
+    if (id.isBlank() || !conditions.isUsable || ruleAction == null) throw InvalidBackupContentException()
     return MailRule(
         id = id,
         title = title,
@@ -114,6 +105,14 @@ internal fun MailRuleBackup.toRule(): MailRule {
         isEnabled = isEnabled,
         createdAtMillis = createdAtMillis,
     )
+}
+
+private fun MailRuleBackup.toAction(): RuleAction? = when (actionType) {
+    BackupActionTypes.MOVE -> actionFolder?.takeIf { it.isNotBlank() }?.let { RuleAction.MoveToFolder(it) }
+    BackupActionTypes.MARK_AS_READ -> RuleAction.MarkAsRead
+    BackupActionTypes.STAR -> RuleAction.Star
+    BackupActionTypes.ARCHIVE -> RuleAction.Archive
+    else -> null
 }
 
 internal fun SignatureCatalog.toBackup(accountId: String) = SignatureCatalogBackup(

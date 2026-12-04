@@ -10,8 +10,8 @@ import net.thunderbird.core.featureflag.FeatureFlagProvider
 import net.thunderbird.core.featureflag.keys.GeneratedFeatureFlagKey
 
 /**
- * Keeps the periodic widget refresh in line with the feature flag and with the widget being on a home screen. The worker only reads the local database, so a
- * battery-not-low constraint is enough and no network is requested.
+ * Keeps the periodic widget refresh in line with the feature flag and with the widget being on a home screen. The
+ * worker only reads the local database, so a battery-not-low constraint is enough and no network is requested.
  */
 class MandaiWidgetScheduler internal constructor(
     private val workManager: WorkManager,

@@ -118,3 +118,4 @@ Legenda: **corrigido** = corrigido neste PR, com teste; **aberto** = só listado
   Briefing, tarefas, agenda e Telegram checam `areNotificationsEnabled`/`POST_NOTIFICATIONS`; briefing também captura `SecurityException`. Follow-up e adiar não foram conferidos nesse ponto.
 - **Permissões:** `RECORD_AUDIO` é pedida com explicação antes, a recusa mostra aviso, e `ActivityNotFoundException`
   é tratada nos dois fluxos de voz.
+
