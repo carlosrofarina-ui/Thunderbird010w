@@ -37,7 +37,7 @@ SELECT is_sent, ts, sender_list, parent_arrival FROM (
     JOIN folders f ON f.id = m.folder_id
     WHERE m.empty = 0 AND m.deleted = 0 AND f.type NOT IN ('drafts', 'outbox', 'trash', 'spam')
 )
-WHERE ts >= ? AND ts < ?
+WHERE ts >= CAST(? AS INTEGER) AND ts < CAST(? AS INTEGER)
                 """,
                 arrayOf(fromMillis.toString(), toMillis.toString()),
             ).use { cursor ->
