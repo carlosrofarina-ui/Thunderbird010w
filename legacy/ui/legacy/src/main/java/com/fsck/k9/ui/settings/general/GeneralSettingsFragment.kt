@@ -103,6 +103,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         initializeSubscriptions()
         initializeSignatures()
         initializeMandaiBackup()
+        initializeFocusMode()
 
         val listener = Preference.OnPreferenceChangeListener { _, newValue ->
             if (!(newValue as Boolean)) {
@@ -256,6 +257,22 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         }
     }
 
+    private fun initializeFocusMode() {
+        val preference = findPreference<Preference>(PREFERENCE_FOCUS_MODE) ?: return
+        if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.FOCUS_MODE).isEnabled()) {
+            preference.remove()
+            return
+        }
+
+        preference.onPreferenceClickListener = Preference.OnPreferenceClickListener {
+            FeatureLauncherActivity.launch(
+                context = requireContext(),
+                target = FeatureLauncherTarget.FocusMode,
+            )
+            true
+        }
+    }
+
     private fun initializeMandaiBackup() {
         val preference = findPreference<Preference>(PREFERENCE_MANDAI_BACKUP) ?: return
         if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.MANDAI_BACKUP).isEnabled()) {
@@ -332,6 +349,7 @@ class GeneralSettingsFragment : PreferenceFragmentCompat() {
         private const val PREFERENCE_SUBSCRIPTIONS = "subscriptions"
         private const val PREFERENCE_SIGNATURES = "signatures"
         private const val PREFERENCE_MANDAI_BACKUP = "mandai_backup"
+        private const val PREFERENCE_FOCUS_MODE = "focus_mode"
         const val DEFAULT_SYNC_FILENAME = "thunderbird-sync-logs"
 
         fun create(rootKey: String? = null) = GeneralSettingsFragment().withArguments {

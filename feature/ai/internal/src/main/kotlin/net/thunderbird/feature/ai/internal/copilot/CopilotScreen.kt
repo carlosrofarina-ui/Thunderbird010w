@@ -77,6 +77,7 @@ import net.thunderbird.feature.ai.internal.voice.VoiceCommand
 import net.thunderbird.feature.ai.internal.voice.VoiceInputButton
 import net.thunderbird.feature.ai.internal.voice.VoiceSpeaker
 import net.thunderbird.feature.ai.internal.voice.VoiceTestTags
+import net.thunderbird.feature.ai.internal.focus.FocusQuickButton
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -150,6 +151,9 @@ internal fun CopilotScreen(
             onShortcutClick = { dispatch(CopilotContract.Event.OnShortcutClick(it)) },
             onEvent = { dispatch(it) },
             modifier = Modifier.padding(innerPadding),
+            extraContent = {
+                if (availability.isAvailable(AiFeature.Focus)) FocusQuickButton()
+            },
         )
     }
 
@@ -221,6 +225,7 @@ internal fun CopilotContent(
     onOpenMessage: (String) -> Unit,
     modifier: Modifier = Modifier,
     showTasks: Boolean = true,
+    extraContent: @Composable () -> Unit = {},
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(BoltTheme.spacings.default),
@@ -244,6 +249,8 @@ internal fun CopilotContent(
             .forEach { shortcut ->
                 CopilotShortcutChip(shortcut = shortcut, onClick = { onShortcutClick(shortcut) })
             }
+
+        extraContent()
 
         if (askState.question.isNotBlank() && (askState.isAnswering || askState.answer.isNotEmpty())) {
             UserBubble(text = askState.question)
@@ -279,6 +286,7 @@ private fun CopilotBody(
     onShortcutClick: (CopilotShortcut) -> Unit,
     onEvent: (CopilotContract.Event) -> Unit,
     modifier: Modifier = Modifier,
+    extraContent: @Composable () -> Unit = {},
 ) {
     when (openShortcut) {
         null -> CopilotContent(
@@ -286,6 +294,7 @@ private fun CopilotBody(
             onShortcutClick = onShortcutClick,
             onOpenMessage = onOpenMessage,
             showTasks = showTasks,
+            extraContent = extraContent,
             modifier = modifier,
         )
 

@@ -455,4 +455,6 @@
     <string name="ai_internal_focus_vip_remove">Remover</string>
     <string name="ai_internal_focus_vip_suggestions">Pessoas com quem você mais troca e-mails</string>
     <string name="ai_internal_focus_privacy">Com a IA ligada e o seu consentimento para a conta, só o remetente, o assunto e um trecho curto de cada e-mail retido vão ao provedor para identificar os urgentes. Sem IA, só os VIPs passam. Lembretes de compromissos e de acompanhamento sempre notificam.</string>
+    <string name="ai_internal_focus_quick_on">Ligar o Modo foco</string>
+    <string name="ai_internal_focus_quick_off">Desligar o Modo foco</string>
 </resources>
