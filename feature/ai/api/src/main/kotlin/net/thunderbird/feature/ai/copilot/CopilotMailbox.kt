@@ -44,6 +44,7 @@ data class FrequentCorrespondent(
  *
  * Lookups read local data only and never contact a server or an AI provider.
  */
+@Suppress("TooManyFunctions")
 interface CopilotMailbox {
     suspend fun findImportantUnread(limit: Int): List<CopilotMessage>
 

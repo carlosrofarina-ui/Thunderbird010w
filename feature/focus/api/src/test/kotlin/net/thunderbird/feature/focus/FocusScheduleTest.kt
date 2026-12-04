@@ -15,7 +15,11 @@ class FocusScheduleTest {
 
     private val zone = ZoneId.of("America/Sao_Paulo")
     private val weekdays = setOf(
-        DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY,
+        DayOfWeek.MONDAY,
+        DayOfWeek.TUESDAY,
+        DayOfWeek.WEDNESDAY,
+        DayOfWeek.THURSDAY,
+        DayOfWeek.FRIDAY,
     )
     private val workHours = FocusSchedule(true, weekdays, LocalTime.of(9, 0), LocalTime.of(12, 0))
 

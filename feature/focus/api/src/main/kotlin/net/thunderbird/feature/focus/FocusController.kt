@@ -2,7 +2,11 @@ package net.thunderbird.feature.focus
 
 import java.time.ZoneId
 
-/** Starts, stops and answers "is focus on now?". All decisions are lazy against the clock, so nothing relies on a timer firing. */
+/**
+ * Starts, stops and answers "is focus on now?".
+ * All decisions are lazy against the clock, so nothing relies on a timer firing.
+ */
+@Suppress("TooManyFunctions")
 class FocusController(
     private val store: FocusStore,
     private val zone: ZoneId = ZoneId.systemDefault(),
@@ -78,6 +82,7 @@ class FocusController(
         store.update { state -> state.copy(held = state.held.filterNot { it.matches(accountUuid, messageId) }) }
     }
 
+    @Suppress("ReturnCount")
     private fun manualEnd(state: FocusState, nowMillis: Long): Long? {
         if (state.manualStartedAtMillis == null) return NOT_ACTIVE
         val end = state.manualEndsAtMillis ?: return null

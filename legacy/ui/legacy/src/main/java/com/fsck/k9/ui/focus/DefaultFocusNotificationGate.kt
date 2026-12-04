@@ -35,6 +35,7 @@ internal class DefaultFocusNotificationGate(
     private val clock: () -> Long = System::currentTimeMillis,
 ) : FocusNotificationGate {
 
+    @Suppress("ReturnCount")
     override fun shouldHold(accountId: AccountId, message: LocalMessage): Boolean {
         if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.FOCUS_MODE).isEnabled()) return false
 

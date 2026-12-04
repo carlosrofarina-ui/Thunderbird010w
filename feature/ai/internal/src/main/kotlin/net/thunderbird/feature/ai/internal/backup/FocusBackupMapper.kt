@@ -1,3 +1,5 @@
+@file:Suppress("MatchingDeclarationName", "MagicNumber", "ReturnCount")
+
 package net.thunderbird.feature.ai.internal.backup
 
 import java.time.DayOfWeek

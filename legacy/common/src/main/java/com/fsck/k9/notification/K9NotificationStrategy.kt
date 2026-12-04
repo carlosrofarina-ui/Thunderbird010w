@@ -26,7 +26,7 @@ class K9NotificationStrategy(
     private val focusGate: FocusNotificationGate = FocusNotificationGate.None,
 ) : NotificationStrategy {
 
-    @Suppress("ReturnCount")
+    @Suppress("ReturnCount", "CyclomaticComplexMethod")
     override fun shouldNotifyForMessage(
         accountId: AccountId,
         localFolder: LocalFolder,

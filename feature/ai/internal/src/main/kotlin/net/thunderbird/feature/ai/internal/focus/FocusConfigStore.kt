@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "ReturnCount")
+
 package net.thunderbird.feature.ai.internal.focus
 
 import java.time.DayOfWeek

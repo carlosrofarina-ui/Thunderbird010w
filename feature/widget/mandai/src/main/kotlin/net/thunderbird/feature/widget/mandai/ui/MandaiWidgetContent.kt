@@ -102,6 +102,7 @@ internal fun MandaiWidgetContent(
     }
 }
 
+@Suppress("LongMethod")
 @Composable
 private fun Header(
     context: Context,

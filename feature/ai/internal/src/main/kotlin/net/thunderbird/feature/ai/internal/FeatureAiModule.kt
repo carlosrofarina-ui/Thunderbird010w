@@ -46,6 +46,11 @@ import net.thunderbird.feature.ai.internal.compose.LocalDateTimeProvider
 import net.thunderbird.feature.ai.internal.copilot.CopilotAskViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotDigestViewModel
 import net.thunderbird.feature.ai.internal.copilot.CopilotViewModel
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusConfigStore
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusStore
+import net.thunderbird.feature.ai.internal.focus.DefaultFocusUrgencyClassifier
+import net.thunderbird.feature.ai.internal.focus.FocusConfigStore
+import net.thunderbird.feature.ai.internal.focus.FocusViewModel
 import net.thunderbird.feature.ai.internal.meeting.DefaultAiMeetingExtractor
 import net.thunderbird.feature.ai.internal.navigation.DefaultAiSettingsNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultAutoCalendarNavigation
@@ -59,11 +64,6 @@ import net.thunderbird.feature.ai.internal.quickreply.DefaultQuickReplyCache
 import net.thunderbird.feature.ai.internal.quickreply.QuickReplyCache
 import net.thunderbird.feature.ai.internal.rule.AiRuleInterpreter
 import net.thunderbird.feature.ai.internal.rule.AiRulesViewModel
-import net.thunderbird.feature.ai.internal.focus.DefaultFocusConfigStore
-import net.thunderbird.feature.ai.internal.focus.DefaultFocusStore
-import net.thunderbird.feature.ai.internal.focus.DefaultFocusUrgencyClassifier
-import net.thunderbird.feature.ai.internal.focus.FocusConfigStore
-import net.thunderbird.feature.ai.internal.focus.FocusViewModel
 import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleInterpreter
 import net.thunderbird.feature.ai.internal.rule.DefaultAiRuleSemanticClassifier
 import net.thunderbird.feature.ai.internal.search.AiSearchViewModel

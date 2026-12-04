@@ -46,8 +46,8 @@ class DefaultFocusUrgencyClassifierTest {
         val generator = FakeRuleAiTextGenerator(listOf(AiTextResult.Delta("YES"), AiTextResult.Completed))
 
         assertThat(subject(generator, available = false).isUrgent("acc", "A", "a@b.com", "Oi", "x")).isFalse()
-        assertThat(subject(generator, settings = configured.copy(apiKey = "")).isUrgent("acc", "A", "a@b.com", "Oi", "x"))
-            .isFalse()
+        val noKey = subject(generator, settings = configured.copy(apiKey = ""))
+        assertThat(noKey.isUrgent("acc", "A", "a@b.com", "Oi", "x")).isFalse()
         assertThat(generator.requests).isEmpty()
     }
 

@@ -57,13 +57,16 @@ internal class MandaiWidget : GlanceAppWidget(), KoinComponent {
     }
 
     @Suppress("TooGenericExceptionCaught")
+    @Suppress("SwallowedException")
     private suspend fun focusLabel(context: Context, now: Instant): String? {
         if (!featureFlagProvider.provide(GeneratedFeatureFlagKey.FOCUS_MODE).isEnabled()) return null
         return try {
             val end = focusController.effectiveEndMillis(now.toEpochMilli())
             when {
                 end == FocusController.NOT_ACTIVE -> null
+
                 end == null -> context.getString(R.string.mandai_widget_focus_manual)
+
                 else -> context.getString(
                     R.string.mandai_widget_focus_until,
                     DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(end)),
