@@ -46,6 +46,7 @@ internal data class BackupPayload(
     val mailRules: List<MailRuleBackup>? = null,
     val signatureCatalogs: List<SignatureCatalogBackup>? = null,
     val cancelledSubscriptions: List<CancelledSubscriptionBackup>? = null,
+    val focus: FocusBackup? = null,
 )
 
 @Serializable
@@ -157,6 +158,7 @@ internal enum class BackupSection {
     MailRules,
     Signatures,
     SubscriptionHistory,
+    Focus,
 }
 
 internal data class BackupPreviewSection(

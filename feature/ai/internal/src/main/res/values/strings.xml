@@ -457,4 +457,5 @@
     <string name="ai_internal_focus_privacy">With AI on and your consent for the account, only the sender, subject and a short snippet of each held e-mail are sent to the provider to spot urgent ones. Without AI, only VIPs get through. Appointment and follow-up reminders always notify.</string>
     <string name="ai_internal_focus_quick_on">Turn on focus mode</string>
     <string name="ai_internal_focus_quick_off">Turn off focus mode</string>
+    <string name="ai_internal_backup_section_focus">Focus mode (VIPs and schedule)</string>
 </resources>

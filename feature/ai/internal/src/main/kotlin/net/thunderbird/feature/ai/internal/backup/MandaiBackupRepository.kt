@@ -11,6 +11,8 @@ import net.thunderbird.feature.ai.briefing.DailyBriefingSettings
 import net.thunderbird.feature.ai.briefing.DailyBriefingSettingsRepository
 import net.thunderbird.feature.ai.internal.settings.AiSettings
 import net.thunderbird.feature.ai.internal.settings.AiSettingsRepository
+import net.thunderbird.feature.focus.FocusState
+import net.thunderbird.feature.focus.FocusStore
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCandidate
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarCategory
 import net.thunderbird.feature.mail.message.autocalendar.AutoCalendarEntries
@@ -72,6 +74,7 @@ internal class DefaultMandaiBackupRepository(
     private val serializer: MandaiBackupSerializer,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     private val now: () -> Long = System::currentTimeMillis,
+    private val focusStore: FocusStore? = null,
 ) : MandaiBackupRepository {
 
     override suspend fun createBackup(password: String?, includeSecrets: Boolean): String {
@@ -147,6 +150,7 @@ internal class DefaultMandaiBackupRepository(
             payload.mailRules?.let { restoreMailRules(it) }
             payload.signatureCatalogs?.forEach { signatureStore.saveCatalog(it.accountId, it.toCatalog()) }
             payload.cancelledSubscriptions?.let { restoreSubscriptionHistory(it) }
+            restoreFocus(payload.focus)
         }
     }
 
@@ -158,6 +162,12 @@ internal class DefaultMandaiBackupRepository(
     private fun restoreSubscriptionHistory(entries: List<CancelledSubscriptionBackup>) {
         subscriptionHistoryStore.clear()
         entries.forEach { subscriptionHistoryStore.record(it.accountId, it.address, it.cancelledAtMillis) }
+    }
+
+    private suspend fun restoreFocus(focus: FocusBackup?) {
+        val store = focusStore ?: return
+        if (focus == null) return
+        store.update { current -> focus.applyTo(current) ?: current }
     }
 
     private suspend fun collect(includeSecrets: Boolean): BackupPayload {
@@ -183,6 +193,7 @@ internal class DefaultMandaiBackupRepository(
             mailRules = mailRuleStore.getAll().map { it.toBackup() },
             signatureCatalogs = collectSignatureCatalogs(),
             cancelledSubscriptions = subscriptionHistoryStore.all().map { it.toBackup() },
+            focus = focusStore?.get()?.toBackup(),
         )
     }
 
@@ -264,6 +275,7 @@ internal class DefaultMandaiBackupRepository(
             payload.cancelledSubscriptions?.let {
                 add(BackupPreviewSection(BackupSection.SubscriptionHistory, it.size))
             }
+            payload.focus?.let { add(BackupPreviewSection(BackupSection.Focus, it.vips.size)) }
         }
         return BackupPreview(sections = sections, hasSecrets = payload.secrets != null)
     }
@@ -282,6 +294,7 @@ internal class DefaultMandaiBackupRepository(
         payload.mailRules?.forEach { it.toRule() }
         payload.signatureCatalogs?.forEach { it.toCatalog() }
         payload.cancelledSubscriptions?.forEach { it.validate() }
+        payload.focus?.let { it.applyTo(FocusState()) ?: throw InvalidBackupContentException() }
     }
 
     private fun BackupEnvelope.toEncryptedBackup(): EncryptedBackup = EncryptedBackup(

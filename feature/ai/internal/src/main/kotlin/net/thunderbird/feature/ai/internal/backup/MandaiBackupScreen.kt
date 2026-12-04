@@ -287,6 +287,7 @@ private fun BackupSection.label(): String = stringResource(
         BackupSection.MailRules -> R.string.ai_internal_backup_section_mail_rules
         BackupSection.Signatures -> R.string.ai_internal_backup_section_signatures
         BackupSection.SubscriptionHistory -> R.string.ai_internal_backup_section_subscription_history
+        BackupSection.Focus -> R.string.ai_internal_backup_section_focus
     },
 )
 
