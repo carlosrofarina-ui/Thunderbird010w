@@ -2,6 +2,7 @@ package net.thunderbird.feature.ai.internal.contact
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.k9mail.core.ui.compose.testing.ComposeTest
 import app.k9mail.core.ui.compose.testing.onNodeWithTag
 import app.k9mail.core.ui.compose.testing.setContentWithTheme
@@ -75,7 +76,7 @@ internal class ContactPanelContentTest : ComposeTest() {
         val events = mutableListOf<Event>()
         show(State(isLoading = false, stats = stats, canSummarize = true), events)
 
-        onNodeWithTag(ContactPanelTestTags.SUMMARIZE).assertIsDisplayed().performClick()
+        onNodeWithTag(ContactPanelTestTags.SUMMARIZE).performScrollTo().assertIsDisplayed().performClick()
 
         assertThat(events).containsExactly(Event.OnSummarize)
     }
@@ -86,9 +87,9 @@ internal class ContactPanelContentTest : ComposeTest() {
         val saved = ContactSummary("Parceira antiga", 5)
         show(State(isLoading = false, stats = stats, canSummarize = true, summary = saved), events)
 
-        onNodeWithTag(ContactPanelTestTags.SUMMARY).assertIsDisplayed()
+        onNodeWithTag(ContactPanelTestTags.SUMMARY).performScrollTo().assertIsDisplayed()
         onNodeWithTag(ContactPanelTestTags.SUMMARIZE).assertDoesNotExist()
-        onNodeWithTag(ContactPanelTestTags.REFRESH).performClick()
+        onNodeWithTag(ContactPanelTestTags.REFRESH).performScrollTo().performClick()
 
         assertThat(events).containsExactly(Event.OnRefresh)
     }
@@ -98,8 +99,8 @@ internal class ContactPanelContentTest : ComposeTest() {
         val events = mutableListOf<Event>()
         show(State(isLoading = false, stats = stats, canSummarize = true, needsConsent = true), events)
 
-        onNodeWithTag(ContactPanelTestTags.CONSENT).assertIsDisplayed()
-        onNodeWithTag(ContactPanelTestTags.CONSENT_ALLOW).performClick()
+        onNodeWithTag(ContactPanelTestTags.CONSENT).performScrollTo().assertIsDisplayed()
+        onNodeWithTag(ContactPanelTestTags.CONSENT_ALLOW).performScrollTo().performClick()
 
         assertThat(events).containsExactly(Event.OnGrantConsent)
     }
@@ -109,8 +110,8 @@ internal class ContactPanelContentTest : ComposeTest() {
         val events = mutableListOf<Event>()
         show(State(isLoading = false, stats = stats, isVip = false), events)
 
-        onNodeWithTag(ContactPanelTestTags.VIP).assertIsDisplayed()
-        onNodeWithTag(ContactPanelTestTags.VIP_TOGGLE).performClick()
+        onNodeWithTag(ContactPanelTestTags.VIP).performScrollTo().assertIsDisplayed()
+        onNodeWithTag(ContactPanelTestTags.VIP_TOGGLE).performScrollTo().performClick()
 
         assertThat(events).containsExactly(Event.OnToggleVip)
     }
@@ -127,9 +128,9 @@ internal class ContactPanelContentTest : ComposeTest() {
         val actions = mutableListOf<String>()
         show(State(isLoading = false, stats = stats), actions = actions)
 
-        onNodeWithTag(ContactPanelTestTags.COMPOSE).performClick()
-        onNodeWithTag(ContactPanelTestTags.SEARCH).performClick()
-        onNodeWithTag(ContactPanelTestTags.ADD).performClick()
+        onNodeWithTag(ContactPanelTestTags.COMPOSE).performScrollTo().performClick()
+        onNodeWithTag(ContactPanelTestTags.SEARCH).performScrollTo().performClick()
+        onNodeWithTag(ContactPanelTestTags.ADD).performScrollTo().performClick()
 
         assertThat(actions).containsExactly("compose", "search", "add")
     }
