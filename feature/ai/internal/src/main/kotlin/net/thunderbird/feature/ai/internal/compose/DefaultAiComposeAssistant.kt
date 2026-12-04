@@ -91,6 +91,7 @@ internal fun AiComposeContent(
         TextTitleMedium(text = stringResource(R.string.ai_internal_compose_title))
         when {
             !state.isConfigured -> TextBodyMedium(text = stringResource(R.string.ai_internal_compose_not_configured))
+
             state.phase == Phase.Input -> AiComposeInput(
                 state = state,
                 target = target,
