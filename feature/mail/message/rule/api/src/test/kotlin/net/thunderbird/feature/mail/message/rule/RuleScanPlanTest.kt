@@ -2,6 +2,7 @@ package net.thunderbird.feature.mail.message.rule
 
 import assertk.assertThat
 import assertk.assertions.isEqualTo
+import assertk.assertions.isGreaterThanOrEqualTo
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 
@@ -52,5 +53,10 @@ class RuleScanPlanTest {
     fun `should split the budget between accounts with a minimum`() {
         assertThat(RuleScanPlan.budgetPerAccount(maxMessages = 50, accountCount = 2)).isEqualTo(25)
         assertThat(RuleScanPlan.budgetPerAccount(maxMessages = 50, accountCount = 10)).isEqualTo(10)
+    }
+
+    @Test
+    fun `should not wake up more often than every thirty minutes`() {
+        assertThat(RuleScanPlan.INTERVAL_MINUTES).isGreaterThanOrEqualTo(30L)
     }
 }

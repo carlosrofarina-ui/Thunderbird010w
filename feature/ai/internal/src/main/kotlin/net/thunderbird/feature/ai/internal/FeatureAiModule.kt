@@ -155,6 +155,10 @@ val featureAiModule = module {
             replyTemplateStore = get(),
             followUpReminderStore = get(),
             briefingSettingsRepository = get(),
+            mailRuleStore = get(),
+            signatureStore = get(),
+            signatureAccountSource = get(),
+            subscriptionHistoryStore = get(),
             cipher = get(),
             serializer = get(),
         )
@@ -206,6 +210,7 @@ val featureAiModule = module {
             taskStore = get(),
             textGenerator = get(),
             availability = get(),
+            consentRepository = get(),
             clock = get(),
         )
     }

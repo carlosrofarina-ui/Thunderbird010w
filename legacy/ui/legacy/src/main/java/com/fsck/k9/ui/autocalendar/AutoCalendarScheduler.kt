@@ -1,5 +1,6 @@
 package com.fsck.k9.ui.autocalendar
 
+import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -41,7 +42,9 @@ class AutoCalendarScheduler(
                 val request = PeriodicWorkRequestBuilder<AutoCalendarWorker>(
                     decision.intervalMinutes.toLong(),
                     TimeUnit.MINUTES,
-                ).build()
+                )
+                    .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+                    .build()
                 // UPDATE keeps the running schedule when only unrelated settings change.
                 workManager.enqueueUniquePeriodicWork(
                     AutoCalendarWorker.WORK_NAME,

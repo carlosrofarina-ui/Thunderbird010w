@@ -42,6 +42,10 @@ internal data class BackupPayload(
     val replyTemplates: List<ReplyTemplateBackup> = emptyList(),
     val followUps: List<FollowUpBackup> = emptyList(),
     val briefing: BriefingBackup? = null,
+    // Null in backups made before these sections existed; restoring those leaves what is installed untouched.
+    val mailRules: List<MailRuleBackup>? = null,
+    val signatureCatalogs: List<SignatureCatalogBackup>? = null,
+    val cancelledSubscriptions: List<CancelledSubscriptionBackup>? = null,
 )
 
 @Serializable
@@ -150,6 +154,9 @@ internal enum class BackupSection {
     ReplyTemplates,
     FollowUps,
     Briefing,
+    MailRules,
+    Signatures,
+    SubscriptionHistory,
 }
 
 internal data class BackupPreviewSection(

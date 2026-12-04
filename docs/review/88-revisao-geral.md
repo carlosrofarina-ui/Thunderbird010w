@@ -7,16 +7,17 @@ Legenda: **corrigido** = corrigido neste PR, com teste; **aberto** = só listado
 
 ## Resumo
 
-| Gravidade | Qtde | Situação                |
-|-----------|------|-------------------------|
-| Crítico   | 0    | —                       |
-| Alto      | 2    | corrigidos              |
-| Médio     | 6    | 1 corrigido, 5 abertos  |
-| Baixo     | 4    | abertos                 |
+| Gravidade | Qtde |          Situação           |
+|-----------|------|-----------------------------|
+| Crítico   | 0    | —                           |
+| Alto      | 2    | corrigidos                  |
+| Médio     | 6    | 5 corrigidos, 1 aberto (M6) |
+| Baixo     | 4    | abertos                     |
 
 ## Alto
 
 ### A1. Entrada por voz sempre dizia "indisponível" no Android 11+ — corrigido
+
 - Arquivo: `feature/ai/internal/src/main/AndroidManifest.xml` (sem `<queries>`);
   uso em `feature/ai/internal/.../voice/VoiceInputButton.kt:123` e
   `legacy/ui/legacy/.../voice/VoiceDictationHelper.kt` (`intent.resolveActivity(...) == null`).
@@ -26,6 +27,7 @@ Legenda: **corrigido** = corrigido neste PR, com teste; **aberto** = só listado
 - Correção: `<queries>` com a ação no manifesto do módulo (o merge leva ao app). Teste: `VoiceManifestTest`.
 
 ### A2. Restaurar um backup zerava o teto mensal de gastos (PR-80 × PR-78) — corrigido
+
 - Arquivo: `feature/ai/internal/.../backup/MandaiBackupRepository.kt:164-180` (`restoreAi`) e `BackupModels.kt`
   (`AiBackup` não tinha o campo).
 - Cenário: o usuário define teto de US$ 10, exporta o backup, reinstala e restaura. `restoreAi` cria um `AiSettings`
@@ -37,45 +39,56 @@ Legenda: **corrigido** = corrigido neste PR, com teste; **aberto** = só listado
 ## Médio
 
 ### M1. A flag `ai_usage` desligava o registro de custo, e com ele o teto — corrigido
+
 - Arquivo: `feature/ai/internal/.../FeatureAiModule.kt:170-176` (`isEnabled` do `DefaultAiUsageRecorder`).
 - Cenário: `DefaultAiTextGenerator` bloqueia as chamadas automáticas pelo total gravado. Com `ai_usage` desligada (o
   padrão no release) nada é gravado, então um teto já definido nunca é atingido.
 - Correção: o registrador sempre grava; a flag controla só a tela do relatório.
   Sem teste novo: é fiação do Koin, e o `DefaultAiUsageRecorder` já é coberto.
 
-### M2. Resumo do briefing envia assuntos de follow-up sem checar o consentimento da conta — aberto
-- Arquivo: `feature/ai/internal/.../briefing/BriefingSummaryPrompt.kt:50` e `BriefingViewModel.kt:81`.
-- Cenário: `BriefingViewModel` não consulta `AiConsentRepository`. O assunto de lembretes de follow-up de uma conta
-  sem consentimento vai ao provedor quando o usuário abre o briefing. Não vai corpo, remetente nem link. Os demais
-  pontos de envio (resumo, tradução, anexos, tarefas, agenda, regras, rascunho por voz) checam o consentimento ou só
-  enviam texto digitado pelo usuário.
-- Sugestão: filtrar `reminders`/`tasks` por contas com consentimento antes de montar o prompt.
+### M2. Resumo do briefing enviava assuntos de follow-up sem checar o consentimento da conta — corrigido
 
-### M3. Três varreduras periódicas independentes, sem restrição de bateria — aberto
-- Arquivos: `legacy/ui/legacy/.../autocalendar/AutoCalendarScheduler.kt:42`, `tasks/TasksScheduler.kt:42`,
-  `rule/MailRuleScheduler.kt:36` (sem `Constraints`); `briefing/DailyBriefingScheduler.kt` e
-  `feature/widget/mandai/.../MandaiWidgetScheduler.kt`.
-- Cenário: agenda, tarefas e regras varrem a caixa de entrada cada uma no seu intervalo (regras a cada 15 min), todas
-  sem `setRequiresBatteryNotLow`. Parte do trabalho é local e deve rodar offline, por isso **não** foi adicionada
-  restrição de rede. O custo de IA já é limitado pelo pré-filtro e pelo teto.
-- Sugestão: `setRequiresBatteryNotLow(true)` nas três e um intervalo mínimo de 30 min para regras.
-  Os nomes de trabalho únicos são distintos e nenhum agendador é iniciado duas vezes
-  (`BaseApplication.kt:91-95`), então não há trabalho duplicado.
+- Arquivo: `feature/ai/internal/.../briefing/BriefingViewModel.kt` e `BriefingSummaryPrompt.kt:50`.
+- Cenário: o assunto de lembretes de follow-up (e títulos de tarefas e compromissos) de uma conta sem consentimento ia
+  ao provedor quando o usuário abria o briefing. Não ia corpo, remetente nem link.
+- Correção: `BriefingViewModel` consulta `AiConsentRepository` e só envia à IA os itens de contas com consentimento.
+  A tela continua mostrando tudo; sem nenhuma conta com consentimento, não há chamada nem resumo.
+  Testes em `BriefingViewModelTest`.
 
-### M4. Backup não cobre regras, assinaturas nem histórico de assinaturas — aberto
-- Arquivos: `BackupModels.kt:35-45` (`BackupPayload`) contra `MailRuleConfigStore`, `SignatureConfigStore`,
-  `SubscriptionHistoryConfigStore`, `PinnedMessageConfigStore`, `SnoozedMessageConfigStore`.
-- Cenário: o usuário restaura em outro aparelho e perde as regras automáticas (PR-83) e as assinaturas por conta
-  (PR-86). O consentimento fica de fora de propósito: precisa ser dado de novo.
-- Sugestão: seções `Rules` e `Signatures` no payload, com versão do esquema.
+### M3. Três varreduras periódicas sem restrição de bateria — corrigido
 
-### M5. O widget agenda uma atualização a cada 30 min mesmo sem widget na tela inicial — aberto
-- Arquivo: `feature/widget/mandai/.../MandaiWidgetScheduler.kt:21-34`.
-- Cenário: com `home_widget` ligada, o trabalho roda sempre, mesmo sem instância do widget. Custo pequeno, só leitura
-  local.
-- Sugestão: agendar em `onEnabled` do receiver e cancelar em `onDisabled`.
+- Arquivos: `legacy/ui/legacy/.../autocalendar/AutoCalendarScheduler.kt`, `tasks/TasksScheduler.kt`,
+  `rule/MailRuleScheduler.kt`.
+- Cenário: agenda, tarefas e regras varriam a caixa de entrada sem `setRequiresBatteryNotLow`, e as regras a cada
+  15 min. Parte do trabalho é local e deve rodar offline, por isso **não** foi adicionada restrição de rede.
+- Correção: as três ganharam `setRequiresBatteryNotLow(true)`; as regras passaram para 30 min
+  (`RuleScanPlan.INTERVAL_MINUTES`, testado em `RuleScanPlanTest`). A restrição em si só é verificada pela compilação
+  e pelo celular: o módulo legado não tem testes de agendador. Os nomes de trabalho únicos são distintos e nenhum
+  agendador é iniciado duas vezes (`BaseApplication.kt:91-95`), então não havia trabalho duplicado.
+
+### M4. Backup não cobria regras, assinaturas nem histórico de assinaturas — corrigido
+
+- Arquivos: `backup/BackupModels.kt` (`BackupPayload`), `backup/BackupMailModels.kt` (novo) e
+  `backup/MandaiBackupRepository.kt`.
+- Cenário: restaurar em outro aparelho perdia as regras automáticas (PR-83), as assinaturas por conta (PR-86) e o
+  histórico de remetentes cancelados (PR-82).
+- Correção: três seções novas no payload, validadas antes da primeira escrita (ação desconhecida, regra sem condição,
+  padrão de assinatura que aponta para assinatura inexistente). Backup antigo, sem as seções, deixa o que está
+  instalado como está. Aparecem na tela de backup, em inglês e pt-BR. Testes em `DefaultMandaiBackupRepositoryTest`.
+- Limite conhecido: as assinaturas são gravadas pelo id da conta; só voltam a valer se a mesma conta for adicionada
+  com o mesmo id (mesma limitação de tarefas e follow-ups). O consentimento fica de fora de propósito: precisa ser
+  dado de novo.
+
+### M5. O widget agendava atualização a cada 30 min mesmo sem widget na tela inicial — corrigido
+
+- Arquivos: `feature/widget/mandai/.../MandaiWidgetScheduler.kt`, `MandaiWidgetReceiver.kt`, `KoinModule.kt`.
+- Cenário: com `home_widget` ligada, o trabalho rodava sempre, mesmo sem instância do widget.
+- Correção: só agenda com a flag ligada e pelo menos um widget instalado (`WidgetSchedulePlan`, testado em
+  `WidgetSchedulePlanTest`). O receiver reavalia ao adicionar o primeiro widget (`onEnabled`) e cancela ao remover o
+  último (`onDisabled`).
 
 ### M6. Estados de falha e consentimento só são exercitáveis no aparelho — aberto
+
 - As telas novas (regras, anexos, voz, assinaturas) só têm testes de ViewModel e de componente; o fluxo com a
   permissão `RECORD_AUDIO` negada e com notificações bloqueadas depende do roteiro de teste manual.
 

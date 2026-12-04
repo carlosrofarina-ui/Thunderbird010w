@@ -31,6 +31,11 @@ import net.thunderbird.feature.mail.message.followup.FollowUpReminder
 import net.thunderbird.feature.mail.message.followup.FollowUpReminderStore
 import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplate
 import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplateStore
+import net.thunderbird.feature.mail.message.rule.MailRuleStore
+import net.thunderbird.feature.mail.message.signature.SignatureAccountSource
+import net.thunderbird.feature.mail.message.signature.SignatureCatalog
+import net.thunderbird.feature.mail.message.signature.SignatureStore
+import net.thunderbird.feature.mail.message.subscription.SubscriptionHistoryStore
 
 internal interface MandaiBackupRepository {
     /**
@@ -59,6 +64,10 @@ internal class DefaultMandaiBackupRepository(
     private val replyTemplateStore: ReplyTemplateStore,
     private val followUpReminderStore: FollowUpReminderStore,
     private val briefingSettingsRepository: DailyBriefingSettingsRepository,
+    private val mailRuleStore: MailRuleStore,
+    private val signatureStore: SignatureStore,
+    private val signatureAccountSource: SignatureAccountSource,
+    private val subscriptionHistoryStore: SubscriptionHistoryStore,
     private val cipher: BackupCipher,
     private val serializer: MandaiBackupSerializer,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -135,7 +144,20 @@ internal class DefaultMandaiBackupRepository(
                     DailyBriefingSettings(enabled = it.enabled, hour = it.hour, minute = it.minute),
                 )
             }
+            payload.mailRules?.let { restoreMailRules(it) }
+            payload.signatureCatalogs?.forEach { signatureStore.saveCatalog(it.accountId, it.toCatalog()) }
+            payload.cancelledSubscriptions?.let { restoreSubscriptionHistory(it) }
         }
+    }
+
+    private suspend fun restoreMailRules(rules: List<MailRuleBackup>) {
+        mailRuleStore.getAll().forEach { mailRuleStore.delete(it.id) }
+        rules.forEach { mailRuleStore.save(it.toRule()) }
+    }
+
+    private fun restoreSubscriptionHistory(entries: List<CancelledSubscriptionBackup>) {
+        subscriptionHistoryStore.clear()
+        entries.forEach { subscriptionHistoryStore.record(it.accountId, it.address, it.cancelledAtMillis) }
     }
 
     private suspend fun collect(includeSecrets: Boolean): BackupPayload {
@@ -158,7 +180,17 @@ internal class DefaultMandaiBackupRepository(
             replyTemplates = replyTemplateStore.getTemplates().map { it.toBackup() },
             followUps = followUpReminderStore.getAll().map { it.toBackup() },
             briefing = BriefingBackup(enabled = briefing.enabled, hour = briefing.hour, minute = briefing.minute),
+            mailRules = mailRuleStore.getAll().map { it.toBackup() },
+            signatureCatalogs = collectSignatureCatalogs(),
+            cancelledSubscriptions = subscriptionHistoryStore.all().map { it.toBackup() },
         )
+    }
+
+    private suspend fun collectSignatureCatalogs(): List<SignatureCatalogBackup> {
+        return signatureAccountSource.accounts()
+            .map { it.id to signatureStore.getCatalog(it.id) }
+            .filter { (_, catalog) -> catalog != SignatureCatalog() }
+            .map { (accountId, catalog) -> catalog.toBackup(accountId) }
     }
 
     private suspend fun restoreAi(payload: BackupPayload) {
@@ -225,6 +257,13 @@ internal class DefaultMandaiBackupRepository(
             if (payload.briefing != null) {
                 add(BackupPreviewSection(BackupSection.Briefing, itemCount = 1))
             }
+            payload.mailRules?.let { add(BackupPreviewSection(BackupSection.MailRules, it.size)) }
+            payload.signatureCatalogs?.let { catalogs ->
+                add(BackupPreviewSection(BackupSection.Signatures, catalogs.sumOf { it.signatures.size }))
+            }
+            payload.cancelledSubscriptions?.let {
+                add(BackupPreviewSection(BackupSection.SubscriptionHistory, it.size))
+            }
         }
         return BackupPreview(sections = sections, hasSecrets = payload.secrets != null)
     }
@@ -240,6 +279,9 @@ internal class DefaultMandaiBackupRepository(
         payload.replyTemplates.forEach { it.toTemplate() }
         payload.followUps.forEach { it.toReminder() }
         payload.briefing?.let { DailyBriefingSettings(enabled = it.enabled, hour = it.hour, minute = it.minute) }
+        payload.mailRules?.forEach { it.toRule() }
+        payload.signatureCatalogs?.forEach { it.toCatalog() }
+        payload.cancelledSubscriptions?.forEach { it.validate() }
     }
 
     private fun BackupEnvelope.toEncryptedBackup(): EncryptedBackup = EncryptedBackup(
@@ -418,4 +460,4 @@ internal class DefaultMandaiBackupRepository(
     }
 }
 
-private class InvalidBackupContentException : Exception()
+internal class InvalidBackupContentException : Exception()

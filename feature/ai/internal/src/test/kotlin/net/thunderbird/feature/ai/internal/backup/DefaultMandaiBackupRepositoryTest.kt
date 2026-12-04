@@ -3,6 +3,7 @@ package net.thunderbird.feature.ai.internal.backup
 import assertk.assertThat
 import assertk.assertions.containsExactly
 import assertk.assertions.doesNotContain
+import assertk.assertions.hasSize
 import assertk.assertions.isEmpty
 import assertk.assertions.isEqualTo
 import assertk.assertions.isFalse
@@ -28,6 +29,8 @@ import net.thunderbird.feature.mail.message.autocalendar.MeetingDetails
 import net.thunderbird.feature.mail.message.autocalendar.TaskSettings
 import net.thunderbird.feature.mail.message.followup.FollowUpReminder
 import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplate
+import net.thunderbird.feature.mail.message.rule.RuleAction
+import net.thunderbird.feature.mail.message.signature.SignatureCatalog
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DefaultMandaiBackupRepositoryTest {
@@ -252,6 +255,103 @@ class DefaultMandaiBackupRepositoryTest {
         assertThat(fixture.ai.saved.last().monthlyLimitUsd).isEqualTo(7.0)
     }
 
+    @Test
+    fun `should back up the rules, signatures and cancelled subscriptions`() = runTest {
+        val fixture = Fixture()
+
+        val text = fixture.testSubject.createBackup(password = null, includeSecrets = false)
+        val payload = (fixture.testSubject.readBackup(text, password = null) as BackupReadResult.Success).payload
+
+        assertThat(payload.mailRules.orEmpty().map { it.id }).containsExactly("old-rule")
+        assertThat(payload.mailRules.orEmpty().single().actionFolder).isEqualTo("Faturas")
+        val catalog = payload.signatureCatalogs.orEmpty().single()
+        assertThat(catalog.accountId).isEqualTo(FakeSignatureAccountSource.ACCOUNT_ID)
+        assertThat(catalog.signatures.map { it.id }).containsExactly("sig-1", "sig-2")
+        assertThat(payload.cancelledSubscriptions.orEmpty().single().address).isEqualTo("news@loja.com")
+    }
+
+    @Test
+    fun `should restore the rules, signatures and cancelled subscriptions replacing the installed ones`() = runTest {
+        val source = Fixture()
+        val text = source.testSubject.createBackup(password = null, includeSecrets = false)
+        val payload = (source.testSubject.readBackup(text, password = null) as BackupReadResult.Success).payload
+        val target = Fixture()
+        target.mailRules.save(sampleMailRule(id = "other", action = RuleAction.Star))
+        target.signatures.saveCatalog(FakeSignatureAccountSource.ACCOUNT_ID, SignatureCatalog())
+        target.subscriptions.clear()
+
+        target.testSubject.restore(payload)
+
+        assertThat(target.mailRules.getAll()).containsExactly(sampleMailRule(id = "old-rule"))
+        assertThat(target.signatures.getCatalog(FakeSignatureAccountSource.ACCOUNT_ID))
+            .isEqualTo(sampleSignatureCatalog())
+        assertThat(target.subscriptions.all().map { it.address }).containsExactly("news@loja.com")
+    }
+
+    @Test
+    fun `should list the new sections in the preview when the file has them`() = runTest {
+        val fixture = Fixture()
+        val payload = samplePayloadWithoutSecrets().copy(
+            mailRules = listOf(sampleMailRule().toBackup()),
+            signatureCatalogs = listOf(sampleSignatureCatalog().toBackup("account")),
+            cancelledSubscriptions = listOf(sampleCancelledSubscription().toBackup()),
+        )
+
+        val success = fixture.testSubject.readBackup(plainEnvelope(payload), null) as BackupReadResult.Success
+
+        val counts = success.preview.sections.associate { it.section to it.itemCount }
+        assertThat(counts[BackupSection.MailRules]).isEqualTo(1)
+        assertThat(counts[BackupSection.Signatures]).isEqualTo(2)
+        assertThat(counts[BackupSection.SubscriptionHistory]).isEqualTo(1)
+    }
+
+    @Test
+    fun `should restore every kind of rule action`() = runTest {
+        val actions = listOf(RuleAction.MarkAsRead, RuleAction.Star, RuleAction.Archive, RuleAction.MoveToFolder("X"))
+        val rules = actions.mapIndexed { index, action -> sampleMailRule(id = "r$index", action = action).toBackup() }
+        val fixture = Fixture()
+
+        fixture.testSubject.restore(samplePayloadWithoutSecrets().copy(mailRules = rules))
+
+        assertThat(fixture.mailRules.getAll().map { it.action }).isEqualTo(actions)
+    }
+
+    @Test
+    fun `should refuse a rule with an unknown action`() = runTest {
+        val fixture = Fixture()
+        val bad = sampleMailRule().toBackup().copy(actionType = "delete_everything")
+        val json = plainEnvelope(samplePayloadWithoutSecrets().copy(mailRules = listOf(bad)))
+
+        val result = fixture.testSubject.readBackup(json, null)
+
+        assertThat((result as BackupReadResult.Failure).failure).isEqualTo(BackupFailure.InvalidFile)
+    }
+
+    @Test
+    fun `should refuse a signature default that points to a missing signature`() = runTest {
+        val fixture = Fixture()
+        val bad = sampleSignatureCatalog().toBackup("account").copy(newMessageSignatureId = "missing")
+        val json = plainEnvelope(samplePayloadWithoutSecrets().copy(signatureCatalogs = listOf(bad)))
+
+        val result = fixture.testSubject.readBackup(json, null)
+
+        assertThat((result as BackupReadResult.Failure).failure).isEqualTo(BackupFailure.InvalidFile)
+    }
+
+    @Test
+    fun `should keep the installed rules, signatures and subscriptions when the backup is older than them`() = runTest {
+        val fixture = Fixture()
+        val old = samplePayloadWithoutSecrets()
+        assertThat(old.mailRules).isNull()
+
+        fixture.testSubject.restore(old)
+
+        assertThat(fixture.mailRules.getAll().map { it.id }).containsExactly("old-rule")
+        assertThat(fixture.signatures.getCatalog(FakeSignatureAccountSource.ACCOUNT_ID))
+            .isEqualTo(sampleSignatureCatalog())
+        assertThat(fixture.subscriptions.all()).hasSize(1)
+    }
+
     private fun plainEnvelope(payload: BackupPayload): String = serializer.encodeEnvelope(
         BackupEnvelope(
             createdAtMillis = 1L,
@@ -276,6 +376,11 @@ class DefaultMandaiBackupRepositoryTest {
         val templates = FakeReplyTemplateStore(initial = listOf(oldTemplate()))
         val followUps = FakeFollowUpReminderStore(initial = listOf(oldFollowUp()))
         val briefing = FakeDailyBriefingSettingsRepository()
+        val mailRules = FakeMailRuleStore(initial = listOf(sampleMailRule(id = "old-rule")))
+        val signatures = FakeSignatureStore(
+            initial = mapOf(FakeSignatureAccountSource.ACCOUNT_ID to sampleSignatureCatalog()),
+        )
+        val subscriptions = FakeSubscriptionHistoryStore(initial = listOf(sampleCancelledSubscription()))
         val testSubject = DefaultMandaiBackupRepository(
             aiSettingsRepository = ai,
             autoCalendarSettingsRepository = autoCalendar,
@@ -285,6 +390,10 @@ class DefaultMandaiBackupRepositoryTest {
             replyTemplateStore = templates,
             followUpReminderStore = followUps,
             briefingSettingsRepository = briefing,
+            mailRuleStore = mailRules,
+            signatureStore = signatures,
+            signatureAccountSource = FakeSignatureAccountSource(),
+            subscriptionHistoryStore = subscriptions,
             cipher = Pbkdf2AesGcmBackupCipher(),
             serializer = MandaiBackupSerializer(),
             ioDispatcher = Dispatchers.Unconfined,

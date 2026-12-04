@@ -11,6 +11,9 @@ object RuleScanPlan {
     const val MIN_MESSAGES_PER_ACCOUNT = AutoCalendarScanPlan.MIN_MESSAGES_PER_ACCOUNT
     const val PREVIEW_LIMIT = 50
 
+    /** How often the periodic check runs. WorkManager does not allow less than 15; 30 halves the wake-ups. */
+    const val INTERVAL_MINUTES = 30L
+
     val FIRST_RUN_LOOK_BACK_MILLIS: Long = AutoCalendarScanPlan.FIRST_RUN_LOOK_BACK_MILLIS
     val MAX_LOOK_BACK_MILLIS: Long = AutoCalendarScanPlan.MAX_LOOK_BACK_MILLIS
     val OVERLAP_MILLIS: Long = AutoCalendarScanPlan.OVERLAP_MILLIS

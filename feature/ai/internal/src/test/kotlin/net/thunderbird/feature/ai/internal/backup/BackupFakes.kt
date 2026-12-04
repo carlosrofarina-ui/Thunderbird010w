@@ -17,6 +17,19 @@ import net.thunderbird.feature.mail.message.followup.FollowUpReminder
 import net.thunderbird.feature.mail.message.followup.FollowUpReminderStore
 import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplate
 import net.thunderbird.feature.mail.message.replytemplate.ReplyTemplateStore
+import net.thunderbird.feature.mail.message.rule.MailRule
+import net.thunderbird.feature.mail.message.rule.MailRuleStore
+import net.thunderbird.feature.mail.message.rule.RuleAction
+import net.thunderbird.feature.mail.message.rule.RuleConditions
+import net.thunderbird.feature.mail.message.signature.Signature
+import net.thunderbird.feature.mail.message.signature.SignatureAccount
+import net.thunderbird.feature.mail.message.signature.SignatureAccountSource
+import net.thunderbird.feature.mail.message.signature.SignatureCatalog
+import net.thunderbird.feature.mail.message.signature.SignatureRule
+import net.thunderbird.feature.mail.message.signature.SignatureStore
+import net.thunderbird.feature.mail.message.subscription.CancelledSubscription
+import net.thunderbird.feature.mail.message.subscription.SubscriptionHistoryStore
+import net.thunderbird.feature.mail.message.subscription.SubscriptionKey
 
 internal class FakeAutoCalendarSettingsRepository(
     initial: AutoCalendarSettings = AutoCalendarSettings(),
@@ -291,4 +304,99 @@ internal fun samplePreview(hasSecrets: Boolean = true) = BackupPreview(
         BackupPreviewSection(BackupSection.AutoCalendarHistory, itemCount = 1),
     ),
     hasSecrets = hasSecrets,
+)
+
+internal class FakeMailRuleStore(initial: List<MailRule> = emptyList()) : MailRuleStore {
+    private val state = MutableStateFlow(initial)
+
+    override val rules: Flow<List<MailRule>> = state
+
+    override suspend fun getAll(): List<MailRule> = state.value
+
+    override suspend fun save(rule: MailRule) {
+        val current = state.value
+        state.value = if (current.any { it.id == rule.id }) {
+            current.map { if (it.id == rule.id) rule else it }
+        } else {
+            current + rule
+        }
+    }
+
+    override suspend fun setEnabled(id: String, enabled: Boolean) {
+        state.value = state.value.map { if (it.id == id) it.copy(isEnabled = enabled) else it }
+    }
+
+    override suspend fun delete(id: String) {
+        state.value = state.value.filterNot { it.id == id }
+    }
+}
+
+internal class FakeSignatureStore(initial: Map<String, SignatureCatalog> = emptyMap()) : SignatureStore {
+    val catalogs = initial.toMutableMap()
+
+    override fun getCatalog(accountId: String): SignatureCatalog = catalogs[accountId] ?: SignatureCatalog()
+
+    override fun saveCatalog(accountId: String, catalog: SignatureCatalog) {
+        catalogs[accountId] = catalog
+    }
+
+    override fun newId(): String = "new-id"
+}
+
+internal class FakeSignatureAccountSource(private val ids: List<String> = listOf(ACCOUNT_ID)) : SignatureAccountSource {
+    override suspend fun accounts(): List<SignatureAccount> =
+        ids.map { SignatureAccount(it, "Account $it", emptyList()) }
+
+    companion object {
+        const val ACCOUNT_ID = "account"
+    }
+}
+
+internal class FakeSubscriptionHistoryStore(initial: List<CancelledSubscription> = emptyList()) :
+    SubscriptionHistoryStore {
+    var entries = initial
+
+    override fun all(): List<CancelledSubscription> = entries
+
+    override fun record(accountId: String, address: String, cancelledAtMillis: Long) {
+        entries = entries + CancelledSubscription(
+            key = SubscriptionKey.of(accountId, address),
+            accountId = accountId,
+            address = address,
+            cancelledAtMillis = cancelledAtMillis,
+        )
+    }
+
+    override fun clear() {
+        entries = emptyList()
+    }
+}
+
+internal fun sampleMailRule(id: String = "rule-1", action: RuleAction = RuleAction.MoveToFolder("Faturas")) = MailRule(
+    id = id,
+    title = "Faturas",
+    description = "Mover faturas do banco",
+    conditions = RuleConditions(senders = listOf("banco.com"), subjectWords = listOf("fatura")),
+    action = action,
+    isEnabled = false,
+    createdAtMillis = 5L,
+)
+
+internal fun sampleSignatureCatalog() = SignatureCatalog(
+    signatures = listOf(
+        Signature(id = "sig-1", name = "Completa", body = "<b>Ana</b>", isHtml = true, sourceIdentityEmail = "a@x.com"),
+        Signature(id = "sig-2", name = "Curta", body = "Ana"),
+    ),
+    rules = listOf(SignatureRule(id = "r-1", domain = "empresa.com", signatureId = "sig-1")),
+    newMessageSignatureId = "sig-1",
+    replySignatureId = "sig-2",
+    aiSuggestEnabled = true,
+    migratedIdentityEmails = setOf("a@x.com"),
+)
+
+internal fun sampleCancelledSubscription() = CancelledSubscription(
+    key = SubscriptionKey.of("account", "news@loja.com"),
+    accountId = "account",
+    address = "news@loja.com",
+    cancelledAtMillis = 9L,
 )
