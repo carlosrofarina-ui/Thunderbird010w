@@ -7,6 +7,7 @@ import app.k9mail.legacy.mailstore.MessageMapper
 import app.k9mail.legacy.mailstore.MessageStore
 import app.k9mail.legacy.mailstore.MoreMessages
 import app.k9mail.legacy.mailstore.SaveMessageData
+import app.k9mail.legacy.mailstore.ContactMessageRowData
 import app.k9mail.legacy.mailstore.WeeklyMessageRowData
 import com.fsck.k9.mail.FolderType
 import com.fsck.k9.mail.Header
@@ -58,6 +59,7 @@ class K9MessageStore(
     private val retrieveMessageOperations = RetrieveMessageOperations(database, localMessageUidPrefixProvider)
     private val replyLookupOperations = ReplyLookupOperations(database)
     private val weeklyStatsOperations = WeeklyStatsOperations(database)
+    private val contactStatsOperations = ContactStatsOperations(database)
     private val retrieveMessageListOperations = RetrieveMessageListOperations(database)
     private val deleteMessageOperations = DeleteMessageOperations(database, attachmentFileManager)
     private val createFolderOperations = CreateFolderOperations(database, accountId)
@@ -168,6 +170,10 @@ class K9MessageStore(
 
     override fun getWeeklyMessageRows(fromMillis: Long, toMillis: Long): List<WeeklyMessageRowData> {
         return weeklyStatsOperations.getRows(fromMillis, toMillis)
+    }
+
+    override fun getContactMessageRows(address: String, sinceMillis: Long): List<ContactMessageRowData> {
+        return contactStatsOperations.getRows(address, sinceMillis)
     }
 
     override fun destroyMessages(folderId: Long, messageServerIds: Collection<String>) {

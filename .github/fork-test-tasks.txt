@@ -33,3 +33,4 @@
 :feature:widget:mandai:testDebugUnitTest
 :feature:focus:api:testDebugUnitTest
 :legacy:storage:testDebugUnitTest --tests *WeeklyStatsOperationsTest
+:legacy:storage:testDebugUnitTest --tests *ContactStatsOperationsTest
