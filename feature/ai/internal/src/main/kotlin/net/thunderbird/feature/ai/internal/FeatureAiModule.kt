@@ -119,15 +119,15 @@ import net.thunderbird.feature.ai.navigation.DailyBriefingNavigation
 import net.thunderbird.feature.ai.navigation.MandaiBackupNavigation
 import net.thunderbird.feature.ai.search.AiSearchAssistant
 import net.thunderbird.feature.ai.telegram.TelegramMessaging
+import net.thunderbird.feature.focus.FocusController
+import net.thunderbird.feature.focus.FocusStore
+import net.thunderbird.feature.focus.FocusUrgencyClassifier
 import net.thunderbird.feature.mail.message.rule.MailRuleStore
 import net.thunderbird.feature.mail.message.rule.RuleEngine
 import net.thunderbird.feature.mail.message.rule.RuleHistoryStore
 import net.thunderbird.feature.mail.message.rule.RuleSemanticClassifier
 import net.thunderbird.feature.mail.message.signature.SignatureAiSuggester
 import okhttp3.OkHttpClient
-import net.thunderbird.feature.focus.FocusController
-import net.thunderbird.feature.focus.FocusStore
-import net.thunderbird.feature.focus.FocusUrgencyClassifier
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
