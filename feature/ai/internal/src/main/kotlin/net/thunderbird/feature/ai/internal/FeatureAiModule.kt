@@ -9,6 +9,7 @@ import net.thunderbird.feature.ai.AiComposeAssistant
 import net.thunderbird.feature.ai.AiFeatureAvailability
 import net.thunderbird.feature.ai.AiMeetingExtractor
 import net.thunderbird.feature.ai.AiMessageSummary
+import net.thunderbird.feature.ai.contact.AiContactPanel
 import net.thunderbird.feature.ai.AiMessageTextSummarizer
 import net.thunderbird.feature.ai.AiQuickReplySuggestions
 import net.thunderbird.feature.ai.AiTaskExtractor
@@ -58,6 +59,12 @@ import net.thunderbird.feature.ai.internal.navigation.DefaultCopilotNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultDailyBriefingNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultFocusNavigation
 import net.thunderbird.feature.ai.internal.navigation.DefaultMandaiBackupNavigation
+import net.thunderbird.feature.ai.internal.contact.ConfigContactSummaryCache
+import net.thunderbird.feature.ai.internal.contact.ContactPanelViewModel
+import net.thunderbird.feature.ai.internal.contact.ContactSummaryCache
+import net.thunderbird.feature.ai.internal.contact.ContactSummaryConfigStore
+import net.thunderbird.feature.ai.internal.contact.DefaultAiContactPanel
+import net.thunderbird.feature.ai.internal.contact.DefaultContactSummaryConfigStore
 import net.thunderbird.feature.ai.internal.navigation.DefaultWeeklyReportNavigation
 import net.thunderbird.feature.ai.internal.quickreply.AiQuickReplyViewModel
 import net.thunderbird.feature.ai.internal.quickreply.DefaultAiQuickReplySuggestions
@@ -246,6 +253,22 @@ val featureAiModule = module {
             subscriptionHistory = get(),
             ruleHistory = get(),
             usageRepository = get(),
+        )
+    }
+    single<ContactSummaryConfigStore> { DefaultContactSummaryConfigStore(provider = get()) }
+    single<ContactSummaryCache> { ConfigContactSummaryCache(store = get()) }
+    single<AiContactPanel> { DefaultAiContactPanel() }
+    viewModel { (address: String) ->
+        ContactPanelViewModel(
+            address = address,
+            mailSource = get(),
+            taskStore = get(),
+            entryStore = get(),
+            summaryCache = get(),
+            textGenerator = get(),
+            availability = get(),
+            consentRepository = get(),
+            clock = get(),
         )
     }
     viewModel {
